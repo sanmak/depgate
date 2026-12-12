@@ -8,7 +8,7 @@ Spec: `.specops/m1-lockfile-diff/` (approved 2026-12-12; delivered as M1a npm si
 
 - **Runtime dependency `yaml` ^2.9.1** (ISC, 0 deps). Parses `pnpm-lock.yaml` and yarn berry `yarn.lock`. A YAML parser is too large and security-sensitive to hand-roll. Chosen over `js-yaml` for `maxAliasCount`, `uniqueKeys` and node-level tag/alias inspection. Used only through `src/lockfiles/safe-parse.ts` (core schema, no custom tags, no merge keys, no aliases).
 - **Runtime dependency `@actions/exec` ^3.0.0** (MIT). Runs `git` without a shell. It was already installed through `@actions/core@3.0.1`, so the bundle does not grow. Imports are allowed only in `src/git.ts`, and ESLint enforces this.
-- **Runtime dependency `smol-toml`** (BSD-3-Clause, 0 deps). Approved with the spec for `poetry.lock` / `uv.lock`; installed in M1b.
+- **Runtime dependency `smol-toml` ^1.9.1** (BSD-3-Clause, 0 deps). Parses `poetry.lock`, `uv.lock` and `pyproject.toml`, and is used only through `parseTomlSafe` in the worker bundle. Probes showed it already rejects duplicate keys and tables, caps inline nesting (lowered to 64 to match YAML) and is linear: 50 000 `[[package]]` tables parse in 73 ms. It builds null-prototype objects.
 - **SPEC §9 changed: the base is read at the merge base, not at `base_sha`.** `pull_request.base.sha` is the base branch tip when the event fired. If `main` removed `pkg@1.0` after the PR branched, diffing the tip against head would report `pkg@1.0` as added by the PR. The merge base is what the PR actually changed, which matches GitHub's own three-dot PR diff. A merge-base failure produces `git-error` with a `fetch-depth: 0` hint. CLAUDE.md was updated to match.
 - **git runs only through `src/git.ts`** (design D1, D2). Calls are `merge-base`, `diff --raw -z -M --no-abbrev --no-ext-diff --no-textconv`, `cat-file -s` and `show --no-textconv`, all with argument arrays, `silent: true` and validated SHAs. `--no-textconv` stops a path's configured textconv driver from running a command. ESLint keeps the `child_process`/`vm` bans in `src/git.ts`, and both rule blocks share one list.
 - **Built, not installed:** the yarn v1 parser, requirements parser, PEP 503 normaliser and a display-only version comparator. No `semver` dependency.
@@ -38,6 +38,14 @@ Spec: `.specops/m1-lockfile-diff/` (approved 2026-12-12; delivered as M1a npm si
   - An entry whose registry tarball URL (`…/-/…`) cannot be parsed raises `invalid-entry` (unverified) instead of being trusted. This covers undecodable paths, a non-`.tgz` file and a file name that does not match the path.
   - The URL path is decoded once, names compare case-insensitively, and semver build metadata is ignored.
   - pnpm entries are reconciled against `resolution.tarball`.
+- **M1b (Python):**
+  - **Parsers:** requirements, poetry and uv run in the same worker as the npm-family parsers.
+  - **Real samples drove spec changes:**
+    - `python-poetry/poetry` showed that Poetry 2 writes per-package `groups`, now used for scope.
+    - Its pyproject uses PEP 621 and PEP 735 `[dependency-groups]`, now used for direct deps.
+    - AC3.6 was updated to match.
+  - **Requirements names:** the pin regex captures names permissively, so homoglyph names surface as `invalid-entry` (unverified) instead of hiding as `unpinned`. Lines starting with `#` (including `##[…`) are comments, as in pip.
+  - **uv:** `[[package]]` entries without a name are counted as `invalid-entry`, never dropped.
 - **Coverage gate:** 85 % (lines, branches, functions, statements) on `src/lockfiles/**`, `src/report/sanitize.ts`, `src/git.ts` and `src/context.ts`. `src/lockfiles/parse-worker.ts` (worker glue) is excluded and covered by the dist smoke test instead.
 
 ## 2026-12-12 — Workflow lockfile verification

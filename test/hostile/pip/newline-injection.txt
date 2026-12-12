@@ -1,0 +1,3 @@
+ok==1.0.0
+::error::pwned==1.0.0
+##[warning]x==1.0.0

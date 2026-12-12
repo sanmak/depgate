@@ -7,16 +7,22 @@ import type { ParseFn } from './index.js';
 import { runParser } from './collector.js';
 import { ParseBudget, type Clock } from './limits.js';
 import { npmParser } from './npm.js';
+import { pipParser } from './pip.js';
 import { pnpmParser } from './pnpm.js';
+import { poetryParser } from './poetry.js';
+import { uvParser } from './uv.js';
 import { yarnParser } from './yarn.js';
 
 export const PARSERS: Partial<Record<LockfileFamily, LockfileParser>> = {
   'npm-lock': npmParser,
   'pnpm-lock': pnpmParser,
   'yarn-lock': yarnParser,
+  requirements: pipParser,
+  'poetry-lock': poetryParser,
+  'uv-lock': uvParser,
 };
 
-/** Families with a parser in this build. Python families arrive in M1b. */
+/** Families with a parser in this build. */
 export const PARSED_FAMILIES = new Set(Object.keys(PARSERS) as LockfileFamily[]);
 
 export interface ParseRequest {

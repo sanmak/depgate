@@ -114,6 +114,15 @@ check(
   'worker parses real pnpm lockfile',
 );
 
+const uvLock = readFileSync(join(root, 'test/fixtures/real/uv-02f0d85.uv.lock'), 'utf8');
+const uvParsed = await ask({ path: 'uv.lock', content: uvLock }, 'uv-lock', 10_000, 15_000);
+check(
+  !uvParsed.killed &&
+    uvParsed.result.packages.length > 90 &&
+    uvParsed.result.diagnostics.length === 0,
+  'worker parses real uv lockfile (TOML)',
+);
+
 const lines = ["lockfileVersion: '9.0'\njunk:\n"];
 for (let i = 0; i < 400_000; i++) lines.push(`  k${i}: 1\n`);
 const started = performance.now();

@@ -1,0 +1,4 @@
+--index-url https://__token__:secret@pypi.corp.example/simple/
+--extra-index-url https://pypi.org/simple
+--trusted-host pypi.corp.example
+internal-lib==2.0.0

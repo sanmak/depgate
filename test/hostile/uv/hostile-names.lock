@@ -1,0 +1,11 @@
+version = 1
+
+[[package]]
+name = "ok"
+version = "1.0.0"
+source = { registry = "https://pypi.org/simple" }
+
+[[package]]
+name = "reqеsts"
+version = "1.0.0"
+source = { registry = "https://pypi.org/simple" }

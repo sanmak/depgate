@@ -1,0 +1,9 @@
+# Plain pins with the shapes pip accepts.
+requests==2.31.0
+Django===4.2.7
+uvicorn[standard]==0.24.0 ; python_version >= "3.8"
+zope.interface==6.1  # trailing comment
+cryptography==41.0.5 \
+    --hash=sha256:aaaa \
+    --hash=sha256:bbbb
+typing_extensions==4.8.0

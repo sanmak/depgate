@@ -1,0 +1,72 @@
+[[package]]
+name = "from-git"
+version = "1.0.0"
+description = ""
+optional = false
+python-versions = "*"
+groups = ["main"]
+files = []
+
+[package.source]
+type = "git"
+url = "https://github.com/user/from-git.git"
+reference = "HEAD"
+resolved_reference = "0123456789abcdef"
+
+[[package]]
+name = "from-url"
+version = "2.0.0"
+description = ""
+optional = false
+python-versions = "*"
+groups = ["main"]
+files = []
+
+[package.source]
+type = "url"
+url = "https://example.com/from-url-2.0.0.tar.gz"
+
+[[package]]
+name = "internal-lib"
+version = "3.0.0"
+description = ""
+optional = false
+python-versions = "*"
+groups = ["main"]
+files = []
+
+[package.source]
+type = "legacy"
+url = "https://user:pw@pypi.corp.example/simple"
+reference = "corp"
+
+[[package]]
+name = "local-dir"
+version = "0.1.0"
+description = ""
+optional = false
+python-versions = "*"
+groups = ["main"]
+files = []
+
+[package.source]
+type = "directory"
+url = "../local-dir"
+
+[[package]]
+name = "local-file"
+version = "0.1.0"
+description = ""
+optional = false
+python-versions = "*"
+groups = ["main"]
+files = []
+
+[package.source]
+type = "file"
+url = "../local-file-0.1.0.tar.gz"
+
+[metadata]
+lock-version = "2.1"
+python-versions = "*"
+content-hash = "dddd"

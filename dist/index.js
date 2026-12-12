@@ -30488,6 +30488,9 @@ const PARSED_FAMILIES = new Set([
     'npm-lock',
     'pnpm-lock',
     'yarn-lock',
+    'requirements',
+    'poetry-lock',
+    'uv-lock',
 ]);
 const ECOSYSTEM = {
     'npm-lock': 'npm',
@@ -30574,7 +30577,7 @@ async function collectChanges(git, pr, options) {
         if (lockfile.status === 'deleted')
             continue;
         if (!PARSED_FAMILIES.has(lockfile.family)) {
-            result.diagnostics.push(diagnostic(lockfile.path, 'unsupported-version', 'unverified', 'parser for this lockfile type arrives in M1b; not checked'));
+            result.diagnostics.push(diagnostic(lockfile.path, 'unsupported-version', 'unverified', 'no parser for this lockfile type in this build; not checked'));
             continue;
         }
         try {

@@ -1,0 +1,17 @@
+[[package]]
+name = "ok"
+version = "1.0.0"
+groups = ["main"]
+
+[[package]]
+name = "reqеsts"
+version = "1.0.0"
+groups = ["main"]
+
+[[package]]
+name = "x\n::error::y"
+version = "1.0.0"
+groups = ["main"]
+
+[metadata]
+lock-version = "2.1"

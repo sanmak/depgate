@@ -7,8 +7,8 @@ import { PARSED_FAMILIES as REGISTRY_FAMILIES } from '../src/lockfiles/registry.
 const root = join(import.meta.dirname, '..');
 const requirements = readFileSync(join(root, '.specops/m1-lockfile-diff/requirements.md'), 'utf8');
 
-/** Delivered in M1b (Python parsers). M1b deletes this list. */
-const PENDING_M1B = new Set(['AC3.4', 'AC3.5', 'AC3.6', 'AC3.7']);
+/** Criteria allowed to lack a test. Empty since M1b. */
+const PENDING_M1B = new Set<string>();
 
 function testSources(dir: string): string {
   return readdirSync(dir)

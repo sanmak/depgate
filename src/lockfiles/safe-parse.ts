@@ -3,6 +3,7 @@
 // unique keys. Anything unusual is rejected rather than interpreted.
 
 import { SafeParseError, firstLine, parseJsonSafe } from './safe-json.js';
+import { parse as parseToml } from 'smol-toml';
 import { Lexer, isAlias, isMap, isNode, isPair, isScalar, parseDocument, visit } from 'yaml';
 
 /** Real lockfiles nest ~4 deep. yaml's composer is superlinear on deep flow nesting. */
@@ -82,5 +83,17 @@ export function parseYamlSafe(text: string): unknown {
   } catch (error) {
     if (error instanceof SafeParseError) throw error;
     throw new SafeParseError(`invalid YAML: ${reason(error)}`);
+  }
+}
+
+/**
+ * TOML (poetry.lock, uv.lock, pyproject.toml). smol-toml rejects duplicate keys and
+ * tables and caps inline nesting; the cap is lowered to match the YAML guard.
+ */
+export function parseTomlSafe(text: string): unknown {
+  try {
+    return parseToml(text, { maxDepth: MAX_FLOW_DEPTH, integersAsBigInt: false }) as unknown;
+  } catch (error) {
+    throw new SafeParseError(`invalid TOML: ${reason(error)}`);
   }
 }
