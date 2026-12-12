@@ -105,6 +105,18 @@ Advisory, not changed: `# via` spoofing affects only direct/transitive (F4), and
 
 Iteration 1 failed (functionalityDepth 6; two P1s). Fixed with tests first: yarn v1 mixed-descriptor skip, npm/yarn tarball identity (AC5.10), source swaps (AC4.3), base-side impact, lint bypasses (dynamic import, createRequire, process.binding), log cap, idle-worker error, spread-push, malformed label, vacuous deep-YAML assertions. Iteration 2 failed on two moderate P1s (tarball check fails open on unparseable URLs; pnpm not reconciled), with all four dimensions passing (7/8/8/7). Fixed with tests: tarballIdentity returns `unparseable` → `invalid-entry`; decode once; case-insensitive names; build metadata ignored; pnpm reconciled. Iteration 3 run beyond the configured `maxIterations: 2` because the maintainer's done criterion requires a passing evaluation. Deferred: `docs/threat-model.md` (SPEC §14 M6).
 
+## Documentation Review
+
+Backfilled on 2026-12-12 after the README gate was added (`.specops/steering/docs.md`). Phase 4 of M1 skipped this step.
+
+| File           | Status            | Notes                                                                                                                                             |
+| -------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `README.md`    | flagged → updated | Not updated in M1: the status line still said "M0 scaffold" and supported lockfiles were missing. Caught up in M2 (status line, lockfile table). |
+| `CLAUDE.md`    | updated           | Base files read at the merge base, only through `src/git.ts`                                                                                      |
+| `SPEC.md`      | updated           | §11 layout: `git.ts`, lockfile modules, parse worker                                                                                              |
+| `DECISIONS.md` | updated           | New entry: M1 lockfile diff                                                                                                                       |
+| `docs/`        | flagged           | `docs/threat-model.md` deferred to M6 (SPEC §14)                                                                                                  |
+
 ## Session Log
 
 - 2026-12-12: Spec drafted; status `in-review`.

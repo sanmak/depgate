@@ -75,3 +75,15 @@ Not started (spec in review).
 - `npm run all` (2026-12-12): format, lint, typecheck pass; 40 files / 848 tests pass (852 after Phase 4 remediation); coverage src/sources 97.3 stmt / 89.54 branch / 94.73 func / 99.2 lines (gate 85); bundle ok; smoke-dist all checks pass (M2 path, allowlisted hosts only).
 - `npm run test:live` (maintainer, 2026-12-12 23:15): 3/3 pass against the real OSV, KEV and EPSS endpoints (M2-AC5.5 lodash fix 4.17.21, M2-AC3.4 KEV schema, M2-AC3.5 EPSS decimals).
 - Deviations: see table above (synthetic-first source tests; reuse of `normalisePypiName`).
+
+## Documentation Review
+
+Backfilled on 2026-12-12 after the README gate was added (`.specops/steering/docs.md`). Phase 4 of M2 skipped this step.
+
+| File           | Status     | Notes                                                                                                                                         |
+| -------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `README.md`    | updated    | Status line names M1 and M2; supported lockfiles table; Network access section with egress hosts, data sent and caching (`test/readme-egress.test.ts`) |
+| `CLAUDE.md`    | up-to-date | No change needed                                                                                                                              |
+| `SPEC.md`      | updated    | §4 fix sentence and EPSS row; §11 layout and fixture harness                                                                                  |
+| `DECISIONS.md` | updated    | New entry: M2 vulnerability data (verified endpoints, `zod`, memory-only cache)                                                               |
+| `docs/`        | flagged    | `docs/threat-model.md` still deferred to M6 (SPEC §14)                                                                                        |

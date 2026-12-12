@@ -33,7 +33,13 @@ GitHub Action (TypeScript, ESM, node24 runtime — the newest `runs.using` GitHu
 
 - Use SpecOps for every milestone: `/specops <milestone + SPEC.md sections>`. Specs live in `.specops/`; implement only after the spec is approved. Link the spec in the PR.
 - SPEC.md wins over a SpecOps spec. If they conflict, fix SPEC.md first and log it in DECISIONS.md.
-- Done = SpecOps evaluation passes AND `npm run all` passes.
+- Every milestone updates README.md in the same PR:
+  - the status line (which milestones are built, and what the action does today);
+  - any new user-visible behaviour, config, egress host or data sent.
+
+  Never describe a later milestone as working. Rules for the spec: `.specops/steering/docs.md`. Enforced by `test/spec-docs.test.ts`.
+
+- Done = SpecOps evaluation passes AND `npm run all` passes AND README.md is updated (Phase 4 `## Documentation Review` lists it).
 - Tests first for parsers, policy, sanitiser.
 - Conventional Commits (see CONTRIBUTING.md): branch `type/short-desc` (e.g. `feat/m1-lockfile-diff`), commits and PR title `type(scope): summary`. PR title is what lands on main.
 - One branch + PR per milestone. Paste the `npm run all` summary.
