@@ -161,7 +161,7 @@ Also produce `$GITHUB_STEP_SUMMARY`, optional SARIF, and exit code 1 only when `
 depgate runs on every PR, often from strangers, so it is attack surface. Requirements:
 
 - **No code execution from the PR.** Never run `npm`, `pip`, `poetry`, `uv` or any script from the PR. Parse lockfiles as data with pure-JS parsers. Use a YAML parser in safe mode (no custom tags), cap file size (e.g. 50 MB) and parse time.
-- **Read the base version of files with `git show <base_sha>:<path>`**, never by checking out the base branch over PR content.
+- **Read the base version of files with `git show <merge_base>:<path>`**, where `merge_base = git merge-base <base_sha> <head_sha>` (the commit the PR branched from, as in GitHub's three-dot PR diff), and the head version with `git show <head_sha>:<path>`. Never check out the base branch over PR content, and never read lockfiles from the working tree.
 - **Least privilege.** Document `permissions: { contents: read, pull-requests: write }` and nothing more. The action must work with `contents: read` alone (summary only).
 - **No secrets needed.** The action never asks for a PAT. It uses `github.token`, and never logs it.
 - **Outbound network only to the hosts in §4** plus the GitHub API. Publish this list in the README so teams can allowlist it in egress firewalls.

@@ -2,6 +2,19 @@
 
 Deviations from SPEC.md and facts verified against current sources. Newest first.
 
+## 2026-12-12 — M1 lockfile diff
+
+Spec: `.specops/m1-lockfile-diff/` (approved 2026-12-12; delivered as M1a npm side + M1b Python).
+
+- **Runtime dependency `yaml` ^2.9.1** (ISC, 0 deps). Parses `pnpm-lock.yaml` and yarn berry `yarn.lock`. A YAML parser is too large and security-sensitive to hand-roll. Chosen over `js-yaml` for `maxAliasCount`, `uniqueKeys` and node-level tag/alias inspection. Used only through `src/lockfiles/safe-parse.ts` (core schema, no custom tags, no merge keys, no aliases).
+- **Runtime dependency `@actions/exec` ^3.0.0** (MIT). Runs `git` without a shell. It was already installed through `@actions/core@3.0.1`, so the bundle does not grow. Imports are allowed only in `src/git.ts`, and ESLint enforces this.
+- **Runtime dependency `smol-toml`** (BSD-3-Clause, 0 deps). Approved with the spec for `poetry.lock` / `uv.lock`; installed in M1b.
+- **SPEC §9 changed: the base is read at the merge base, not at `base_sha`.** `pull_request.base.sha` is the base branch tip when the event fired. If `main` removed `pkg@1.0` after the PR branched, diffing the tip against head would report `pkg@1.0` as added by the PR. The merge base is what the PR actually changed, which matches GitHub's own three-dot PR diff. A merge-base failure produces `git-error` with a `fetch-depth: 0` hint. CLAUDE.md was updated to match.
+- **git runs only through `src/git.ts`** (design D1, D2). Calls are `merge-base`, `diff --raw -z -M --no-abbrev --no-ext-diff --no-textconv`, `cat-file -s` and `show --no-textconv`, all with argument arrays, `silent: true` and validated SHAs. `--no-textconv` stops a path's configured textconv driver from running a command. ESLint keeps the `child_process`/`vm` bans in `src/git.ts`, and both rule blocks share one list.
+- **Built, not installed:** the yarn v1 parser, requirements parser, PEP 503 normaliser and a display-only version comparator. No `semver` dependency.
+- **Real-world fixtures** are commit-pinned public lockfiles with non-standard file names, so neither Dependabot's dependency graph nor depgate's own detection picks them up. Sources and SHA-256 hashes are in `test/fixtures/SOURCES.md`.
+- **Spec deviation:** yarn berry `__metadata.version` support widened from 4–8 to 4–10. Prettier's lockfile at `acd7b3e` uses version 10 (current Yarn 4).
+
 ## 2026-12-12 — Workflow lockfile verification
 
 - **Workflows use tag refs; SHAs live in `actions.lock` (SPEC §10 changed).** `gh actions-lock` rewrites every external `uses: owner/repo@<sha>` to the release tag on each fix run, and online `--verify` fails when workflows carry SHAs that the lockfile keys by tag. There is no flag to keep SHA refs. Security comes from the lockfile: `--verify` checks provenance before merge, and with "Enforce workflow lockfiles" on, the runner runs only locked commits at job start. The old SPEC rule ("pinned by full SHA with a `# vX.Y.Z` comment, plus a lockfile") was dropped. Rejected alternatives: SHA pins without a lockfile (loses transitive pinning and runner enforcement), and SHA pins with a lockfile (fights the tool on every update).

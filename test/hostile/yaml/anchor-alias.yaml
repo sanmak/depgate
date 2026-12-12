@@ -1,0 +1,4 @@
+lockfileVersion: "9.0"
+base: &b
+  x: 1
+copy: *b

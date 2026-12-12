@@ -18,7 +18,7 @@ Revision 2. Tests first for every parser, the diff and the sanitiser: write the 
 
 ### Task 1: Foundation — dependencies, types, limits, names, log sanitiser
 
-**Status:** Pending
+**Status:** Completed
 **Estimated Effort:** M
 **Dependencies:** None
 **Priority:** High
@@ -56,7 +56,7 @@ Revision 2. Tests first for every parser, the diff and the sanitiser: write the 
 
 ### Task 2: Safe YAML / TOML / JSON wrappers
 
-**Status:** Pending
+**Status:** Completed
 **Estimated Effort:** S
 **Dependencies:** Task 1
 **Priority:** High
@@ -90,7 +90,7 @@ Revision 2. Tests first for every parser, the diff and the sanitiser: write the 
 
 ### Task 3: Git boundary, PR context, lint confinement, SPEC §9 merge-base edit
 
-**Status:** Pending
+**Status:** Completed
 **Estimated Effort:** M
 **Dependencies:** Task 1
 **Priority:** High

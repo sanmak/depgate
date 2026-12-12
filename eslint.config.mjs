@@ -1,6 +1,22 @@
 import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 
+// SPEC §9: depgate never executes anything from the PR. One shared list so the
+// src/git.ts override below cannot drift from the global bans (flat config
+// replaces, not merges, a rule's options per matching block).
+const EXEC_BOUNDARY = {
+  name: '@actions/exec',
+  message: 'Processes may only be started from src/git.ts (SPEC §9, design D1).',
+};
+const RESTRICTED_PATHS = [
+  {
+    name: 'node:child_process',
+    message: 'depgate must never execute anything (SPEC §9). Run git only via src/git.ts.',
+  },
+  { name: 'child_process', message: 'Use node: prefix, and see SPEC §9.' },
+  { name: 'node:vm', message: 'No dynamic code (SPEC §9).' },
+];
+
 export default tseslint.config(
   { ignores: ['dist/', 'coverage/', 'build/', 'node_modules/'] },
   js.configs.recommended,
@@ -18,20 +34,13 @@ export default tseslint.config(
           message: 'Dynamic import of a computed path is not allowed (SPEC §9).',
         },
       ],
-      'no-restricted-imports': [
-        'error',
-        {
-          paths: [
-            {
-              name: 'node:child_process',
-              message:
-                'depgate must never execute anything (SPEC §9). Use git via @actions/exec only in context.ts.',
-            },
-            { name: 'child_process', message: 'Use node: prefix, and see SPEC §9.' },
-            { name: 'node:vm', message: 'No dynamic code (SPEC §9).' },
-          ],
-        },
-      ],
+      'no-restricted-imports': ['error', { paths: [...RESTRICTED_PATHS, EXEC_BOUNDARY] }],
+    },
+  },
+  {
+    files: ['src/git.ts'],
+    rules: {
+      'no-restricted-imports': ['error', { paths: RESTRICTED_PATHS }],
     },
   },
 );
