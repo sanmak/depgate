@@ -6,9 +6,9 @@ inclusion: always
 
 ## Directory Layout
 
-- `src/` action source. Planned modules (SPEC §11): `lockfiles/` parse and diff, `sources/` HTTP and data sources, `trust/` no-CVE checks, `policy/` config and decisions, `report/` sanitise and render.
-- `test/` unit tests, `test/fixtures/`, `test/hostile/`.
-- `dist/` generated bundle. Only `npm run bundle` writes it.
+- `src/` action source. `git.ts` is the only process boundary (read-only git, no shell). `context.ts` reads PR SHAs. `lockfiles/` detects, reads, parses and diffs lockfiles; parsing runs in a worker thread (`worker-host.ts` → `parse-worker.ts`, bundled to `dist/parse-worker.js`) with a hard time limit. `report/sanitize.ts` sanitises untrusted text. Planned: `sources/` (M2), `trust/` (M3), `policy/` (M4), rest of `report/` (M5).
+- `test/` unit and integration tests, `test/fixtures/` (sources and hashes in `SOURCES.md`; byte-exact), `test/hostile/`, `test/support/` (temp git repos, stand-in workers).
+- `dist/` generated bundles (`index.js`, `parse-worker.js`). Only `npm run bundle` writes them; `scripts/smoke-dist.mjs` checks them.
 - `.github/workflows/` CI, CodeQL, zizmor, PR title; `actions.lock` (pending).
 - `.specops/` SpecOps specs, steering and memory.
 

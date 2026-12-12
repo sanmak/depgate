@@ -2,6 +2,44 @@
 
 Deviations from SPEC.md and facts verified against current sources. Newest first.
 
+## 2026-12-12 — M1 lockfile diff
+
+Spec: `.specops/m1-lockfile-diff/` (approved 2026-12-12; delivered as M1a npm side + M1b Python).
+
+- **Runtime dependency `yaml` ^2.9.1** (ISC, 0 deps). Parses `pnpm-lock.yaml` and yarn berry `yarn.lock`. A YAML parser is too large and security-sensitive to hand-roll. Chosen over `js-yaml` for `maxAliasCount`, `uniqueKeys` and node-level tag/alias inspection. Used only through `src/lockfiles/safe-parse.ts` (core schema, no custom tags, no merge keys, no aliases).
+- **Runtime dependency `@actions/exec` ^3.0.0** (MIT). Runs `git` without a shell. It was already installed through `@actions/core@3.0.1`, so the bundle does not grow. Imports are allowed only in `src/git.ts`, and ESLint enforces this.
+- **Runtime dependency `smol-toml`** (BSD-3-Clause, 0 deps). Approved with the spec for `poetry.lock` / `uv.lock`; installed in M1b.
+- **SPEC §9 changed: the base is read at the merge base, not at `base_sha`.** `pull_request.base.sha` is the base branch tip when the event fired. If `main` removed `pkg@1.0` after the PR branched, diffing the tip against head would report `pkg@1.0` as added by the PR. The merge base is what the PR actually changed, which matches GitHub's own three-dot PR diff. A merge-base failure produces `git-error` with a `fetch-depth: 0` hint. CLAUDE.md was updated to match.
+- **git runs only through `src/git.ts`** (design D1, D2). Calls are `merge-base`, `diff --raw -z -M --no-abbrev --no-ext-diff --no-textconv`, `cat-file -s` and `show --no-textconv`, all with argument arrays, `silent: true` and validated SHAs. `--no-textconv` stops a path's configured textconv driver from running a command. ESLint keeps the `child_process`/`vm` bans in `src/git.ts`, and both rule blocks share one list.
+- **Built, not installed:** the yarn v1 parser, requirements parser, PEP 503 normaliser and a display-only version comparator. No `semver` dependency.
+- **Real-world fixtures** are commit-pinned public lockfiles with non-standard file names, so neither Dependabot's dependency graph nor depgate's own detection picks them up. Sources and SHA-256 hashes are in `test/fixtures/SOURCES.md`.
+- **Spec deviation:** yarn berry `__metadata.version` support widened from 4–8 to 4–10. Prettier's lockfile at `acd7b3e` uses version 10 (current Yarn 4).
+- **SPEC §3 changed: `npm-shrinkwrap.json` is supported** (design D7). npm uses it in preference to `package-lock.json`, and the format is identical. Leaving it out would let a PR bypass the gate by adding a shrinkwrap file.
+- **Hostile testing found two denial-of-service problems in `yaml` 2.9.1, both fixed in `safe-parse.ts`:**
+  1. Deep flow nesting (`{a: {a: …}}`) composes superlinearly. About 80 KB at depth 20 000 ran for over 3 minutes. Fix: a linear pre-pass using yaml's own `Lexer`, so quotes and comments are tokenised exactly as the parser sees them. It rejects flow nesting deeper than 64 and indentation deeper than 256 columns. Real lockfiles nest about 4 deep.
+  2. `uniqueKeys: true` is quadratic: 40 000 keys took 32 s versus 0.25 s without it. Large monorepo pnpm lockfiles have that many keys. Fix: `uniqueKeys: false`, plus a linear duplicate check with one `Set` per mapping in the same visitor that rejects tags and aliases. Complex (non-scalar) keys are rejected.
+- **Design D4 revised (maintainer decision): lockfile parsing runs in a worker thread.** Even benign key-dense YAML parses at about 0.7 s/MiB, so a cooperative budget plus the 50 MiB cap could not bound a single uninterruptible library call; the worst case was about 35 s. `src/lockfiles/worker-host.ts` sends each parse to one reused `worker_threads` Worker with `resourceLimits.maxOldGenerationSizeMb = 1024`. It calls `terminate()` at budget + 1 s grace and reports `parse-timeout`. A crash or out-of-memory in the worker becomes `malformed`, and the action keeps running. Rollup now emits two bundles, `dist/index.js` and `dist/parse-worker.js`. Only the worker bundle contains `yaml` and the parsers, and their notices are in `dist/licenses-parse-worker.txt`. `scripts/smoke-dist.mjs` checks the built bundle end to end in `npm run all` and in CI. This moves forward the M6 item "worker-thread hard timeout".
+- **NFR adjusted:** a benign 5 MiB `pnpm-lock.yaml` parses in about 2.4 s locally, not under 2 s. The test bound is now 5 s, and the hard guarantee comes from the worker timeout.
+- **Fix to M0 lint bans:** `no-implied-eval` never fired, because the flat config declared no globals and the core rule only inspects declared globals, so `setTimeout('code')` passed lint. Timer globals are now declared, and `test/lint-bans.test.ts` proves every SPEC §9 ban fires.
+- **Test-only `node:child_process`:** `test/support/git-repo.ts` (integration tests) and `scripts/smoke-dist.mjs` (dist smoke test) may import it. Each runs fixed `git`/`node` commands with argument arrays and no shell, in temp directories. All other code keeps the ban.
+- **CI dist check hardened:** `git status --porcelain -- dist/` replaces `git diff --quiet`, which ignored new untracked bundle files such as a forgotten `dist/parse-worker.js`. CI also runs `test:coverage`, so the 85 % gate is enforced there.
+- **Phase 4 evaluation fixes (M1a, iteration 1):**
+  - yarn v1 entries are classified by `resolved`, so one `file:`/`link:` descriptor in a header no longer hides a registry package.
+  - npm and yarn v1 trust the registry tarball URL over an entry's own `name`/`version` (new AC5.10). A PR can no longer relabel `evil` as an existing `lodash@4.17.21`.
+  - A same-version origin/registry swap is reported as `changed` with `previousSource`, which tightens AC4.3. Before, a registry → git swap of an existing version was silent.
+  - Base-side diagnostics are `degraded`, not `unverified`, because every head package is still reported.
+  - ESLint also rejects dynamic `import()` of `child_process`/`vm`/`module`, `createRequire`, `node:module` and `process.binding`/`dlopen`.
+  - Smaller fixes:
+    - Per-change log lines are capped at 500.
+    - An idle worker `error` no longer crashes the process.
+    - Spread-pushes of large arrays are replaced with loops.
+    - A non-git exception while reading a side is labelled `malformed`.
+- **Phase 4 evaluation fixes (M1a, iteration 2):** the tarball cross-check now fails safe.
+  - An entry whose registry tarball URL (`…/-/…`) cannot be parsed raises `invalid-entry` (unverified) instead of being trusted. This covers undecodable paths, a non-`.tgz` file and a file name that does not match the path.
+  - The URL path is decoded once, names compare case-insensitively, and semver build metadata is ignored.
+  - pnpm entries are reconciled against `resolution.tarball`.
+- **Coverage gate:** 85 % (lines, branches, functions, statements) on `src/lockfiles/**`, `src/report/sanitize.ts`, `src/git.ts` and `src/context.ts`. `src/lockfiles/parse-worker.ts` (worker glue) is excluded and covered by the dist smoke test instead.
+
 ## 2026-12-12 — Workflow lockfile verification
 
 - **Workflows use tag refs; SHAs live in `actions.lock` (SPEC §10 changed).** `gh actions-lock` rewrites every external `uses: owner/repo@<sha>` to the release tag on each fix run, and online `--verify` fails when workflows carry SHAs that the lockfile keys by tag. There is no flag to keep SHA refs. Security comes from the lockfile: `--verify` checks provenance before merge, and with "Enforce workflow lockfiles" on, the runner runs only locked commits at job start. The old SPEC rule ("pinned by full SHA with a `# vX.Y.Z` comment, plus a lockfile") was dropped. Rejected alternatives: SHA pins without a lockfile (loses transitive pinning and runner enforcement), and SHA pins with a lockfile (fights the tool on every update).

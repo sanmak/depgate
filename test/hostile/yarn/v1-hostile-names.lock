@@ -1,0 +1,10 @@
+# yarn lockfile v1
+
+ok@^1:
+  version "1.0.0"
+
+"lоdash@^4":
+  version "4.17.21"
+
+"x\n::error::pwned@^1":
+  version "1.0.0"

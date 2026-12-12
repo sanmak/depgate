@@ -2,6 +2,7 @@
   "specsDir": ".specops",
   "team": {
     "reviewRequired": true,
+    "taskTracking": "github",
     "specReview": {
       "enabled": true,
       "minApprovals": 1,

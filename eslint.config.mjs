@@ -1,11 +1,39 @@
 import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 
+// SPEC §9: depgate never executes anything from the PR. One shared list so the
+// src/git.ts override below cannot drift from the global bans (flat config
+// replaces, not merges, a rule's options per matching block).
+const EXEC_BOUNDARY = {
+  name: '@actions/exec',
+  message: 'Processes may only be started from src/git.ts (SPEC §9, design D1).',
+};
+const RESTRICTED_PATHS = [
+  {
+    name: 'node:child_process',
+    message: 'depgate must never execute anything (SPEC §9). Run git only via src/git.ts.',
+  },
+  { name: 'child_process', message: 'Use node: prefix, and see SPEC §9.' },
+  { name: 'node:vm', message: 'No dynamic code (SPEC §9).' },
+  { name: 'node:module', message: 'createRequire can load child_process (SPEC §9).' },
+  { name: 'module', message: 'createRequire can load child_process (SPEC §9).' },
+];
+
 export default tseslint.config(
   { ignores: ['dist/', 'coverage/', 'build/', 'node_modules/'] },
   js.configs.recommended,
   ...tseslint.configs.strict,
   {
+    languageOptions: {
+      // no-implied-eval only inspects declared globals; without these,
+      // setTimeout('code') slipped through (caught by test/lint-bans.test.ts).
+      globals: {
+        setTimeout: 'readonly',
+        setInterval: 'readonly',
+        setImmediate: 'readonly',
+        globalThis: 'readonly',
+      },
+    },
     rules: {
       // SPEC §9: no dynamic code execution, ever.
       'no-eval': 'error',
@@ -17,19 +45,43 @@ export default tseslint.config(
           selector: 'ImportExpression[source.type!="Literal"]',
           message: 'Dynamic import of a computed path is not allowed (SPEC §9).',
         },
+        {
+          selector: 'ImportExpression[source.value=/^(node:)?(child_process|vm|module)$/]',
+          message: 'Dynamic import of a banned module (SPEC §9).',
+        },
+        {
+          selector:
+            "CallExpression[callee.name='createRequire'], MemberExpression[property.name='createRequire']",
+          message: 'createRequire is not allowed (SPEC §9).',
+        },
+        {
+          selector:
+            "MemberExpression[object.name='process'][property.name=/^(binding|_linkedBinding|dlopen)$/]",
+          message: 'Native bindings are not allowed (SPEC §9).',
+        },
       ],
+      'no-restricted-imports': ['error', { paths: [...RESTRICTED_PATHS, EXEC_BOUNDARY] }],
+    },
+  },
+  {
+    files: ['src/git.ts'],
+    rules: {
+      'no-restricted-imports': ['error', { paths: RESTRICTED_PATHS }],
+    },
+  },
+  {
+    // Test-only: builds throwaway git repos for integration and dist smoke tests (DECISIONS.md).
+    files: ['test/support/git-repo.ts', 'scripts/smoke-dist.mjs'],
+    languageOptions: {
+      globals: { console: 'readonly', performance: 'readonly', clearTimeout: 'readonly' },
+    },
+    rules: {
       'no-restricted-imports': [
         'error',
         {
-          paths: [
-            {
-              name: 'node:child_process',
-              message:
-                'depgate must never execute anything (SPEC §9). Use git via @actions/exec only in context.ts.',
-            },
-            { name: 'child_process', message: 'Use node: prefix, and see SPEC §9.' },
-            { name: 'node:vm', message: 'No dynamic code (SPEC §9).' },
-          ],
+          paths: RESTRICTED_PATHS.filter((p) => p.name !== 'node:child_process').concat(
+            EXEC_BOUNDARY,
+          ),
         },
       ],
     },

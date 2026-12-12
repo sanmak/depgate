@@ -1,0 +1,3 @@
+# Fixtures are byte-exact data (hashes in test/fixtures/SOURCES.md); never normalise them.
+test/fixtures/** -text
+test/hostile/** -text

@@ -1,0 +1,107 @@
+{
+  "id": "depgate-v0.1",
+  "title": "depgate v0.1",
+  "description": "Build depgate v0.1 as specified in SPEC.md §14 (M1–M7). M0 (scaffold) shipped as standalone spec m0-scaffold before this initiative existed. Milestones run in order; each is one spec, one branch and one PR. SPEC.md is the source of truth; each spec restates its sections as EARS criteria.",
+  "created": "2026-12-12T06:52:27Z",
+  "updated": "2026-12-12T06:52:27Z",
+  "author": "sanmak",
+  "specs": [
+    "m1-lockfile-diff",
+    "m2-vuln-data",
+    "m3-trust-checks",
+    "m4-policy",
+    "m5-reporting",
+    "m6-hardening",
+    "m7-docs-release"
+  ],
+  "order": [
+    ["m1-lockfile-diff"],
+    ["m2-vuln-data"],
+    ["m3-trust-checks"],
+    ["m4-policy"],
+    ["m5-reporting"],
+    ["m6-hardening"],
+    ["m7-docs-release"]
+  ],
+  "skeleton": "m1-lockfile-diff",
+  "plannedWaves": [
+    {
+      "wave": 1,
+      "description": "Lockfile diff: the input to every later stage.",
+      "specs": [
+        {
+          "id": "m1-lockfile-diff",
+          "description": "SPEC.md §14 M1: detect changed lockfiles, parse six formats, diff base vs head, with fixtures, size caps and hostile inputs.",
+          "context": "Covers SPEC.md §3, §9, §11 (lockfiles layout, fixtures, ≥85% coverage) and the diff side of §15. No network, no rendering."
+        }
+      ]
+    },
+    {
+      "wave": 2,
+      "description": "Vulnerability data.",
+      "specs": [
+        {
+          "id": "m2-vuln-data",
+          "description": "SPEC.md §14 M2: HTTP client, OSV, KEV, EPSS, caching with validation, alias join, fix selection. Verify endpoints and record them in DECISIONS.md.",
+          "context": "SPEC.md §4, §9 (cache integrity, egress hosts)."
+        }
+      ]
+    },
+    {
+      "wave": 3,
+      "description": "Trust checks without CVEs.",
+      "specs": [
+        {
+          "id": "m3-trust-checks",
+          "description": "SPEC.md §14 M3: all checks in §5, plus npm/PyPI registry sources and popular-package lists.",
+          "context": "SPEC.md §4 (registries), §5."
+        }
+      ]
+    },
+    {
+      "wave": 4,
+      "description": "Policy.",
+      "specs": [
+        {
+          "id": "m4-policy",
+          "description": "SPEC.md §14 M4: config from base ref, decision engine, ignores with expiry, label override.",
+          "context": "SPEC.md §6, §7."
+        }
+      ]
+    },
+    {
+      "wave": 5,
+      "description": "Reporting.",
+      "specs": [
+        {
+          "id": "m5-reporting",
+          "description": "SPEC.md §14 M5: sanitiser, sticky comment, summary, SARIF, fork-PR path, golden + hostile tests, fresh-eyes security review.",
+          "context": "SPEC.md §8, §12 item 5."
+        }
+      ]
+    },
+    {
+      "wave": 6,
+      "description": "Hardening.",
+      "specs": [
+        {
+          "id": "m6-hardening",
+          "description": "SPEC.md §14 M6: fail-open/closed, timeouts, perf budget, threat model doc, self-test e2e, actionlint in CI, fresh-eyes security review.",
+          "context": "SPEC.md §2, §9, §10."
+        }
+      ]
+    },
+    {
+      "wave": 7,
+      "description": "Docs and release prep.",
+      "specs": [
+        {
+          "id": "m7-docs-release",
+          "description": "SPEC.md §14 M7: README, SECURITY.md, examples, release workflow (draft → assets → attestation → publish). A human cuts the first release.",
+          "context": "SPEC.md §10, §15."
+        }
+      ]
+    }
+  ],
+  "status": "active"
+}

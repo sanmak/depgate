@@ -1,0 +1,31 @@
+{
+  "name": "app",
+  "lockfileVersion": 3,
+  "packages": {
+    "": {
+      "name": "app",
+      "dependencies": {
+        "from-git": "github:user/from-git",
+        "from-url": "https://cdn.example.com/from-url.tgz",
+        "@corp/ui": "^1.0.0",
+        "local-lib": "file:../local-lib",
+        "linked": "file:./linked"
+      }
+    },
+    "node_modules/from-git": {
+      "version": "1.0.0",
+      "resolved": "git+ssh://git@github.com/user/from-git.git#0123456789abcdef0123456789abcdef01234567"
+    },
+    "node_modules/from-url": {
+      "version": "2.0.0",
+      "resolved": "https://cdn.example.com/from-url.tgz"
+    },
+    "node_modules/@corp/ui": {
+      "version": "1.2.0",
+      "resolved": "https://npm.corp.example/api/npm/npm-virtual/@corp/ui/-/ui-1.2.0.tgz"
+    },
+    "node_modules/local-lib": { "version": "0.1.0", "resolved": "file:../local-lib" },
+    "node_modules/linked": { "resolved": "linked", "link": true },
+    "linked": { "name": "linked", "version": "0.0.1" }
+  }
+}

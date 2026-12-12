@@ -1,0 +1,4 @@
+lockfileVersion: "9.0"
+defaults: {x: 1}
+packages:
+  <<: {evil@1.0.0: {}}

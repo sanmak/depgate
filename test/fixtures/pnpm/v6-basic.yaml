@@ -1,0 +1,37 @@
+lockfileVersion: '6.0'
+
+settings:
+  autoInstallPeers: true
+  excludeLinksFromLockfile: false
+
+dependencies:
+  express:
+    specifier: ^4.18.0
+    version: 4.18.2
+
+devDependencies:
+  vitest:
+    specifier: ^1.0.0
+    version: 1.0.0
+
+packages:
+
+  /accepts@1.3.8:
+    resolution: {integrity: sha512-AAAA}
+    dev: false
+
+  /express@4.18.2:
+    resolution: {integrity: sha512-BBBB}
+    dependencies:
+      accepts: 1.3.8
+    dev: false
+
+  /vitest@1.0.0:
+    resolution: {integrity: sha512-CCCC}
+    dependencies:
+      tinypool: 0.8.0
+    dev: true
+
+  /tinypool@0.8.0:
+    resolution: {integrity: sha512-DDDD}
+    dev: true

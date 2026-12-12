@@ -34,7 +34,7 @@ jobs:
       - run: npm run format:check
       - run: npm run lint
       - run: npm run typecheck
-      - run: npm test
+      - run: npm run test:coverage
 
       - name: Bundle
         if: matrix.node == 24
@@ -43,11 +43,15 @@ jobs:
       - name: Check dist/ is up to date
         if: matrix.node == 24
         run: |
-          if ! git diff --quiet -- dist/; then
+          # --porcelain also catches new, untracked bundle files (git diff does not).
+          if [ -n "$(git status --porcelain -- dist/)" ]; then
             echo "::error::dist/ is out of date. Run 'npm run bundle' and commit the result."
-            git diff --stat -- dist/
+            git status --short -- dist/
             exit 1
           fi
+
+      - name: Smoke test the committed bundle
+        run: npm run smoke:dist
 
   actions-lock:
     name: verify actions.lock

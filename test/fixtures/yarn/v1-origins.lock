@@ -1,0 +1,21 @@
+# yarn lockfile v1
+
+
+"from-git@github:user/from-git":
+  version "1.0.0"
+  resolved "git+https://github.com/user/from-git.git#0123456789abcdef0123456789abcdef01234567"
+
+"from-url@https://cdn.example.com/from-url-2.0.0.tgz":
+  version "2.0.0"
+  resolved "https://cdn.example.com/from-url-2.0.0.tgz#abcdef"
+
+"@corp/ui@^1.0.0":
+  version "1.2.0"
+  resolved "https://npm.corp.example/@corp/ui/-/ui-1.2.0.tgz#abcdef"
+
+"local@file:../local":
+  version "0.1.0"
+
+onetime@^1.0.0:
+  version "1.1.0"
+  resolved "http://registry.npmjs.org/onetime/-/onetime-1.1.0.tgz#a1f7838f8314c516f05ecefcbc4ccfe04b4ed789"

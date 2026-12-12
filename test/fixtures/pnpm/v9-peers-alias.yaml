@@ -1,0 +1,35 @@
+lockfileVersion: '9.0'
+
+importers:
+
+  .:
+    dependencies:
+      string-width-cjs:
+        specifier: npm:string-width@^4.2.0
+        version: string-width@4.2.3
+      '@vitest/coverage-v8':
+        specifier: ^4.1.6
+        version: 4.1.6(vitest@4.1.6(@types/node@25.8.0)(jiti@2.6.1))
+
+packages:
+
+  '@vitest/coverage-v8@4.1.6':
+    resolution: {integrity: sha512-AAAA}
+    peerDependencies:
+      vitest: 4.1.6
+
+  string-width@4.2.3:
+    resolution: {integrity: sha512-BBBB}
+
+  vitest@4.1.6:
+    resolution: {integrity: sha512-CCCC}
+
+snapshots:
+
+  '@vitest/coverage-v8@4.1.6(vitest@4.1.6(@types/node@25.8.0)(jiti@2.6.1))':
+    dependencies:
+      vitest: 4.1.6(@types/node@25.8.0)(jiti@2.6.1)
+
+  string-width@4.2.3: {}
+
+  vitest@4.1.6(@types/node@25.8.0)(jiti@2.6.1): {}

@@ -21,10 +21,13 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "bundle": "rollup --config rollup.config.mjs",
-    "all": "npm run format:check && npm run lint && npm run typecheck && npm run test && npm run bundle"
+    "all": "npm run format:check && npm run lint && npm run typecheck && npm run test:coverage && npm run bundle && npm run smoke:dist",
+    "smoke:dist": "node scripts/smoke-dist.mjs"
   },
   "dependencies": {
-    "@actions/core": "^3.0.1"
+    "@actions/core": "^3.0.1",
+    "@actions/exec": "^3.0.0",
+    "yaml": "^2.9.1"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
