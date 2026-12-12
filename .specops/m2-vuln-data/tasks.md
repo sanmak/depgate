@@ -14,7 +14,7 @@ Tests come first for the HTTP client, schemas, alias join, fix selection and cac
 
 | Blocker | Resolution Type | Resolution Detail | Date |
 | ------- | --------------- | ----------------- | ---- |
-| —       | —               | —                 | —    |
+| Task 2/11/13: no sandbox route to OSV, KEV, EPSS | external action | Maintainer ran `node scripts/record-fixtures.mjs`; recordings committed with pinned SHA-256 | 2026-12-12 |
 
 ## Task Breakdown
 
@@ -64,12 +64,12 @@ Tests come first for the HTTP client, schemas, alias join, fix selection and cac
 
 ### Task 2: Recorded real-world fixtures
 
-**Status:** Blocked
+**Status:** Completed
 **Estimated Effort:** S
 **Dependencies:** Task 1
 **Priority:** High
 **IssueID:** #22
-**Blocker:** Needs network access to the three M2 hosts. The agent's sandbox classifier blocks direct calls, so the maintainer runs the script (or grants a permission rule). Tasks 3–8 do not wait for it; Tasks 9–11 do.
+**Blocker:** None (resolved 2026-12-12: the maintainer ran `scripts/record-fixtures.mjs`; 23 files recorded and pinned).
 
 **Description:** `scripts/record-fixtures.mjs` writes responses under `test/fixtures/sources/`, with dated names such as `osv/querybatch-lodash-4.17.15.2026-12-12.json`, and prints SHA-256 lines.
 
@@ -88,13 +88,13 @@ Tests come first for the HTTP client, schemas, alias join, fix selection and cac
 
 **Acceptance Criteria:**
 
-- [ ] M2-AC7.3 fixtures recorded and listed with hashes; integrity test green
+- [x] M2-AC7.3 fixtures recorded and listed with hashes; integrity test green
 
 **Files to Modify:** `scripts/record-fixtures.mjs`, `test/fixtures/sources/**`, `test/fixtures/SOURCES.md`, `test/fixtures-integrity.test.ts`, `eslint.config.mjs` (script globals)
 
 **Tests Required:**
 
-- [ ] Integrity test rows for every recorded file
+- [x] Integrity test rows for every recorded file
 
 ---
 
@@ -349,12 +349,12 @@ Tests come first for the HTTP client, schemas, alias join, fix selection and cac
 
 ### Task 11: Alias join and lookup orchestration
 
-**Status:** Blocked
+**Status:** Completed
 **Estimated Effort:** M
 **Dependencies:** Task 7, Task 8, Task 9, Task 10
 **Priority:** High
 **IssueID:** #31
-**Blocker:** Join and lookup implemented with synthetic tests; the recorded-fixture checks (M2-AC5.5 lodash, M2-AC3.1 requests join) wait for Task 2.
+**Blocker:** None (resolved 2026-12-12: recorded-fixture checks in `test/sources/recorded.test.ts`).
 
 **Description:** `src/sources/join.ts` and `src/sources/lookup.ts` per design D5 and D4, tests first.
 
@@ -375,14 +375,14 @@ Tests come first for the HTTP client, schemas, alias join, fix selection and cac
 
 **Acceptance Criteria:**
 
-- [ ] M2-AC2.7, M2-AC2.8, M2-AC2.11 and the group side of M2-AC2.5, M2-AC2.10
-- [ ] M2-AC3.1, M2-AC3.2 (group level), M2-AC3.3 (label), M2-AC3.4, M2-AC3.5 (join side), M2-AC3.6, M2-AC5.5, M2-AC6.1, M2-AC6.2, M2-AC6.3, M2-AC6.6
+- [x] M2-AC2.7, M2-AC2.8, M2-AC2.11 and the group side of M2-AC2.5, M2-AC2.10
+- [x] M2-AC3.1, M2-AC3.2 (group level), M2-AC3.3 (label), M2-AC3.4, M2-AC3.5 (join side), M2-AC3.6, M2-AC5.5, M2-AC6.1, M2-AC6.2, M2-AC6.3, M2-AC6.6
 
 **Files to Modify:** `src/sources/join.ts`, `src/sources/lookup.ts`, `test/sources/join.test.ts`, `test/sources/lookup.test.ts`, `test/sources/egress.test.ts`
 
 **Tests Required:**
 
-- [ ] Listed test files
+- [x] Listed test files
 
 ---
 
@@ -422,12 +422,12 @@ Tests come first for the HTTP client, schemas, alias join, fix selection and cac
 
 ### Task 13: Live tests and dist smoke path
 
-**Status:** Blocked
+**Status:** Completed
 **Estimated Effort:** S
 **Dependencies:** Task 12
 **Priority:** Medium
 **IssueID:** #33
-**Blocker:** Stub, smoke assertions, live suite and tooling test are written; the smoke M2 checks need the Task 2 recordings, and `npm run test:live` needs the maintainer. Running `npm run test:live` needs network access (maintainer, as in Task 2).
+**Blocker:** None (resolved 2026-12-12: smoke M2 checks pass against the recordings). `npm run test:live` is opt-in and runs only with network access (maintainer).
 
 **Description:** The opt-in live suite, and the bundled M2 path against a fetch stub.
 
@@ -440,19 +440,19 @@ Tests come first for the HTTP client, schemas, alias join, fix selection and cac
 
 **Acceptance Criteria:**
 
-- [ ] M2-AC7.1 (live half), M2-AC7.5
+- [x] M2-AC7.1 (live half), M2-AC7.5
 
 **Files to Modify:** `test/tooling.test.ts`, `vitest.live.config.ts`, `vitest.config.ts`, `package.json`, `test/live/sources.live.test.ts`, `scripts/smoke-fetch-stub.mjs`, `scripts/smoke-dist.mjs`, `eslint.config.mjs`, `dist/*`
 
 **Tests Required:**
 
-- [ ] Smoke assertions; live suite (opt-in)
+- [x] Smoke assertions; live suite (opt-in)
 
 ---
 
 ### Task 14: README, coverage gate, spec coverage
 
-**Status:** In Progress
+**Status:** Completed
 **Estimated Effort:** S
 **Dependencies:** Task 12
 **Priority:** Medium
@@ -477,13 +477,13 @@ Tests come first for the HTTP client, schemas, alias join, fix selection and cac
 
 **Acceptance Criteria:**
 
-- [ ] M2-AC7.2, M2-AC7.4 (all rows confirmed), M2-AC7.6, M2-AC7.7
+- [x] M2-AC7.2, M2-AC7.4 (all rows confirmed), M2-AC7.6, M2-AC7.7
 
 **Files to Modify:** `README.md`, `test/readme-egress.test.ts`, `vitest.config.ts`, `test/spec-coverage.test.ts`
 
 **Tests Required:**
 
-- [ ] `test/readme-egress.test.ts`, the spec-coverage extension
+- [x] `test/readme-egress.test.ts`, the spec-coverage extension
 
 ## Execution order
 

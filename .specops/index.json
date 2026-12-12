@@ -19,10 +19,10 @@
   {
     "id": "m2-vuln-data",
     "type": "feature",
-    "status": "implementing",
-    "version": 3,
+    "status": "completed",
+    "version": 4,
     "author": "sanmak",
-    "updated": "2026-12-12T11:25:03Z",
+    "updated": "2026-12-12T17:48:43Z",
     "partOf": "depgate-v0.1"
   }
 ]

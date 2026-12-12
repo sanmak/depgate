@@ -113,7 +113,7 @@ Every diagnostic carries `code`, `impact`, `source`, `cause` (one of the allowed
 - M2-AC1.7 THE SYSTEM SHALL run at most 8 requests at once across all sources.
 - M2-AC1.8 THE SYSTEM SHALL require a `Content-Type` of `application/json`, with parameters allowed (cause `content-type` otherwise). It SHALL decode the body as strict UTF-8, parse it with `JSON.parse`, and validate it with the endpoint's zod schema. IF decoding, parsing or validation fails, THEN THE SYSTEM SHALL return a typed failure (cause `invalid-json` or `schema`) and never a partially trusted value.
 - M2-AC1.9 THE SYSTEM SHALL send only these headers: `Accept: application/json`, `User-Agent: depgate` (fixed, with no version or repository data), and `Content-Type: application/json` on POST. It SHALL NOT send `Authorization`, cookies, the GitHub token, or any repository, workflow, user or path data. The test fake asserts this on every request.
-- M2-AC1.10 WHERE debug logging is on (`core.isDebug()`), THE SYSTEM SHALL log one `depgate: `-prefixed line per attempt and one per cache hit or miss. An attempt line gives the method, host, path without the query, status, ms, bytes and attempt number. It SHALL NOT log request bodies, response bodies, headers or query strings.
+- M2-AC1.10 WHERE debug logging is on (`core.isDebug()`), THE SYSTEM SHALL log one `depgate: `-prefixed line per attempt and one per cache hit or miss (source only, never the cache identity). An attempt line gives the method, host, path without the query, status, ms, bytes and attempt number. It SHALL NOT log request bodies, response bodies, headers or query strings.
 - M2-AC1.11 THE SYSTEM SHALL open a circuit for a host after 5 consecutive failed attempts to it (network, timeout, 5xx or 429). While the circuit is open, every further request to that host SHALL fail immediately with cause `circuit-open`, for the rest of the run.
 
 ### Story 2: OSV lookups for every reported package (SPEC §4, M1 cross-spec constraint)
@@ -160,7 +160,7 @@ Every diagnostic carries `code`, `impact`, `source`, `cause` (one of the allowed
 - M2-AC3.3 IF a vector is malformed (unknown metric, missing base metric, duplicate metric, wrong prefix or lowercase), THEN THE SYSTEM SHALL ignore it and emit `cvss-unparseable`. IF no record in a group yields a score, THEN the group's `cvss` SHALL be `null`. The group SHALL keep as `severityLabel` the highest valid GHSA `database_specific.severity` (`LOW`, `MODERATE`, `HIGH` or `CRITICAL`) among its records, else `null`.
 - M2-AC3.4 THE SYSTEM SHALL fetch the KEV feed at most once per run, and only if at least one group has a CVE. It SHALL set each group's `kev` to:
   - `{status: 'listed', cve, dateAdded, knownRansomwareCampaignUse}` if any of its CVEs is in the catalog;
-  - `{status: 'not-listed'}` if the feed loaded, the group has `details: true`, and none of its CVEs is listed;
+  - `{status: 'not-listed'}` if the group has `details: true` and either has no CVE (KEV lists only CVEs; rev 4, Phase 4 finding FD1-2) or the feed loaded and none of its CVEs is listed;
   - `{status: 'unknown'}` otherwise, that is, if the feed failed (with `kev-unavailable`) or the group has `details: false`.
 - M2-AC3.5 THE SYSTEM SHALL request EPSS only for the run's distinct CVEs, in batches of at most 100 CVEs and at most 2 000 characters in the `cve` parameter. It SHALL parse `epss` and `percentile` from the decimal strings to numbers, each in [0, 1]. It SHALL set each group's `epss` to:
   - `{status: 'scored', cve, score, percentile, date}` for the CVE with the highest score;

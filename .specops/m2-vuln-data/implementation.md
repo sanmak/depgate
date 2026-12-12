@@ -35,6 +35,7 @@ Not started (spec in review).
 | 3 | CVSS v4 table converted from FIRST's reference JS; port cross-checked on 5 000 random vectors (0 mismatches) | Correctness of block thresholds; no dependency | Task 8 |
 | 4 | Loopback test runs outside the local sandbox (EPERM on listen) | Sandbox has local binding off; CI binds fine; the test is never skipped | Task 4 |
 | 5 | `MESSAGES` exported from lookup.ts and unit-tested | Every catalogue code needs a message ≤ 200 chars; also lifts function coverage | Task 13 |
+| 7 | MAL sample batch also returned two GHSA ids the recorder did not fetch; kept as-is | Exercises the real ids-only path (`details: false`, typed diagnostic) on recorded data | Task 11 |
 | 6 | Write tool turned `\u202e` escapes in test sources into raw characters; repo-wide escape pass, hygiene test caught it | Trojan Source hygiene (M1 test) | Task 11–13 |
 
 ## Deviations
@@ -48,9 +49,12 @@ Not started (spec in review).
 
 | Blocker | Resolution | Impact | Task |
 | ------- | ---------- | ------ | ---- |
+| Agent sandbox has no route to OSV, KEV, EPSS | Maintainer ran `scripts/record-fixtures.mjs` on 2026-12-12 | Tasks 2, 11, 13 waited; everything else proceeded on synthetic data | 2, 11, 13 |
+| Sandbox denies writes to `dist/` and local port binding | `npm run bundle` and `npm run all` run outside the sandbox | None in CI | 4, 13, 14 |
 
 ## Session Log
 
+- 2026-12-12: Phase 4. Implementation evaluation (Sonnet, fresh context) passed iteration 1 (7/8/8/8, personas pass); FD1-1, FD1-2, FD1-3, FD3-1 fixed with tests; requirements rev 4 (M2-AC1.10, M2-AC3.4 wording).
 - 2026-12-12: Phase 1–2. Spec drafted, endpoints verified. Spec evaluation iteration 1 failed (6/5/6/7); revision 2 addresses every HIGH/MODERATE finding (cache trust boundary, fail-safe enrichment, invalid ids, PEP 440 ladder, `M2-` id prefix, loopback decoding proof, msw dropped, deadline + breaker, lint gaps, SPEC edits in Task 1).
 
 ## Phase 2 Completion Summary
@@ -62,3 +66,12 @@ Not started (spec in review).
 - SPEC.md edits proposed (Task 1): §4 fix sentence, §4 EPSS row, §11 layout, §11 fixture harness.
 - Spec evaluation: iteration 1 fail (6/5/6/7) → revision 2 → iteration 2 pass (7/7/7/8) → revision 3 folds in DC2-1, CT2-1, CT2-2, CT2-3, TC2-1, CC2-1, CC2-2.
 - Issues: #21–#34 (Task n → #n+20), labels `P-high`/`P-medium`, `spec:m2-vuln-data`, `feat`.
+
+## Phase 3 Completion Summary
+
+- Tasks: 14/14 Completed (#21–#34). Commits `dc0a738`…`8270684` on `feat/m2-vuln-data`, all signed.
+- Files: `src/sources/**` (transport, http, cache, schemas, diagnostics, osv, kev, epss, join, lookup, log, cvss, cvss4-table, versions/{semver,pep440,range}), `src/types.ts`, `src/main.ts`; tests under `test/sources/`, `test/support/`, `test/live/`, `test/hostile/sources/`; recordings in `test/fixtures/sources/2026-12-12/` (23 files, SHA-256 in SOURCES.md); `scripts/{record-fixtures,smoke-fetch-stub,smoke-dist}.mjs`; `eslint.config.mjs`, `vitest*.config.ts`, `package.json`; README, SPEC.md (§4, §11), DECISIONS.md; `dist/`.
+- Recorded-data results: lodash@4.17.15 → 5 groups, GHSA-35jh-r3h4-6jhm CVSS 7.2 (v3.1), fix 4.17.21, fixAll 4.18.0, EPSS 0.13637, KEV not-listed; requests@2.19.0 → 5 PYSEC+GHSA groups, fixAll 2.33.0; flatmap-stream@0.1.1 → MAL-2025-20690 malicious.
+- `npm run all` (2026-12-12): format, lint, typecheck pass; 40 files / 848 tests pass (852 after Phase 4 remediation); coverage src/sources 97.3 stmt / 89.54 branch / 94.73 func / 99.2 lines (gate 85); bundle ok; smoke-dist all checks pass (M2 path, allowlisted hosts only).
+- `npm run test:live` (maintainer, 2026-12-12 23:15): 3/3 pass against the real OSV, KEV and EPSS endpoints (M2-AC5.5 lodash fix 4.17.21, M2-AC3.4 KEV schema, M2-AC3.5 EPSS decimals).
+- Deviations: see table above (synthetic-first source tests; reuse of `normalisePypiName`).

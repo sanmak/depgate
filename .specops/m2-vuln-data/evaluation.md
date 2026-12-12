@@ -229,3 +229,152 @@ Not blocking, but fix during implementation (or in a spec touch-up before Task 1
 6. CC2-2: null `fixAll` when a group's own fix is null because of `versions[]`-only, `limit` or `last_affected` affectedness.
 7. CT2-2: bound or scope the "at most 5 attempts per host" assertion under concurrency.
 8. Advisory: fix the AC6.5/AC6.6 reference in design Architecture Overview and the EPSS truncation evidence note.
+
+## Implementation Evaluation
+
+Evaluator: fresh context, different model. Config: minScore 7, maxIterations 2, exerciseTests true. Read-only except this file and spec.json.
+
+Test run (`npx vitest run --coverage`, network-free): 39 files passed, 846 tests passed. `test/sources/transport.loopback.test.ts` (2 tests) could not run in the evaluator sandbox (`listen EPERM 127.0.0.1`), a known sandbox limitation, not counted as an implementation failure. With that file excluded: 846/846 pass, `src/sources` coverage 97.3 stmt / 89.54 branch / 94.73 func / 99.2 lines (matches the implementer's report; gate 85). Not verified by the evaluator: the gzip-bomb decoded-cap proof (loopback), `smoke-dist` (needs `dist/`), live tests. Every `M2-AC1.1`–`M2-AC7.7` id appears in at least one test file (scripted check, zero missing).
+
+### Iteration 1 (2026-12-12)
+
+#### Functionality Depth
+
+Evidence:
+- Egress: `src/sources/http.ts:46-62` `checkUrl` (https, exact host set, no credentials, default port); `src/sources/transport.ts:36-45` forces `redirect: 'manual'`; redirect loop `http.ts:178-196` re-checks `Location` against `checkUrl`, 3 hops, 301/302/303 become GET, 307/308 keep the request; other 3xx fall through to `http-<n>`.
+- Limits: 10 s attempt timer `http.ts:150-154`; 20 MiB streamed decoded cap `transport.ts:68-76`; Content-Length truncation `transport.ts:85-91`; 2 retries, `500*2^n*(0.8..1.2)` backoff, Retry-After <= 10 s replaces backoff and longer ends retries `http.ts:273-282`; semaphore of 8; breaker of 5 `http.ts:262-270`; run-wide `abortAll` for the 120 s deadline `lookup.ts:178`.
+- Strict JSON: content-type regex, fatal UTF-8 decode, `safeParse`, typed `content-type`/`invalid-json`/`schema` causes `http.ts:214-244`.
+- OSV: every change queried regardless of origin, 1 000/chunk, length-mismatch gives `osv-incomplete`/`schema`, 10-page cap not cached, id pattern gate before fetch, 2 000 advisory cap, withdrawn handling, MAL propagation, PEP 503 affected matching (`osv.ts`, `join.ts`).
+- Failures: every failure maps to a catalogue diagnostic whose cause is validated (`diagnostics.ts:90-105`); unfinished or failed changes get `status: 'unknown'` (`lookup.ts:236-238`); KEV/EPSS failures give `unknown`, never `not-listed`/`not-scored`.
+- Fix selection and ordering: `versions/range.ts`, `pep440.ts`, `semver.ts`; recorded lodash result 4.17.21 / fixAll 4.18.0 asserted in `test/sources/recorded.test.ts`.
+- Logging: `log.ts` uses `sanitizeForLog` on every package/source-derived string, fixed `depgate: ` prefix, 500-line cap.
+- Dependencies: only `zod ^4.6.7` added to runtime `dependencies` (`package.json`); no `eval`/`new Function`; dynamic-import and network bans are in `eslint.config.mjs` and `test/lint-bans.test.ts`.
+
+Findings:
+- FD1-1 (HIGH 0.85) `src/sources/cache.ts:58` `async get(...)` and `:87` `async set(...)`. No debug line is emitted on a cache hit or miss (grep for hit/miss in `src/sources` returns nothing), although M2-AC1.10 requires "one `depgate: `-prefixed line per attempt and one per cache hit or miss". Consequence: half of AC1.10 is unimplemented, and the test `http.test.ts:386` covers attempt lines only, so the id-in-title check passes anyway. Debug output only, so no safety impact. Fix class: auto_fix (add an optional debug sink to `Cache`, wired from `createHttpClient`'s debug or `core.isDebug()`, plus a test).
+- FD1-2 (MODERATE 0.65) `src/sources/lookup.ts:108-114` `kevFor`. When the run has no CVEs the feed is never loaded (`kev === null`), so every group is `kev: unknown`. When any other group has a CVE, a no-CVE group becomes `not-listed`. The same advisory therefore gets a different KEV status depending on the other packages in the PR. M2-AC3.4 says `not-listed` when the feed loaded and `details` is true; the "feed not needed" case is unspecified. Consequence: M4 may treat an inapplicable KEV check as "could not verify" under fail-closed. Fix class: manual (decide the semantics in requirements, then align the code and tests).
+- FD1-3 (MODERATE 0.60) `src/sources/versions/range.ts:177-195` `perAdvisoryFix`. It only considers intervals closed by `fixed` that contain the current version. If the same advisory also has an overlapping interval containing the current version that is closed by `last_affected`, `limit` or left open, M2-AC5.2 says the fix must be `null`, but the code still returns the `fixed` value. Uncommon in real OSV data. Consequence: a suggested fix could be offered while another range of the same advisory still affects the version. Fix class: gated_fix.
+- FD1-4 [Advisory] (LOW 0.45) `src/sources/http.ts:270` `return { ok: false, cause: last ?? 'circuit-open' }`. A request that fails, then finds the circuit open on a retry, reports the earlier cause instead of `circuit-open`. Harmless (still typed, still unknown). Fix class: advisory.
+
+Score: 7. All 52 criteria have implementation, and failures are never silent. AC1.10 is partly missing and there are two edge-semantics gaps, so 7 rather than higher.
+
+#### Design Fidelity
+
+Evidence:
+- D1 transport/http split with injected fetch: `transport.ts` exports `platformFetch` and `send(fetchImpl, ...)`; `http.ts` is the only importer (ESLint `TRANSPORT_BOUNDARY`).
+- D2 schemas strip unknown keys and reject wrong types (`schemas.ts`). D3 cache is memory-only, revalidated with the same schema, keyed `<source>-<UTC date>-<sha256>`, and `modified` mismatch refetches (`cache.ts`, `osv.ts` `fetchRecords`).
+- D4/D5 union-find join, ids-only groups with `details: false`, primary id rule (MAL, then GHSA, then lowest). D6 CVSS built from spec (v3.0/3.1/2/4.0), v3 then v4 then v2 preference (`join.ts` `VERSION_RANK`, `cvss.ts` `pickScore`). D7 per-advisory fix and `fixAll` (`range.ts`, `lookup.ts:228-234`). D8 SemVer/PEP 440 built. D9 mechanical egress (ESLint rules, README/code host-list test). D10 wiring in `src/main.ts` inside the `try` with `core.startGroup`. D11 injected fake fetch, loopback test, opt-in live config, dist stub.
+- Dependency list: runtime adds only `zod` (approved); `@actions/cache` and `msw` not added (checked `package.json` diff).
+- Deviations table (`implementation.md`) lists two documented deviations (synthetic-first tests; reuse of `normalisePypiName`); both are benign.
+
+Findings:
+- FD2-1 (MODERATE 0.60) `.specops/m2-vuln-data/design.md` D3/D10 and requirements M2-AC1.10 promise cache hit/miss logging; the implementation lacks it and no deviation is recorded in `implementation.md`. Same root as FD1-1. Fix class: auto_fix (implement) or record the deviation.
+- FD2-2 [Advisory] (LOW 0.40) `src/sources/lookup.ts:178` the 120 s deadline uses `setTimeout` directly, while M2-AC6.3 says "using the injectable clock". It is testable with fake timers (`lookup.test.ts:272`), so the intent is met. Fix class: advisory.
+
+Score: 8.
+
+#### Code Quality
+
+Evidence: small focused modules; pure join, range and version code; typed discriminated results; frozen allowlist; the catalogue-validated `sourceDiagnostic`; no duplicated retry logic; naming clear. `src/sources/cvss4-table.ts` is a generated data table. Lint, typecheck and format passed in the implementer's run; the evaluator did not re-run them.
+
+Findings:
+- FD3-1 (MODERATE 0.65) `src/sources/osv.ts:116` `void cache.set('osvq', key, osvQueryResultSchema, { vulns: ids });`. It is fire-and-forget, while every other `cache.set` (`kev.ts`, `epss.ts`, `osv.ts` records) is awaited. With the memory store it cannot reject. With any future persistent store (M6) or the `CacheStore` test seam, a rejecting `set` becomes an unhandled promise rejection (process-fatal on Node 24), while an awaited one would be caught by `lookupVulnerabilities`. Fix class: auto_fix (`await` it, or catch).
+- FD3-2 (MODERATE 0.60) `src/sources/lookup.ts:256-275`. A single throw anywhere (including a cache `set` failure or a catalogue-cause mismatch in `sourceDiagnostic`) discards all results so far and marks every change `unknown`. Safe direction, but it makes one cache hiccup blank the whole report. Fix class: advisory (acceptable fail-safe; consider isolating cache writes).
+- FD3-3 [Advisory] (LOW 0.40) `src/sources/versions/range.ts:19-30` `compare: (a, b) => compareSemver(a as never, b as never)`. The `as never` casts bypass type checking in the orderer table. Fix class: advisory.
+
+Score: 8.
+
+#### Test Verification
+
+Evidence: 846 tests pass (loopback excluded for sandbox), 97.3/89.54/94.73/99.2 coverage on `src/sources` with a gate of 85; `test/support/no-network.ts` replaces global `fetch`; every request is recorded and asserted against the egress rules (`test/support/fake-fetch.ts:104`, `lookup.test.ts:376`); recorded real responses are hash-checked (`fixtures-integrity.test.ts`); hostile corpus covers the AC7.4 table (proto keys, 100 000-deep array, bidi/`::set-output` in `main.test.ts:198`); cache poisoning cases; PEP 440/SemVer orderings; lint-ban tests; tooling tests.
+
+Findings:
+- FD4-1 (HIGH 0.82) `test/spec-coverage.test.ts` (M2 block) and `test/sources/http.test.ts:386`. The M2-AC7.7 check proves only that an id appears in a test title. M2-AC1.10 is "covered" by a test that checks attempt lines only, so the missing cache hit/miss half (FD1-1) is not caught. Consequence: the title-presence gate can pass for partially implemented criteria. Fix class: advisory (add the cache-log test with FD1-1).
+- FD4-2 (MODERATE 0.65) `test/sources/transport.loopback.test.ts`. The gzip-bomb and decoded-cap proof (M2-AC1.5, the one test of real undici decoding) needs a local listen. The evaluator could not run it. `transport.ts` function coverage is 42.85% without it (`platformFetch` and the real stream path are exercised only by loopback). Consequence: in any environment without local binding the key claim is unproven. CI binds fine per the implementer. Fix class: manual (confirm it passes in CI).
+- FD4-3 [Advisory] (LOW 0.40) No test for overlapping intervals where one is closed by `last_affected` (FD1-3).
+
+Score: 8.
+
+#### Dimension summary
+
+| Dimension | Score |
+| --- | --- |
+| functionalityDepth | 7 |
+| designFidelity | 8 |
+| codeQuality | 8 |
+| testVerification | 8 |
+
+Scores are not uniform. All dimensions are at or above minScore 7.
+
+## Multi-Persona Review
+
+### Active Personas
+- Correctness: active (always-on)
+- Testing: active (always-on)
+- Standards: active (always-on)
+- Security: active (content/file match: the change adds `src/sources/http.ts`, `src/sources/transport.ts`, `src/sources/cache.ts`, an egress allowlist and untrusted-data parsing; the filePatterns `**/token*` and `**/secret*` match no changed file, so activated by the evaluator's instruction that Security is active)
+
+### Findings
+
+| ID | Persona | Severity | Confidence | File | Description |
+| --- | --- | --- | --- | --- | --- |
+| CORR-1 | Correctness | P2 | HIGH (0.85) | src/sources/cache.ts:58 | No cache hit/miss debug lines (M2-AC1.10) |
+| CORR-2 | Correctness | P2 | MODERATE (0.65) | src/sources/lookup.ts:108 | KEV status differs by whether another group has a CVE |
+| CORR-3 | Correctness | P3 | MODERATE (0.60) | src/sources/versions/range.ts:177 | Per-advisory fix ignores overlapping non-`fixed` intervals |
+| TEST-1 | Testing | P2 | HIGH (0.82) | test/spec-coverage.test.ts | Title-presence gate hides the AC1.10 gap |
+| TEST-2 | Testing | P2 | MODERATE (0.65) | test/sources/transport.loopback.test.ts | Decoded-cap proof not runnable without local binding; transport function coverage 42.85% |
+| STD-1 | Standards | P3 | MODERATE (0.60) | src/sources/osv.ts:116 | `void cache.set(...)` breaks the awaited-write pattern used elsewhere |
+| SEC-1 | Security | P2 | MODERATE (0.65) | src/sources/osv.ts:116 | Unawaited cache write can become an unhandled rejection with a future store |
+| SEC-2 | Security | P3 | MODERATE (0.60) | src/sources/lookup.ts:264 | Internal-error stack goes to `core.debug` unsanitised (core escapes newlines, debug-only) |
+| SEC-3 | Security | P3 | [Advisory] LOW (0.40) | src/sources/http.ts:196 | A 307/308 redirect re-sends the POST body to another allowlisted host (spec-conforming) |
+
+### Finding Details
+
+#### CORR-1: Cache hit/miss logging missing
+- **Severity**: P2
+- **Confidence**: HIGH (0.85)
+- **Evidence**: `src/sources/cache.ts:58` `async get(source, identity, schema)` has no logging; no `hit`/`miss` strings exist in `src/sources`; `requirements.md` M2-AC1.10 "one per cache hit or miss". Consequence: debug runs lack cache visibility the spec promised; the spec-coverage gate still passes.
+- **Remediation**: Give `Cache` an optional debug sink (`depgate: cache hit|miss <source>`, no key or identity text) and add a test next to `http.test.ts:386`.
+
+#### CORR-2: KEV status inconsistency
+- **Severity**: P2
+- **Confidence**: MODERATE (0.65)
+- **Evidence**: `lookup.ts:108-114`: `kev === null` (no CVEs in run) gives `unknown`; feed loaded and no entry gives `not-listed`.
+- **Remediation**: Decide the semantics in requirements (AC3.4); suggest `not-listed` for details-true groups with no CVEs regardless of feed load.
+
+#### CORR-3: Overlapping intervals
+- **Severity**: P3
+- **Confidence**: MODERATE (0.60)
+- **Evidence**: `range.ts:177-195` filters to `fixed`-closed intervals containing the version; M2-AC5.2 requires `null` when the containing interval is closed by `last_affected`/`limit` or open.
+- **Remediation**: Return `null` if any interval containing the current version has a non-`fixed` end; add a test.
+
+#### TEST-1, TEST-2, STD-1, SEC-1, SEC-2, SEC-3
+- See FD4-1, FD4-2, FD3-1 (STD-1 and SEC-1 share the code location and root cause) and the notes above. SEC-1 remediation: `await cache.set(...)` or attach `.catch`. SEC-2: pass the message through `sanitizeForLog` before `core.debug`, or keep as is since `core.debug` escapes control characters. SEC-3 is spec-conforming; no action.
+
+Security checks performed and found sound: allowlist is exact-match and frozen; scheme, credentials and port refused; redirects are manual and re-checked, including relative `Location`; only fixed headers are sent; no tokens or repository data reach any host (egress recorder test); response bodies are capped on decoded bytes and under a hard timer; strict UTF-8, content-type and zod validation precede use; ids are pattern-checked before being placed in a URL path (`encodeURIComponent`); `__proto__` keys are stripped; no `eval`, `new Function` or computed dynamic imports (lint rules and bans test); the cache is memory-only, so cross-step poisoning is out of scope; PEP 440/SemVer regexes have bounded input (256 chars) and no catastrophic nesting.
+
+### Deduplication Notes
+- CORR-1 and TEST-1 relate to the same root (AC1.10) but different files; kept separate.
+- STD-1 and SEC-1 both reference `osv.ts:116`: merged under the pair (P2, MODERATE 0.65) from SEC-1; STD-1's (P3, MODERATE) is preserved. Severity disagreement: Standards P3/MODERATE, Security P2/MODERATE. Using the pair from Security (most severe with MODERATE confidence).
+
+### Review Verdict
+pass -- 0 P0/P1 findings with HIGH/MODERATE confidence (4 P2, 3 P3 findings are advisory).
+
+### Combined Verdict: pass
+Dimension scores (7/8/8/8) are all at or above minScore 7, and the persona review has no P0/P1 findings. Recommended before merge, though not blocking: FD1-1/CORR-1 (cache hit/miss debug lines), FD3-1/SEC-1 (await the OSV cache write), and a CI confirmation that the loopback test passes.
+
+### Post-pass remediation (2026-12-12)
+
+The combined verdict was already `pass`; these non-blocking findings were fixed anyway, each with a test that fails without the fix:
+
+| Finding | Fix |
+| --- | --- |
+| FD1-1 / CORR-1 (P2) | `Cache` takes a debug sink; lookup passes `core.debug` when `core.isDebug()`. Lines: `depgate: cache hit|miss <source>`, never the identity (`test/sources/cache.test.ts`). M2-AC1.10 text clarified. |
+| FD4-1 / TEST-1 (P2) | Covered by the FD1-1 test. |
+| FD1-2 / CORR-2 (P2) | A `details: true` group with no CVE is now KEV `not-listed` regardless of whether the feed was fetched (KEV lists only CVEs; EPSS already returned `not-scored`). M2-AC3.4 rev 4. |
+| FD3-1 / SEC-1 / STD-1 (P2) | `osv.ts` awaits the querybatch cache write (loop instead of `forEach`). |
+| FD1-3 / CORR-3 (P3) | `perAdvisoryFix` returns `null` when any interval holding the current version is closed by `last_affected`/`limit` or open-ended (M2-AC5.2). |
+| FD4-2 / TEST-2 (P2) | Not a code change: the loopback test passes outside the local sandbox and in CI (`npm run all`, 852 tests). |
+
+Left as advisory: FD3-2, SEC-2, FD1-4, FD2-2, FD3-3.
+

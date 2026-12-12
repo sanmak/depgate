@@ -16,3 +16,4 @@
 | 2026-12-12T11:22:14Z | m2-vuln-data | in-review | Spec eval passed (iteration 2, 7/7/7/8); revision 3; awaiting approval |
 | 2026-12-12T11:23:54Z | m2-vuln-data | approved | Self-approved as-is (no msw, memory-only cache, one spec) |
 | 2026-12-12T11:25:03Z | m2-vuln-data | implementing | Issues #21–#34; Phase 3 started |
+| 2026-12-12T17:48:43Z | m2-vuln-data | completed | 14/14 tasks; Phase 4 passed iteration 1 (7/8/8/8); 4 findings fixed; next: m3-trust-checks (wave 3) |
