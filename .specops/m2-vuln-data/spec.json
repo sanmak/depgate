@@ -1,0 +1,82 @@
+{
+  "id": "m2-vuln-data",
+  "type": "feature",
+  "status": "completed",
+  "version": 4,
+  "created": "2026-12-12T11:07:48Z",
+  "updated": "2026-12-12T17:48:43Z",
+  "specopsCreatedWith": "1.8.0",
+  "specopsUpdatedWith": "1.8.0",
+  "author": {
+    "name": "sanmak"
+  },
+  "reviewers": [
+    {
+      "name": "sanmak",
+      "status": "approved",
+      "selfApproval": true,
+      "reviewedAt": "2026-12-12T11:23:54Z",
+      "round": 1
+    }
+  ],
+  "reviewRounds": 1,
+  "approvals": 1,
+  "requiredApprovals": 1,
+  "depth": "deep",
+  "partOf": "depgate-v0.1",
+  "specDependencies": [
+    {
+      "specId": "m1-lockfile-diff",
+      "reason": "LockfileDiffResult / DependencyChange input, sanitiser and log conventions",
+      "required": true
+    }
+  ],
+  "relatedSpecs": [
+    "m1-lockfile-diff",
+    "m3-trust-checks",
+    "m4-policy",
+    "m5-reporting",
+    "m6-hardening"
+  ],
+  "evaluation": {
+    "spec": {
+      "iterations": 2,
+      "passed": true,
+      "scores": {
+        "criteriaTestability": 7,
+        "criteriaCompleteness": 7,
+        "designCoherence": 7,
+        "taskCoverage": 8
+      },
+      "evaluatedAt": "2026-12-12T11:22:14Z",
+      "notes": "Iteration 1 failed 6/5/6/7; iteration 2 passed; its 7 moderate findings folded into revision 3."
+    },
+    "implementation": {
+      "iteration": 1,
+      "scores": {
+        "functionalityDepth": 7,
+        "designFidelity": 8,
+        "codeQuality": 8,
+        "testVerification": 8
+      },
+      "passed": true,
+      "personaVerdict": "pass",
+      "date": "2026-12-12",
+      "remediated": [
+        "FD1-1",
+        "FD1-2",
+        "FD1-3",
+        "FD3-1"
+      ],
+      "notes": "Iteration 1 passed (7/8/8/8, persona pass). P2 FD1-1, FD1-2, FD3-1 and P3 FD1-3 fixed after the pass with tests; requirements rev 4 clarifies M2-AC1.10 and M2-AC3.4."
+    }
+  },
+  "metrics": {
+    "tasksCompleted": 14,
+    "tasksTotal": 14,
+    "acceptanceCriteriaVerified": 52,
+    "acceptanceCriteriaDeferred": 0,
+    "tests": 852,
+    "notes": "Recorded fixtures by the maintainer (sandbox has no route to the APIs); npm run test:live 3/3 by the maintainer."
+  }
+}

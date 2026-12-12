@@ -71,6 +71,38 @@ All synthetic fixtures were hand-written on 2026-12-12 from the tools' public fo
 | `uv/sources.lock` | git, url, custom registry (credentials), path, directory |
 | `uv/future-version.lock` | Unsupported `version = 2` |
 
+## Recorded API responses (`test/fixtures/sources/`)
+
+Recorded on 2026-12-12 by `scripts/record-fixtures.mjs` (the maintainer ran it; the agent's sandbox has no route to these hosts). Each file is the exact response body of the request shown, stored under a dated directory. The requests carried only public package names and versions, advisory ids and CVE ids, with `User-Agent: depgate`. `test/fixtures-integrity.test.ts` checks every SHA-256 hash below, and `test/sources/recorded.test.ts` validates every file with the same zod schemas as live responses.
+
+The MAL sample is `MAL-2025-20690` (npm `flatmap-stream@0.1.1`). Its query also returned `GHSA-9x64-5r7x-2q53` and `GHSA-mh6f-8j2x-4483`, which were not recorded; tests that use this batch see them as ids-only groups. `scripts/smoke-fetch-stub.mjs` serves these files to the bundled action in `scripts/smoke-dist.mjs`.
+
+| File | Request | What | Date | SHA-256 |
+| --- | --- | --- | --- | --- |
+| `sources/2026-12-12/osv/querybatch-lodash-4.17.15.json` | POST https://api.osv.dev/v1/querybatch | `{queries:[npm lodash 4.17.15]}` | 2026-12-12 | `88636665b159e911dc475b0a5bbd1f99c682f5c6188e83d350a4821f0113b88e` |
+| `sources/2026-12-12/osv/querybatch-requests-2.19.0.json` | POST https://api.osv.dev/v1/querybatch | `{queries:[PyPI requests 2.19.0]}` | 2026-12-12 | `7e1d787a137ad7e77c64e9df604f1826f637015e24c1ec37542ffb34a129ddef` |
+| `sources/2026-12-12/osv/querybatch-lodash-4.17.23.json` | POST https://api.osv.dev/v1/querybatch | `{queries:[npm lodash 4.17.23]}` | 2026-12-12 | `3c8824cfd7d1901f25fab81c75bed827bf6f0af23797b197d9021bea181d5e14` |
+| `sources/2026-12-12/osv/querybatch-mal-flatmap-stream-0.1.1.json` | POST https://api.osv.dev/v1/querybatch | `{queries:[npm flatmap-stream 0.1.1]}` (MAL sample) | 2026-12-12 | `7855ed1cabea071f4de657571f8839486762db4dc3f7e6d5bdc47064ae4bc891` |
+| `sources/2026-12-12/osv/vulns/GHSA-29mw-wpgm-hmr9.json` | GET https://api.osv.dev/v1/vulns/GHSA-29mw-wpgm-hmr9 | OSV record GHSA-29mw-wpgm-hmr9 | 2026-12-12 | `75a505d298d6e520431d9dfdd16773a66dc8df1aa2c0f9775b468568475962aa` |
+| `sources/2026-12-12/osv/vulns/GHSA-35jh-r3h4-6jhm.json` | GET https://api.osv.dev/v1/vulns/GHSA-35jh-r3h4-6jhm | OSV record GHSA-35jh-r3h4-6jhm | 2026-12-12 | `025e389c03cc2511da5e218ac2bd227557b32e4d28b838d3b08d863926a14438` |
+| `sources/2026-12-12/osv/vulns/GHSA-9hjg-9r4m-mvj7.json` | GET https://api.osv.dev/v1/vulns/GHSA-9hjg-9r4m-mvj7 | OSV record GHSA-9hjg-9r4m-mvj7 | 2026-12-12 | `da1c205d938776a015abcc446e6a3b26b9ca0e96952a20e4ea3a6201708429cb` |
+| `sources/2026-12-12/osv/vulns/GHSA-9wx4-h78v-vm56.json` | GET https://api.osv.dev/v1/vulns/GHSA-9wx4-h78v-vm56 | OSV record GHSA-9wx4-h78v-vm56 | 2026-12-12 | `2f6889990f5b5768f6fb4e5b01aa3ddcec0acf43458079e1824b9fd8f3f1a32b` |
+| `sources/2026-12-12/osv/vulns/GHSA-f23m-r3pf-42rh.json` | GET https://api.osv.dev/v1/vulns/GHSA-f23m-r3pf-42rh | OSV record GHSA-f23m-r3pf-42rh | 2026-12-12 | `7a129d0affd0709916b897cd7330bf70e7946d0650a1620c471aeb83a8b8bbc7` |
+| `sources/2026-12-12/osv/vulns/GHSA-gc5v-m9x4-r6x2.json` | GET https://api.osv.dev/v1/vulns/GHSA-gc5v-m9x4-r6x2 | OSV record GHSA-gc5v-m9x4-r6x2 | 2026-12-12 | `d838aef35e0bb6467b247f0e2f2b75b442f221d504b35279bf9b4d310596aaab` |
+| `sources/2026-12-12/osv/vulns/GHSA-j8r2-6x86-q33q.json` | GET https://api.osv.dev/v1/vulns/GHSA-j8r2-6x86-q33q | OSV record GHSA-j8r2-6x86-q33q | 2026-12-12 | `b1406bba8bb422349775a09e7450ade69f629c6b138024bd21c5d121f3cd0a3e` |
+| `sources/2026-12-12/osv/vulns/GHSA-p6mc-m468-83gw.json` | GET https://api.osv.dev/v1/vulns/GHSA-p6mc-m468-83gw | OSV record GHSA-p6mc-m468-83gw | 2026-12-12 | `633263bfd39788fb926456abc833d5d380d700d1efeb9acc310265060a943c2c` |
+| `sources/2026-12-12/osv/vulns/GHSA-r5fr-rjxr-66jc.json` | GET https://api.osv.dev/v1/vulns/GHSA-r5fr-rjxr-66jc | OSV record GHSA-r5fr-rjxr-66jc | 2026-12-12 | `5f304944f2d989076203a1e923678b3fc0e1448364bf870e4525ed768644884e` |
+| `sources/2026-12-12/osv/vulns/GHSA-x84v-xcm2-53pg.json` | GET https://api.osv.dev/v1/vulns/GHSA-x84v-xcm2-53pg | OSV record GHSA-x84v-xcm2-53pg | 2026-12-12 | `972fea8bddb69d8a517127d329d3c60607b3479968fc1abf31c0225107f38c88` |
+| `sources/2026-12-12/osv/vulns/GHSA-xxjr-mmjv-4gpg.json` | GET https://api.osv.dev/v1/vulns/GHSA-xxjr-mmjv-4gpg | OSV record GHSA-xxjr-mmjv-4gpg | 2026-12-12 | `d3dcaa642b07b29618d968bac1c4a37229d26d38482bbf762537199248cf5003` |
+| `sources/2026-12-12/osv/vulns/MAL-2025-20690.json` | GET https://api.osv.dev/v1/vulns/MAL-2025-20690 | OSV record MAL-2025-20690 | 2026-12-12 | `550d83c22d8b296bef4f720618522cc0c66989cf6c2c92c9e59c9ef2a2d16340` |
+| `sources/2026-12-12/osv/vulns/PYSEC-2018-28.json` | GET https://api.osv.dev/v1/vulns/PYSEC-2018-28 | OSV record PYSEC-2018-28 | 2026-12-12 | `e0cb062f86d9424ac76eff541097fa5aca18264031dbd35c9a34114dd4b43403` |
+| `sources/2026-12-12/osv/vulns/PYSEC-2023-74.json` | GET https://api.osv.dev/v1/vulns/PYSEC-2023-74 | OSV record PYSEC-2023-74 | 2026-12-12 | `a8cf62be7bef83ee3f45b601756932152c5f8f050c3ad74a07a8b275a97a5913` |
+| `sources/2026-12-12/osv/vulns/PYSEC-2026-1872.json` | GET https://api.osv.dev/v1/vulns/PYSEC-2026-1872 | OSV record PYSEC-2026-1872 | 2026-12-12 | `aaf80fba462800e5f9ab583bc6b633b2f95423c2e27ef821bf5ebd1fef9ad9c8` |
+| `sources/2026-12-12/osv/vulns/PYSEC-2026-1873.json` | GET https://api.osv.dev/v1/vulns/PYSEC-2026-1873 | OSV record PYSEC-2026-1873 | 2026-12-12 | `1d2b345ed0eb3340c7622525e479da8e422d62f4b8633093ae417e1b16155954` |
+| `sources/2026-12-12/osv/vulns/PYSEC-2026-2275.json` | GET https://api.osv.dev/v1/vulns/PYSEC-2026-2275 | OSV record PYSEC-2026-2275 | 2026-12-12 | `2d188f6a77311e237c8eba71532b8593adc620009529951a3ea2ee6dd7a72c18` |
+| `sources/2026-12-12/kev/known_exploited_vulnerabilities.json` | GET https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json | KEV feed | 2026-12-12 | `efe803f6ad8c0da7e5989c87c658b3ebc656f59d9b9bbc47e84506ddfc232c22` |
+| `sources/2026-12-12/epss/epss-lodash.json` | GET https://api.first.org/data/v1/epss?cve=CVE-2020-28500,CVE-2020-8203,CVE-2021-23337,CVE-2025-13465,CVE-2026-2950,CVE-2026-4800 | EPSS for 6 CVEs (6 scored) | 2026-12-12 | `9ed24551fac0f2e7333305864687c45d7d68edca4f5ce79c6abafe96474cc0ef` |
+
 ## Hostile fixtures (`test/hostile/`)
 
 Hand-written or generated on 2026-12-12 to exercise SPEC §9. The generator snippets are in the M1 implementation journal. Oversized inputs (> 50 MiB, 250 001 entries, 100 000-deep nesting, 5 MiB throughput inputs) are **generated in-test** by `test/hostile.test.ts` and `test/lockfiles/safe-parse.test.ts`, and are never committed.

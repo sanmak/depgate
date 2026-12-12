@@ -1,6 +1,8 @@
 // Smoke test for the built action (run after `npm run bundle`): proves dist/ works
 // as shipped, which unit tests (run against src/) cannot.
-//   1. node dist/index.js on a throwaway git repo with a real lockfile change.
+//   1. node dist/index.js on a throwaway git repo with a real lockfile change,
+//      with a preloaded fetch stub (smoke-fetch-stub.mjs) serving recorded API
+//      responses, so the M2 vulnerability path runs with no network.
 //   2. dist/parse-worker.js parses a real pnpm lockfile.
 //   3. A key-dense YAML that outruns its budget is stopped by terminating the worker.
 // Uses node:child_process only to drive git and node (eslint override, DECISIONS.md).
@@ -55,15 +57,18 @@ try {
   const eventPath = join(dir, '.git', 'event.json');
   const outputPath = join(dir, '.git', 'output.txt');
   const summaryPath = join(dir, '.git', 'summary.md');
+  const hostsPath = join(dir, '.git', 'hosts.txt');
   writeFileSync(
     eventPath,
     JSON.stringify({ pull_request: { base: { sha: base }, head: { sha: head } } }),
   );
   writeFileSync(outputPath, '');
   writeFileSync(summaryPath, '');
+  writeFileSync(hostsPath, '');
 
   const started = performance.now();
-  const stdout = execFileSync(process.execPath, [dist('index.js')], {
+  const stub = join(root, 'scripts', 'smoke-fetch-stub.mjs');
+  const stdout = execFileSync(process.execPath, ['--import', stub, dist('index.js')], {
     cwd: dir,
     encoding: 'utf8',
     env: {
@@ -73,12 +78,33 @@ try {
       GITHUB_WORKSPACE: dir,
       GITHUB_OUTPUT: outputPath,
       GITHUB_STEP_SUMMARY: summaryPath,
+      DEPGATE_SMOKE_HOSTS: hostsPath,
     },
   });
   const elapsed = performance.now() - started;
   check(
     stdout.includes('changed lodash@4.17.23 (was 4.17.21)'),
     'dist/index.js reports the real lodash bump',
+  );
+  check(
+    stdout.includes('::group::depgate: vulnerability data'),
+    'dist/index.js runs the M2 lookup',
+  );
+  check(
+    stdout.includes('depgate: 1 package(s) checked, 0 unknown,'),
+    'lodash@4.17.23 is checked against recorded OSV data',
+  );
+  check(
+    /depgate: GHSA-r5fr-rjxr-66jc lodash@4\.17\.23 in package-lock\.json: CVSS 8\.1 \(v3\.1\), .*fix 4\.18\.0/.test(
+      stdout,
+    ),
+    'the recorded advisory, CVSS and fix are reported',
+  );
+  const hosts = new Set(readFileSync(hostsPath, 'utf8').split('\n').filter(Boolean));
+  check(
+    hosts.size > 0 &&
+      [...hosts].every((h) => ['api.osv.dev', 'api.first.org', 'www.cisa.gov'].includes(h)),
+    `only allowlisted hosts were contacted (${[...hosts].join(', ')})`,
   );
   check(
     stdout.split('\n').every((l) => l === '' || l.startsWith('depgate: ') || l.startsWith('::')),

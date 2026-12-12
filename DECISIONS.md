@@ -2,6 +2,73 @@
 
 Deviations from SPEC.md and facts verified against current sources. Newest first.
 
+## 2026-12-12 — M2 vulnerability data
+
+Spec: `.specops/m2-vuln-data/` (approved 2026-12-12).
+
+### Verified endpoints
+
+Each endpoint was checked against the current official docs and a live call on 2026-12-12:
+
+- **GET endpoints:** through a web fetch.
+- **POST endpoints and the batch limits:** through a probe the maintainer ran, because the agent's sandbox classifier blocks direct calls. The probe became `scripts/record-fixtures.mjs`.
+
+Only public package names, versions, advisory ids and CVE ids were sent.
+
+| Endpoint                                                                                  | Facts M2 relies on                                                                                                                                                                                                                                                                                                                                                                                                              | Sources                                                                                                                                                                                 |
+| ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST https://api.osv.dev/v1/querybatch`                                                  | See details below the table.                                                                                                                                                                                                                                                                                                                                                                                                    | [docs](https://google.github.io/osv.dev/post-v1-querybatch/), probe                                                                                                                     |
+| `GET https://api.osv.dev/v1/vulns/{id}`                                                   | Returns one OSV record. `schema_version` was 1.9.0 on GHSA records and 1.7.3 on `MAL-2022-1`. An unknown id returns 404 `{"code":5,"message":"Vulnerability not found"}`. Ids are case-sensitive. The API has no rate limit, and responses are capped at 32 MiB over HTTP/1.1.                                                                                                                                                  | [docs](https://google.github.io/osv.dev/get-v1-vulns/), [API](https://google.github.io/osv.dev/api/), live GET                                                                          |
+| OSV schema                                                                                | Version 1.9.3 (2026-11-30). `id` and `modified` are required. `severity[].type` is one of `CVSS_V2`, `CVSS_V3`, `CVSS_V4`, `Ubuntu`. Range types are `SEMVER`, `ECOSYSTEM` and `GIT`. Each event has exactly one of `introduced`, `fixed`, `last_affected` or `limit`. A range has `fixed` or `last_affected`, never both. `"0"` sorts first, and events need not be sorted. The `MAL` prefix means OpenSSF Malicious Packages. | [schema](https://ossf.github.io/osv-schema/)                                                                                                                                            |
+| `GET https://api.first.org/data/v1/epss?cve=…`                                            | See details below the table.                                                                                                                                                                                                                                                                                                                                                                                                    | [EPSS API](https://api.first.org/epss), [FIRST API](https://api.first.org/), probe                                                                                                      |
+| `GET https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json` | `application/json`, about 1.94 MB decoded and 212 KB gzipped, with `etag` and `last-modified`. The draft-07 schema requires `catalogVersion`, `dateReleased`, `count` and `vulnerabilities`. Each entry requires `cveID`, `vendorProject`, `product`, `vulnerabilityName`, `dateAdded`, `shortDescription`, `requiredAction` and `dueDate`. Snapshot: `catalogVersion` 2026.12.11 with 1826 entries.                            | [catalog](https://www.cisa.gov/known-exploited-vulnerabilities-catalog), [schema](https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities_schema.json), live GET |
+
+**OSV querybatch details:**
+
+- **Request:** `{queries:[{package:{ecosystem,name},version,page_token?}]}`.
+- **Response:** `{results:[{vulns?:[{id,modified}],next_page_token?}]}`, in input order. An empty result is `{}`.
+- **Batch limit:** 1 000 queries work. 1 001 return HTTP 400 `{"code":3,"message":"too many queries"}`.
+- **Bad ecosystem:** HTTP 400 `{"code":3,…}`.
+- **Pagination:** applies when one query has more than 1 000 vulns, or the batch has more than 3 000.
+- **Encoding:** `application/json`, not gzipped.
+
+**EPSS details:**
+
+- **`cve` parameter:** comma-separated, at most 2 000 characters.
+- **Truncation:** the default `limit` of 100 truncates silently. A 101-CVE probe returned `total` 65, because 36 of the CVEs have no score.
+- **Values:** `epss` and `percentile` are decimal strings.
+- **Unknown CVE:** returns `total: 0` with an empty `data` array.
+- **Rate limit:** 1 000 requests per minute without authentication.
+- **Encoding:** gzipped, `application/json; charset=utf-8`.
+- **Updates:** published daily.
+
+### Decisions
+
+- **Runtime dependency `zod` ^4.6.7** (MIT, no dependencies, published 2026-10-12, outside the 7-day cooldown). SPEC §4/§9 name it for validating responses and cache entries, and M4 reuses it for config. It is imported only from `src/sources/schemas.ts`.
+- **`@actions/cache` rejected (maintainer decision).** It brings 43 transitive runtime packages (Azure storage SDK, XML parser, protobuf). It also needs egress to GitHub's cache service and `*.blob.core.windows.net`, which are outside the SPEC §4/§9 host list.
+- **The cache is in-run memory only.** Spec evaluation found that other steps in a PR workflow run PR code. They could write a schema-valid, correctly keyed "no vulnerabilities" entry into a cache directory, and `actions/cache` would save it under the PR ref. Validation cannot detect a well-formed lie, so the planned optional file store (`cache-dir`) was dropped. The cache layer still validates every read with the live schemas, so M6's persistent store, which needs its own trust boundary, inherits that validation.
+- **msw rejected; SPEC §11 changed** (approved with the spec). The HTTP client takes `fetch` by injection, so a fake that returns native `Response` objects covers streaming, redirects and headers without msw's 49 dev packages. msw cannot test content decoding. A loopback test against a real `node:http` server proves the decoded-size cap instead.
+- **SPEC §4 changed: fix per advisory plus "fix-all".** For `lodash@4.17.15` on 2026-12-12, OSV returns five advisories:
+
+  | Advisory            | CVE            | Fixed in |
+  | ------------------- | -------------- | -------- |
+  | GHSA-p6mc-m468-83gw | CVE-2020-8203  | 4.17.19  |
+  | GHSA-35jh-r3h4-6jhm | CVE-2021-23337 | 4.17.21  |
+  | GHSA-29mw-wpgm-hmr9 | CVE-2020-28500 | 4.17.21  |
+  | GHSA-xxjr-mmjv-4gpg | CVE-2025-13465 | 4.17.23  |
+  | GHSA-r5fr-rjxr-66jc | CVE-2026-4800  | 4.18.0   |
+
+  The old rule, "lowest fixed > current" across all advisories, gives 4.17.19, which leaves four advisories open. SPEC §15's "fix 4.17.21" is the fix for CVE-2021-23337, the advisory that meets a block rule (CVSS 7.2, EPSS 0.136). M2 reports each advisory's fix and the lowest version that fixes all of them (4.18.0). M4/M5 choose which to show.
+
+- **SPEC §4 EPSS row changed:** batches of at most 100 CVEs and at most 2 000 characters (the documented `cve` limit).
+- **SPEC §11 layout changed:** `src/sources/{transport,http,cache,schemas,osv,kev,epss,cvss,cvss4-table,join,lookup,diagnostics,log}.ts` and `src/sources/versions/{semver,pep440,range}.ts`. `src/sources/` is added to the 85 % coverage list.
+- **CVSS: v3 is preferred over v4 and v2,** both within a record and across an advisory group. SPEC §6 thresholds were set on v3 scores, and GHSA still publishes v3 alongside v4. Mixing v4 scores into a maximum would change what the thresholds mean.
+- **CVSS v4.0 data comes from FIRST's reference calculator** (`FIRSTdotorg/cvss-v4-calculator` at commit `c5b0d409ae9f57c44264c6ce5f27d89298e1d32a`, BSD-2-Clause, © FIRST.ORG, Red Hat and contributors). `cvss_lookup.js`, `max_composed.js` and `max_severity.js` were converted to `src/sources/cvss4-table.ts` with their values unchanged, and the licence notice is kept in a `/*!` comment. `cvss_score.js` was ported to typed code in `src/sources/cvss.ts`. On 2026-12-12 the port matched the reference JS on 5 000 random vectors (base, threat and environmental metrics), with no mismatches. The test vectors in `test/sources/cvss.test.ts` were computed with the reference code.
+- **Egress is enforced mechanically:**
+  - Only `src/sources/transport.ts` may use `fetch`, and only `src/sources/http.ts` may import it.
+  - ESLint bans the network globals, `globalThis.fetch`, `node:http(s|2)`, `net`, `tls`, `dgram`, `dns`, `undici` and `@actions/http-client`.
+  - A Vitest setup file makes the global `fetch` throw in unit tests.
+
 ## 2026-12-12 — M1 lockfile diff
 
 Spec: `.specops/m1-lockfile-diff/` (approved 2026-12-12; delivered as M1a npm side + M1b Python).

@@ -12,3 +12,8 @@
 | 2026-12-12T07:10:34Z | m1-lockfile-diff | in-review  | Spec eval passed (iteration 2); issues #3–#18; awaiting approval |
 | 2026-12-12T09:11:40Z | m1-lockfile-diff | m1a-evaluated | Phase 4 (M1a) passed on iteration 3 (8/8/8/7); PR opened for M1a |
 | 2026-12-12T10:14:16Z | m1-lockfile-diff | completed | M1a (#19) + M1b; 16/16 tasks; Phase 4 passed; next: m2-vuln-data (wave 2) |
+| 2026-12-12T11:07:48Z | m2-vuln-data | dispatched | Wave 2, deps met: m1-lockfile-diff completed; endpoints verified (docs + live) |
+| 2026-12-12T11:22:14Z | m2-vuln-data | in-review | Spec eval passed (iteration 2, 7/7/7/8); revision 3; awaiting approval |
+| 2026-12-12T11:23:54Z | m2-vuln-data | approved | Self-approved as-is (no msw, memory-only cache, one spec) |
+| 2026-12-12T11:25:03Z | m2-vuln-data | implementing | Issues #21–#34; Phase 3 started |
+| 2026-12-12T17:48:43Z | m2-vuln-data | completed | 14/14 tasks; Phase 4 passed iteration 1 (7/8/8/8); 4 findings fixed; next: m3-trust-checks (wave 3) |

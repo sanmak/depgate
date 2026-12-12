@@ -6,8 +6,8 @@ inclusion: always
 
 ## Directory Layout
 
-- `src/` action source. `git.ts` is the only process boundary (read-only git, no shell). `context.ts` reads PR SHAs. `lockfiles/` detects, reads, parses and diffs lockfiles; parsing runs in a worker thread (`worker-host.ts` → `parse-worker.ts`, bundled to `dist/parse-worker.js`) with a hard time limit. `report/sanitize.ts` sanitises untrusted text. Planned: `sources/` (M2), `trust/` (M3), `policy/` (M4), rest of `report/` (M5).
-- `test/` unit and integration tests, `test/fixtures/` (sources and hashes in `SOURCES.md`; byte-exact), `test/hostile/`, `test/support/` (temp git repos, stand-in workers).
+- `src/` action source. `git.ts` is the only process boundary (read-only git, no shell). `context.ts` reads PR SHAs. `lockfiles/` detects, reads, parses and diffs lockfiles; parsing runs in a worker thread (`worker-host.ts` → `parse-worker.ts`, bundled to `dist/parse-worker.js`) with a hard time limit. `report/sanitize.ts` sanitises untrusted text. `sources/` fetches vulnerability data: `transport.ts` is the only network call site, `http.ts` the allowlisting client (only it may import transport), `cache.ts` validates every cached read with the live schemas (memory store only), `osv/kev/epss.ts` the sources, `join.ts`/`lookup.ts` the alias join and orchestration, `cvss.ts` and `versions/` pure scoring and version ordering. Planned: `trust/` (M3), `policy/` (M4), rest of `report/` (M5).
+- `test/` unit and integration tests, `test/fixtures/` (sources and hashes in `SOURCES.md`; byte-exact; recorded API responses under `fixtures/sources/`), `test/hostile/`, `test/support/` (temp git repos, stand-in workers, fake fetch, no-network guard), `test/live/` (opt-in `npm run test:live`).
 - `dist/` generated bundles (`index.js`, `parse-worker.js`). Only `npm run bundle` writes them; `scripts/smoke-dist.mjs` checks them.
 - `.github/workflows/` CI, CodeQL, zizmor, PR title; `actions.lock` (pending).
 - `.specops/` SpecOps specs, steering and memory.

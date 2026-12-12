@@ -36,7 +36,7 @@
       "specType": "feature",
       "number": 4,
       "decision": "Tag refs in workflows, SHAs in actions.lock",
-      "rationale": "gh actions-lock rewrites SHA refs; runner enforcement plus --verify give the same pinning (maintainer decision, SPEC.md §10 updated)",
+      "rationale": "gh actions-lock rewrites SHA refs; runner enforcement plus --verify give the same pinning (maintainer decision, SPEC.md \u00a710 updated)",
       "task": "Task 7",
       "date": "2026-12-12",
       "completedAt": "2026-12-12T06:13:20Z"
@@ -140,6 +140,76 @@
       "task": "Remediation",
       "date": "2026-12-12",
       "completedAt": "2026-12-12T10:14:16Z"
+    },
+    {
+      "specId": "m2-vuln-data",
+      "specType": "feature",
+      "number": 1,
+      "decision": "zod v4 is the only new runtime dependency; schemas double as cache validators",
+      "rationale": "One validator for live and cached data; @actions/cache and msw rejected",
+      "task": "Task 1",
+      "date": "2026-12-12",
+      "completedAt": "2026-12-12T17:48:43Z"
+    },
+    {
+      "specId": "m2-vuln-data",
+      "specType": "feature",
+      "number": 2,
+      "decision": "Memory-only cache; no file store",
+      "rationale": "A file cache in a PR workflow can be poisoned by earlier steps",
+      "task": "Task 5",
+      "date": "2026-12-12",
+      "completedAt": "2026-12-12T17:48:43Z"
+    },
+    {
+      "specId": "m2-vuln-data",
+      "specType": "feature",
+      "number": 3,
+      "decision": "Single fetch call site (transport.ts) enforced by lint",
+      "rationale": "Egress allowlist is mechanical, not by convention",
+      "task": "Task 4",
+      "date": "2026-12-12",
+      "completedAt": "2026-12-12T17:48:43Z"
+    },
+    {
+      "specId": "m2-vuln-data",
+      "specType": "feature",
+      "number": 4,
+      "decision": "Per-advisory fix plus fixAll (SPEC \u00a74 edit)",
+      "rationale": "lodash@4.17.15 has five advisories with different fixes; M4/M5 choose",
+      "task": "Task 7",
+      "date": "2026-12-12",
+      "completedAt": "2026-12-12T17:48:43Z"
+    },
+    {
+      "specId": "m2-vuln-data",
+      "specType": "feature",
+      "number": 5,
+      "decision": "CVSS v4 ported from FIRST's reference (BSD-2), checked on 5 000 vectors",
+      "rationale": "No maintained dependency; correctness proven against the reference",
+      "task": "Task 8",
+      "date": "2026-12-12",
+      "completedAt": "2026-12-12T17:48:43Z"
+    },
+    {
+      "specId": "m2-vuln-data",
+      "specType": "feature",
+      "number": 6,
+      "decision": "Fixtures recorded by the maintainer with a script; hashes pinned",
+      "rationale": "Agent sandbox has no route to the APIs; recordings stay reproducible",
+      "task": "Task 2",
+      "date": "2026-12-12",
+      "completedAt": "2026-12-12T17:48:43Z"
+    },
+    {
+      "specId": "m2-vuln-data",
+      "specType": "feature",
+      "number": 7,
+      "decision": "A detailed group with no CVE is KEV not-listed",
+      "rationale": "KEV lists only CVEs; avoids run-dependent unknowns (Phase 4 FD1-2)",
+      "task": "Remediation",
+      "date": "2026-12-12",
+      "completedAt": "2026-12-12T17:48:43Z"
     }
   ]
 }

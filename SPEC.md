@@ -56,7 +56,7 @@ If a feature breaks one of these rules, drop the feature.
 |---|---|---|---|
 | OSV.dev | `POST https://api.osv.dev/v1/querybatch`, `GET /v1/vulns/{id}` | Vulns + `MAL-` records | 6h |
 | CISA KEV | `https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json` | Exploited in the wild | 24h |
-| FIRST EPSS | `https://api.first.org/data/v1/epss?cve=...` (batch ≤100) | Exploit probability | 24h |
+| FIRST EPSS | `https://api.first.org/data/v1/epss?cve=...` (batch ≤100 CVEs and ≤2 000 characters in `cve`) | Exploit probability | 24h |
 | npm registry | `https://registry.npmjs.org/{name}`, `https://api.npmjs.org/downloads/point/last-week/{name}` | Existence, publish times, downloads, deprecation, `dist.attestations`, install scripts | 24h |
 | PyPI | `https://pypi.org/pypi/{name}/json` (+ PEP 740 attestation info where exposed) | Existence, release dates, attestations | 24h |
 
@@ -65,7 +65,7 @@ Verify each endpoint and response shape against current docs in M2 and record th
 Requirements:
 - One HTTP client: HTTPS only, 10s timeout, 2 retries with backoff, concurrency limit 8, response size cap (e.g. 20 MB), strict JSON parsing with `zod` schemas. Reject anything that doesn't validate rather than guessing.
 - Map aliases: join KEV and EPSS on the CVE alias of a GHSA/OSV record.
-- Suggested fix = **lowest fixed version greater than the current one** from OSV `affected[].ranges`.
+- Suggested fix, per advisory = the **lowest version greater than the current one that is fixed for that advisory**, from OSV `affected[].ranges`. Also report the **lowest version that fixes every known advisory** for the package. M4/M5 choose which to show.
 
 ## 5. Trust checks (no CVE needed)
 
@@ -211,7 +211,8 @@ depgate/
 │   ├── lockfiles/{detect,npm,pnpm,yarn,pip,poetry,uv,diff}.ts
 │   ├── lockfiles/{index,limits,names,guards,collector,diagnostics,safe-json,safe-parse}.ts
 │   ├── lockfiles/{registry,worker-host,parse-worker}.ts  # parsing runs in a worker thread
-│   ├── sources/{http,osv,kev,epss}.ts  sources/registry/{npm,pypi}.ts
+│   ├── sources/{transport,http,cache,schemas,osv,kev,epss,cvss,cvss4-table,join,lookup,diagnostics,log}.ts
+│   ├── sources/versions/{semver,pep440,range}.ts  sources/registry/{npm,pypi}.ts
 │   ├── trust/{notFound,typosquat,age,freshVersion,provenance,installScripts,adoption}.ts
 │   ├── policy/{config,decide,overrides}.ts
 │   ├── report/{sanitize,comment,summary,sarif}.ts
@@ -225,7 +226,7 @@ depgate/
 └── .github/{workflows/*.yml, workflows/actions.lock, dependabot.yml}
 ```
 
-Engineering standards: TypeScript `strict`, ESM only, ESLint (flat config, with `no-eval`, `no-implied-eval`, `no-new-func`) + Prettier, `vitest`. Network-free unit tests with recorded fixtures (msw); opt-in `npm run test:live`. Coverage ≥ 85% on `lockfiles/`, `policy/`, `trust/`, `report/sanitize`. Golden tests for comment and summary. Logs grouped with `core.startGroup`; debug mode shows each HTTP call and cache hit, never tokens.
+Engineering standards: TypeScript `strict`, ESM only, ESLint (flat config, with `no-eval`, `no-implied-eval`, `no-new-func`) + Prettier, `vitest`. Network-free unit tests with recorded fixtures served by an injected `fetch` (no msw; see DECISIONS.md); opt-in `npm run test:live`. Coverage ≥ 85% on `lockfiles/`, `sources/`, `policy/`, `trust/`, `report/sanitize`. Golden tests for comment and summary. Logs grouped with `core.startGroup`; debug mode shows each HTTP call and cache hit, never tokens.
 
 Performance is network-bound: optimise with batching, concurrency and caching. If profiling ever shows a CPU-bound hot spot, port only that piece to Rust compiled to WASM.
 

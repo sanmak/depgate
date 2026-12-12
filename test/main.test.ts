@@ -18,13 +18,25 @@ vi.mock('@actions/core', () => ({
   endGroup: vi.fn(),
   setOutput: vi.fn(),
   setFailed: vi.fn(),
+  debug: vi.fn(),
+  isDebug: vi.fn(() => false),
   summary,
 }));
 
 const core = await import('@actions/core');
 const { run } = await import('../src/main.js');
 const { inProcessParse } = await import('../src/lockfiles/registry.js');
-const deps = { parse: inProcessParse() };
+const { lookupVulnerabilities } = await import('../src/sources/lookup.js');
+const { createHttpClient } = await import('../src/sources/http.js');
+const { createFakeFetch, json } = await import('./support/fake-fetch.js');
+type Report = Awaited<ReturnType<typeof lookupVulnerabilities>>;
+const emptyLookup = vi.fn(async (): Promise<Report> => ({
+  changes: [],
+  diagnostics: [],
+  kevCatalogVersion: null,
+  epssDate: null,
+}));
+const deps = { parse: inProcessParse(), lookup: emptyLookup };
 
 const repos: TempRepo[] = [];
 afterEach(() => {
@@ -105,7 +117,9 @@ describe('run', () => {
     r.write('README.md', 'b');
     const head = r.commit('docs');
     const started = performance.now();
-    const result = await run(prEnv(r, base, head), deps);
+    // Default lookup (no stub): with no change it must not touch the network
+    // (the global fetch throws in tests, which would surface as a diagnostic).
+    const result = await run(prEnv(r, base, head), { parse: inProcessParse() });
     const elapsed = performance.now() - started;
     expect(result.decision).toBe('allow');
     expect(core.startGroup).not.toHaveBeenCalled();
@@ -144,7 +158,7 @@ describe('run', () => {
 
     await run(prEnv(r, base, head), deps);
 
-    expect(core.startGroup).toHaveBeenCalledOnce();
+    expect(core.startGroup).toHaveBeenCalledOnce(); // the stub lookup returns no data
     expect(core.startGroup).toHaveBeenCalledWith('depgate: lockfile changes');
     expect(core.endGroup).toHaveBeenCalledOnce();
     const lines = logLines();
@@ -161,5 +175,98 @@ describe('run', () => {
         [...line].some((ch) => [0x0a, 0x0d, 0x2028, 0x2029].includes(ch.codePointAt(0) ?? 0)),
       ).toBe(false);
     }
+  });
+
+  it('M2-AC2.4 M2-AC6.5 no lockfile change: no vulnerability lookup output, still allow', async () => {
+    const r = new TempRepo();
+    repos.push(r);
+    r.write('README.md', 'a');
+    const base = r.commit('base');
+    r.write('README.md', 'b');
+    const head = r.commit('docs');
+    await run(prEnv(r, base, head), { parse: inProcessParse() });
+    expect(logLines().some((l) => l.includes('vulnerability') || l.includes('osv-'))).toBe(false);
+    expect(core.setOutput).toHaveBeenCalledWith('decision', 'allow');
+  });
+
+  it('M2-AC6.4 M2-AC6.5 logs vulnerability data in its own group, sanitised, never the advisory text', async () => {
+    const r = new TempRepo();
+    repos.push(r);
+    const base = r.commit('empty');
+    r.write('package-lock.json', packageLock({ lodash: '4.17.15' }));
+    const head = r.commit('add lodash');
+    const hostileSummary = '\u202eevil\r\n::set-output name=x::1 ##[group]x @org/team #123';
+    const fake = createFakeFetch((req) => {
+      if (req.url.pathname === '/v1/querybatch')
+        return json({
+          results: [{ vulns: [{ id: 'GHSA-35jh-r3h4-6jhm', modified: '2026-10-17T02:55:38Z' }] }],
+        });
+      if (req.url.pathname.startsWith('/v1/vulns/'))
+        return json({
+          id: 'GHSA-35jh-r3h4-6jhm',
+          modified: '2026-10-17T02:55:38Z',
+          aliases: ['CVE-2021-23337'],
+          summary: hostileSummary,
+          details: hostileSummary,
+          severity: [{ type: 'CVSS_V3', score: 'CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H' }],
+          affected: [
+            {
+              package: { ecosystem: 'npm', name: 'lodash' },
+              ranges: [{ type: 'SEMVER', events: [{ introduced: '0' }, { fixed: '4.17.21' }] }],
+            },
+          ],
+        });
+      if (req.url.hostname === 'www.cisa.gov')
+        return json({ catalogVersion: '1', dateReleased: 'x', count: 0, vulnerabilities: [] });
+      return json({ status: 'OK', total: 0, offset: 0, limit: 100, data: [] });
+    });
+    const http = createHttpClient({
+      fetch: fake.fetch,
+      debug: null,
+      sleep: () => Promise.resolve(),
+    });
+    const result = await run(prEnv(r, base, head), {
+      parse: inProcessParse(),
+      lookup: (changes) => lookupVulnerabilities(changes, { http }),
+    });
+
+    expect(result.decision).toBe('allow');
+    expect(core.setOutput).toHaveBeenCalledWith('blocked-count', 0);
+    expect(core.setOutput).toHaveBeenCalledWith('warned-count', 0);
+    expect(core.startGroup).toHaveBeenCalledWith('depgate: vulnerability data');
+    const lines = logLines();
+    expect(lines).toContain(
+      'depgate: 1 package(s) checked, 0 unknown, 1 advisory group(s), 0 malicious, 0 KEV-listed, 0 diagnostic(s)',
+    );
+    expect(lines).toContain(
+      'depgate: GHSA-35jh-r3h4-6jhm lodash@4.17.15 in package-lock.json: CVSS 7.2 (v3.1), KEV not-listed, EPSS not-scored, fix 4.17.21',
+    );
+    const all = lines.join('\n');
+    for (const fragment of ['evil', 'set-output', '##[group]', '@org/team', '#123', '\u202e']) {
+      expect(all).not.toContain(fragment);
+    }
+    for (const line of lines) expect(line.startsWith('depgate: ')).toBe(true);
+  });
+
+  it('M2-AC6.4 diagnostics are logged when OSV is unreachable, and the run still allows', async () => {
+    const r = new TempRepo();
+    repos.push(r);
+    const base = r.commit('empty');
+    r.write('package-lock.json', packageLock({ lodash: '4.17.15' }));
+    const head = r.commit('add lodash');
+    const fake = createFakeFetch(() => new TypeError('fetch failed'));
+    const http = createHttpClient({
+      fetch: fake.fetch,
+      debug: null,
+      sleep: () => Promise.resolve(),
+    });
+    const result = await run(prEnv(r, base, head), {
+      parse: inProcessParse(),
+      lookup: (changes) => lookupVulnerabilities(changes, { http }),
+    });
+    expect(result.decision).toBe('allow');
+    expect(logLines()).toContain(
+      'depgate: osv-unavailable (osv, unverified, network): OSV lookup failed for 1 package (network); vulnerabilities could not be verified',
+    );
   });
 });

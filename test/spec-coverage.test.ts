@@ -52,3 +52,21 @@ describe('spec coverage (M1)', () => {
     expect([...INDEX_FAMILIES].sort()).toEqual([...REGISTRY_FAMILIES].sort());
   });
 });
+
+describe('spec coverage (M2)', () => {
+  const m2 = readFileSync(join(root, '.specops/m2-vuln-data/requirements.md'), 'utf8');
+  const ids = [...new Set([...m2.matchAll(/^- (M2-AC\d+\.\d+) /gm)].map((m) => m[1] ?? ''))];
+  const tests = testSources(join(root, 'test'));
+
+  it('M2-AC7.7 M2 requirements define more than 50 acceptance criteria', () => {
+    expect(ids.length).toBeGreaterThan(50);
+  });
+
+  it('M2-AC7.7 every M2 acceptance criterion appears in a test title', () => {
+    const missing = ids.filter(
+      (id) =>
+        !new RegExp(`(['\x60])[^'\x60\\n]*${id.replace('.', '\\.')}\\b[^'\x60\\n]*\\1`).test(tests),
+    );
+    expect(missing).toEqual([]);
+  });
+});
