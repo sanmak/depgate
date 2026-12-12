@@ -1,0 +1,48 @@
+{
+  "id": "m1-lockfile-diff",
+  "type": "feature",
+  "status": "implementing",
+  "version": 1,
+  "created": "2026-12-12T06:52:27Z",
+  "updated": "2026-12-12T07:15:27Z",
+  "specopsCreatedWith": "1.8.0",
+  "specopsUpdatedWith": "1.8.0",
+  "author": {
+    "name": "sanmak"
+  },
+  "reviewers": [
+    {
+      "name": "sanmak",
+      "status": "approved",
+      "selfApproval": true,
+      "reviewedAt": "2026-12-12T07:15:27Z",
+      "round": 1
+    }
+  ],
+  "reviewRounds": 1,
+  "approvals": 1,
+  "requiredApprovals": 1,
+  "depth": "deep",
+  "partOf": "depgate-v0.1",
+  "specDependencies": [
+    {
+      "specId": "m0-scaffold",
+      "reason": "Tooling, CI, lint bans and action skeleton",
+      "required": true
+    }
+  ],
+  "relatedSpecs": ["m2-vuln-data", "m3-trust-checks", "m4-policy", "m5-reporting"],
+  "evaluation": {
+    "spec": {
+      "iterations": 2,
+      "passed": true,
+      "scores": {
+        "criteriaTestability": 8,
+        "criteriaCompleteness": 7,
+        "designCoherence": 7,
+        "taskCoverage": 8
+      },
+      "evaluatedAt": "2026-12-12T07:10:34Z"
+    }
+  }
+}

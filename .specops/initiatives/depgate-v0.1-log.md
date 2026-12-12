@@ -1,0 +1,12 @@
+# Initiative Log: depgate v0.1
+
+**Initiative ID:** depgate-v0.1
+**Created:** 2026-12-12T06:52:27Z
+
+## Execution Log
+
+| Timestamp            | Spec             | Action     | Details                                                    |
+| -------------------- | ---------------- | ---------- | ---------------------------------------------------------- |
+| 2026-12-12T06:52:27Z | —                | created    | 7 specs in 7 sequential waves (SPEC.md §14 M1–M7)          |
+| 2026-12-12T06:52:27Z | m1-lockfile-diff | dispatched | Wave 1, deps met: none (m0-scaffold completed, standalone) |
+| 2026-12-12T07:10:34Z | m1-lockfile-diff | in-review  | Spec eval passed (iteration 2); issues #3–#18; awaiting approval |
