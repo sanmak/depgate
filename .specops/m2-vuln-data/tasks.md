@@ -349,12 +349,12 @@ Tests come first for the HTTP client, schemas, alias join, fix selection and cac
 
 ### Task 11: Alias join and lookup orchestration
 
-**Status:** Pending
+**Status:** Blocked
 **Estimated Effort:** M
 **Dependencies:** Task 7, Task 8, Task 9, Task 10
 **Priority:** High
 **IssueID:** #31
-**Blocker:** None
+**Blocker:** Join and lookup implemented with synthetic tests; the recorded-fixture checks (M2-AC5.5 lodash, M2-AC3.1 requests join) wait for Task 2.
 
 **Description:** `src/sources/join.ts` and `src/sources/lookup.ts` per design D5 and D4, tests first.
 
@@ -388,7 +388,7 @@ Tests come first for the HTTP client, schemas, alias join, fix selection and cac
 
 ### Task 12: Wiring and logging
 
-**Status:** Pending
+**Status:** In Progress
 **Estimated Effort:** S
 **Dependencies:** Task 11
 **Priority:** High
