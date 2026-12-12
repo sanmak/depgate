@@ -103,11 +103,11 @@ describe('alias join (M2-AC3.1)', () => {
       'lodash',
       '1.0.0',
       ['GHSA-a'],
-      map(rec('GHSA-a', { summary: '‮'.repeat(5) + 'x'.repeat(2000) })),
+      map(rec('GHSA-a', { summary: '\u202e'.repeat(5) + 'x'.repeat(2000) })),
       T0,
     );
     expect(Array.from(r.groups[0]?.summary ?? '')).toHaveLength(1000);
-    expect(r.groups[0]?.summary?.startsWith('‮')).toBe(true);
+    expect(r.groups[0]?.summary?.startsWith('\u202e')).toBe(true);
   });
 
   it('M2-AC3.1 earliest published and latest modified across the group', () => {

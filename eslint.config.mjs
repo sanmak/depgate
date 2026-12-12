@@ -146,6 +146,20 @@ export default tseslint.config(
     },
   },
   {
+    // Maintainer-run fixture recorder (M2 Task 2): plain fetch to the three M2 hosts.
+    files: ['scripts/record-fixtures.mjs', 'scripts/smoke-fetch-stub.mjs'],
+    languageOptions: {
+      globals: {
+        console: 'readonly',
+        fetch: 'readonly',
+        Buffer: 'readonly',
+        Response: 'readonly',
+        Request: 'readonly',
+        URL: 'readonly',
+      },
+    },
+  },
+  {
     // Test-only: builds throwaway git repos for integration and dist smoke tests (DECISIONS.md).
     files: ['test/support/git-repo.ts', 'scripts/smoke-dist.mjs'],
     languageOptions: {

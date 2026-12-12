@@ -422,12 +422,12 @@ Tests come first for the HTTP client, schemas, alias join, fix selection and cac
 
 ### Task 13: Live tests and dist smoke path
 
-**Status:** In Progress
+**Status:** Blocked
 **Estimated Effort:** S
 **Dependencies:** Task 12
 **Priority:** Medium
 **IssueID:** #33
-**Blocker:** Running `npm run test:live` needs network access (maintainer, as in Task 2).
+**Blocker:** Stub, smoke assertions, live suite and tooling test are written; the smoke M2 checks need the Task 2 recordings, and `npm run test:live` needs the maintainer. Running `npm run test:live` needs network access (maintainer, as in Task 2).
 
 **Description:** The opt-in live suite, and the bundled M2 path against a fetch stub.
 
@@ -452,7 +452,7 @@ Tests come first for the HTTP client, schemas, alias join, fix selection and cac
 
 ### Task 14: README, coverage gate, spec coverage
 
-**Status:** Pending
+**Status:** In Progress
 **Estimated Effort:** S
 **Dependencies:** Task 12
 **Priority:** Medium

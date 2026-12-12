@@ -68,24 +68,25 @@ class DiagnosticSink {
 }
 
 const n = (count: number, what: string) => `${String(count)} ${what}${count === 1 ? '' : 's'}`;
-const MESSAGES: Record<SourceDiagnosticCode, (cause: SourceCause, count: number) => string> = {
-  'osv-unavailable': (c, k) =>
-    `OSV lookup failed for ${n(k, 'package')} (${c}); vulnerabilities could not be verified`,
-  'osv-incomplete': (c, k) => `OSV results incomplete for ${n(k, 'package')} (${c})`,
-  'osv-record-unavailable': (c, k) =>
-    `OSV advisory details unavailable for ${n(k, 'advisory')} (${c})`,
-  'osv-record-mismatch': (_c, k) => `OSV returned mismatched records for ${n(k, 'advisory')}`,
-  'too-many-packages': (_c, k) =>
-    `${n(k, 'package')} not checked: over the ${String(MAX_CHANGES)}-package limit`,
-  'too-many-advisories': (_c, k) => `${n(k, 'advisory')} not fetched: over the advisory limit`,
-  'kev-unavailable': (c) => `CISA KEV feed unavailable (${c}); known-exploited status unknown`,
-  'epss-unavailable': (c, k) => `EPSS unavailable for ${n(k, 'CVE')} (${c})`,
-  'epss-incomplete': (_c, k) => `EPSS response truncated; ${n(k, 'CVE')} without a score`,
-  'cvss-unparseable': (_c, k) => `unparseable CVSS vectors in ${n(k, 'advisory')}`,
-  'version-unorderable': (_c, k) =>
-    `${n(k, 'package')} with versions that cannot be ordered; no fix suggested`,
-  'cache-rejected': (c, k) => `${n(k, 'cached entry')} rejected (${c}) and refetched`,
-};
+export const MESSAGES: Record<SourceDiagnosticCode, (cause: SourceCause, count: number) => string> =
+  {
+    'osv-unavailable': (c, k) =>
+      `OSV lookup failed for ${n(k, 'package')} (${c}); vulnerabilities could not be verified`,
+    'osv-incomplete': (c, k) => `OSV results incomplete for ${n(k, 'package')} (${c})`,
+    'osv-record-unavailable': (c, k) =>
+      `OSV advisory details unavailable for ${n(k, 'advisory')} (${c})`,
+    'osv-record-mismatch': (_c, k) => `OSV returned mismatched records for ${n(k, 'advisory')}`,
+    'too-many-packages': (_c, k) =>
+      `${n(k, 'package')} not checked: over the ${String(MAX_CHANGES)}-package limit`,
+    'too-many-advisories': (_c, k) => `${n(k, 'advisory')} not fetched: over the advisory limit`,
+    'kev-unavailable': (c) => `CISA KEV feed unavailable (${c}); known-exploited status unknown`,
+    'epss-unavailable': (c, k) => `EPSS unavailable for ${n(k, 'CVE')} (${c})`,
+    'epss-incomplete': (_c, k) => `EPSS response truncated; ${n(k, 'CVE')} without a score`,
+    'cvss-unparseable': (_c, k) => `unparseable CVSS vectors in ${n(k, 'advisory')}`,
+    'version-unorderable': (_c, k) =>
+      `${n(k, 'package')} with versions that cannot be ordered; no fix suggested`,
+    'cache-rejected': (c, k) => `${n(k, 'cached entry')} rejected (${c}) and refetched`,
+  };
 
 const basisOf = (c: DependencyChange): ChangeVulnerabilities['basis'] =>
   c.origin === 'registry' ? 'registry-version' : 'claimed-version';

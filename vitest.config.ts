@@ -1,11 +1,12 @@
 import { defineConfig } from 'vitest/config';
 
-// SPEC §11: coverage ≥ 85 % on lockfiles/ (plus the M1 security boundaries).
+// SPEC §11: coverage ≥ 85 % on lockfiles/ and sources/ (plus the M1 security boundaries).
 const GATE = { lines: 85, branches: 85, functions: 85, statements: 85 };
 
 export default defineConfig({
   test: {
     include: ['test/**/*.test.ts'],
+    exclude: ['test/live/**', 'node_modules/**'],
     // M2-AC7.1: the global fetch throws in unit tests; live tests have their own config.
     setupFiles: ['test/support/no-network.ts'],
     environment: 'node',
@@ -23,6 +24,7 @@ export default defineConfig({
         'src/report/sanitize.ts': GATE,
         'src/git.ts': GATE,
         'src/context.ts': GATE,
+        'src/sources/**': GATE,
       },
     },
   },

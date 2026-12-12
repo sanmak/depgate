@@ -211,11 +211,11 @@ describe('record fetches (M2-AC2.5, M2-AC2.9, M2-AC4.4)', () => {
     const d = deps(() => json(record('x')));
     const out = await fetchRecords(d.http, d.cache, [
       { id: '../../evil?x', modified: MOD },
-      { id: '‮GHSA', modified: MOD },
+      { id: '\u202eGHSA', modified: MOD },
     ]);
     expect(fake?.requests).toHaveLength(0);
     expect(out.get('../../evil?x')).toEqual({ failed: 'invalid-id' });
-    expect(out.get('‮GHSA')).toEqual({ failed: 'invalid-id' });
+    expect(out.get('\u202eGHSA')).toEqual({ failed: 'invalid-id' });
   });
 
   it('M2-AC2.5 a record whose id differs from the requested id is a mismatch', async () => {
