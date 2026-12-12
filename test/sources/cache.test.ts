@@ -31,6 +31,31 @@ class HostileStore implements CacheStore {
   }
 }
 
+describe('cache debug lines', () => {
+  it('M2-AC1.10 logs one prefixed line per cache hit or miss, with the source only', async () => {
+    const lines: string[] = [];
+    const store = new MemoryStore();
+    const cache = new Cache(
+      store,
+      () => T0,
+      () => undefined,
+      (l) => lines.push(l),
+    );
+    const identity = 'npm\u0000secret-private-pkg\u00001.0.0';
+    expect(await cache.get('osvq', identity, schema)).toBeNull();
+    await cache.set('osvq', identity, schema, { ids: ['GHSA-a'] });
+    expect(await cache.get('osvq', identity, schema)).toEqual({ ids: ['GHSA-a'] });
+    await store.set(cacheKey('kev', 'feed', T0), '{not json');
+    expect(await cache.get('kev', 'feed', schema)).toBeNull();
+    expect(lines).toEqual([
+      'depgate: cache miss osvq',
+      'depgate: cache hit osvq',
+      'depgate: cache miss kev (rejected: schema)',
+    ]);
+    expect(lines.join('\n')).not.toContain('secret-private-pkg');
+  });
+});
+
 describe('cache keys and TTLs', () => {
   it('M2-AC4.1 TTLs: OSV 6 h, KEV 24 h, EPSS 24 h', () => {
     expect(TTL_MS).toEqual({ osvq: 6 * HOUR, osvr: 6 * HOUR, kev: 24 * HOUR, epss: 24 * HOUR });

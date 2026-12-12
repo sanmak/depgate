@@ -105,7 +105,7 @@ export async function queryAll(
         };
         if (!res.ok) return fail('osv-unavailable', res.cause);
         if (res.value.results.length !== chunk.length) return fail('osv-incomplete', 'schema');
-        chunk.forEach((p, i) => {
+        for (const [i, p] of chunk.entries()) {
           const result = res.value.results[i] ?? {};
           addIds(p, result.vulns);
           p.pages += 1;
@@ -113,7 +113,7 @@ export async function queryAll(
           if (result.next_page_token === undefined) {
             const ids = [...p.ids.values()];
             out.set(key, { ids, complete: true });
-            void cache.set('osvq', key, osvQueryResultSchema, { vulns: ids });
+            await cache.set('osvq', key, osvQueryResultSchema, { vulns: ids });
           } else if (p.pages >= MAX_PAGES) {
             out.set(key, {
               ids: [...p.ids.values()],
@@ -124,7 +124,7 @@ export async function queryAll(
             p.token = result.next_page_token;
             next.push(p);
           }
-        });
+        }
       }),
     );
     round = next;

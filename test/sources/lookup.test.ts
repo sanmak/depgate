@@ -197,9 +197,26 @@ describe('lookupVulnerabilities', () => {
       ...LODASH,
       records: { 'GHSA-a': record('GHSA-a', '4.17.21'), 'GHSA-b': record('GHSA-b', '4.18.0') },
     };
-    await run([change('lodash', '4.17.15')], router(world)).report;
+    const r = await run([change('lodash', '4.17.15')], router(world)).report;
     expect(fake?.requests.some((q) => q.url.hostname === 'www.cisa.gov')).toBe(false);
     expect(fake?.requests.some((q) => q.url.hostname === 'api.first.org')).toBe(false);
+    // KEV lists only CVEs: a detailed group without one is not listed, whether or not
+    // another group in the run made the feed load.
+    expect(r.changes[0]?.advisories.map((a) => a.kev.status)).toEqual(['not-listed', 'not-listed']);
+  });
+
+  it('M2-AC3.4 a CVE-less group is not-listed even when the feed loads for another group', async () => {
+    const world: World = {
+      ...LODASH,
+      records: {
+        'GHSA-a': record('GHSA-a', '4.17.21', ['CVE-2021-23337']),
+        'GHSA-b': record('GHSA-b', '4.18.0'),
+      },
+      kev: [],
+    };
+    const r = await run([change('lodash', '4.17.15')], router(world)).report;
+    expect(fake?.requests.some((q) => q.url.hostname === 'www.cisa.gov')).toBe(true);
+    expect(r.changes[0]?.advisories.map((a) => a.kev.status)).toEqual(['not-listed', 'not-listed']);
   });
 
   it('M2-AC2.11 a failed record makes the change unknown, its group ids-only with KEV/EPSS unknown and no fixAll', async () => {

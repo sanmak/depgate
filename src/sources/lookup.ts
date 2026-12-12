@@ -106,7 +106,10 @@ const tripleOf = (c: DependencyChange): Triple => ({
 });
 
 function kevFor(group: GroupDraft, kev: KevResult | null): KevStatus {
-  if (!group.details || kev === null || !kev.ok) return { status: 'unknown' };
+  if (!group.details) return { status: 'unknown' };
+  // KEV lists CVEs only, so a fully detailed group without a CVE is certainly not listed.
+  if (group.cves.length === 0) return { status: 'not-listed' };
+  if (kev === null || !kev.ok) return { status: 'unknown' };
   for (const cve of group.cves) {
     const e = kev.entries.get(cve);
     if (e) return { status: 'listed', ...e };
@@ -176,7 +179,13 @@ export async function lookupVulnerabilities(
   const sink = new DiagnosticSink();
   const http = deps.http ?? createHttpClient({ now });
   const cache =
-    deps.cache ?? new Cache(new MemoryStore(), now, (d) => sink.add(d.code, d.cause, null));
+    deps.cache ??
+    new Cache(
+      new MemoryStore(),
+      now,
+      (d) => sink.add(d.code, d.cause, null),
+      core.isDebug() ? (l) => core.debug(l) : null,
+    );
   const deadline = setTimeout(() => http.abortAll(), DEADLINE_MS);
 
   try {

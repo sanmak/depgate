@@ -66,6 +66,16 @@ describe('fix selection (per advisory)', () => {
     expect(perAdvisoryFix('npm', '1.0.0', [entry([r])]).fixed).toBeNull();
   });
 
+  it.each([
+    // The other interval ends below the fix, so only the M2-AC5.2 rule nulls it.
+    ['last_affected', { last_affected: '1.2.0' }],
+    ['limit', { limit: '1.2.0' }],
+  ])('M2-AC5.2 no fix when another interval holding the version is closed by %s', (_label, end) => {
+    const fixedRange = range('SEMVER', { introduced: '0' }, { fixed: '1.5.0' });
+    const other = range('ECOSYSTEM', { introduced: '0.5.0' }, end);
+    expect(perAdvisoryFix('npm', '1.0.0', [entry([fixedRange, other])]).fixed).toBeNull();
+  });
+
   it('M2-AC5.2 a version affected only through versions[] has no fix', () => {
     const e = entry([range('SEMVER', { introduced: '5.0.0' }, { fixed: '5.0.1' })], ['1.0.0']);
     expect(isAffected('npm', '1.0.0', [e])).toBe(true);

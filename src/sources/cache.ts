@@ -55,6 +55,8 @@ export class Cache {
     private readonly store: CacheStore,
     private readonly now: () => number,
     private readonly onRejected: (d: SourceDiagnostic) => void,
+    /** Debug line sink (M2-AC1.10); null disables. Lines never carry the identity. */
+    private readonly debug: ((line: string) => void) | null = null,
   ) {}
 
   /** The validated payload, or null on a miss or a rejected entry (M2-AC4.3). */
@@ -66,8 +68,12 @@ export class Cache {
     const now = this.now();
     const key = cacheKey(source, identity, now);
     const text = await this.store.get(key);
-    if (text === null) return null;
+    if (text === null) {
+      this.debug?.(`depgate: cache miss ${source}`);
+      return null;
+    }
     const reject = async (cause: SourceCause): Promise<null> => {
+      this.debug?.(`depgate: cache miss ${source} (rejected: ${cause})`);
       await this.store.delete(key);
       this.onRejected(
         sourceDiagnostic(
@@ -94,6 +100,7 @@ export class Cache {
     if (e.storedAt > now || now - e.storedAt > TTL_MS[source]) return reject('stale');
     const checked = schema.safeParse(e.payload);
     if (!checked.success) return reject('schema');
+    this.debug?.(`depgate: cache hit ${source}`);
     return checked.data;
   }
 

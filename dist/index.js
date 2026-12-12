@@ -30911,19 +30911,26 @@ class Cache {
     store;
     now;
     onRejected;
-    constructor(store, now, onRejected) {
+    debug;
+    constructor(store, now, onRejected, 
+    /** Debug line sink (M2-AC1.10); null disables. Lines never carry the identity. */
+    debug = null) {
         this.store = store;
         this.now = now;
         this.onRejected = onRejected;
+        this.debug = debug;
     }
     /** The validated payload, or null on a miss or a rejected entry (M2-AC4.3). */
     async get(source, identity, schema) {
         const now = this.now();
         const key = cacheKey(source, identity, now);
         const text = await this.store.get(key);
-        if (text === null)
+        if (text === null) {
+            this.debug?.(`depgate: cache miss ${source}`);
             return null;
+        }
         const reject = async (cause) => {
+            this.debug?.(`depgate: cache miss ${source} (rejected: ${cause})`);
             await this.store.delete(key);
             this.onRejected(sourceDiagnostic('cache-rejected', cause, [], `cached ${source} entry rejected (${cause}); refetched`));
             return null;
@@ -30948,6 +30955,7 @@ class Cache {
         const checked = schema.safeParse(e.payload);
         if (!checked.success)
             return reject('schema');
+        this.debug?.(`depgate: cache hit ${source}`);
         return checked.data;
     }
     /** Stores the raw live payload, only if it passes the same schema (M2-AC4.5). */
@@ -38391,7 +38399,7 @@ async function queryAll(http, cache, triples) {
                 return fail('osv-unavailable', res.cause);
             if (res.value.results.length !== chunk.length)
                 return fail('osv-incomplete', 'schema');
-            chunk.forEach((p, i) => {
+            for (const [i, p] of chunk.entries()) {
                 const result = res.value.results[i] ?? {};
                 addIds(p, result.vulns);
                 p.pages += 1;
@@ -38399,7 +38407,7 @@ async function queryAll(http, cache, triples) {
                 if (result.next_page_token === undefined) {
                     const ids = [...p.ids.values()];
                     out.set(key, { ids, complete: true });
-                    void cache.set('osvq', key, osvQueryResultSchema, { vulns: ids });
+                    await cache.set('osvq', key, osvQueryResultSchema, { vulns: ids });
                 }
                 else if (p.pages >= MAX_PAGES) {
                     out.set(key, {
@@ -38412,7 +38420,7 @@ async function queryAll(http, cache, triples) {
                     p.token = result.next_page_token;
                     next.push(p);
                 }
-            });
+            }
         }));
         round = next;
     }
@@ -38736,8 +38744,13 @@ function perAdvisoryFix(ecosystem, current, entries) {
         const ctx = context(ecosystem);
         const cur = ctx.parse(current);
         const intervals = intervalsOf(ctx, ecosystem, entries);
-        const candidates = intervals
-            .filter((iv) => iv.end?.kind === 'fixed' && inside(ctx, cur, iv))
+        const containing = intervals.filter((iv) => inside(ctx, cur, iv));
+        // M2-AC5.2: no fix if any interval holding the current version is closed by
+        // last_affected or limit, or is open-ended.
+        if (containing.some((iv) => iv.end?.kind !== 'fixed')) {
+            return { fixed: null, unorderable: false };
+        }
+        const candidates = containing
             .map((iv) => iv.end)
             .filter((end) => ctx.cmp(end.at, cur) > 0)
             .sort((a, b) => ctx.cmp(a.at, b.at));
@@ -39028,7 +39041,12 @@ const tripleOf = (c) => ({
     version: c.pkg.version,
 });
 function kevFor(group, kev) {
-    if (!group.details || kev === null || !kev.ok)
+    if (!group.details)
+        return { status: 'unknown' };
+    // KEV lists CVEs only, so a fully detailed group without a CVE is certainly not listed.
+    if (group.cves.length === 0)
+        return { status: 'not-listed' };
+    if (kev === null || !kev.ok)
         return { status: 'unknown' };
     for (const cve of group.cves) {
         const e = kev.entries.get(cve);
@@ -39091,7 +39109,8 @@ async function lookupVulnerabilities(changes, deps = {}) {
     const info$1 = deps.info ?? ((line) => info(line));
     const sink = new DiagnosticSink();
     const http = deps.http ?? createHttpClient({ now });
-    const cache = deps.cache ?? new Cache(new MemoryStore(), now, (d) => sink.add(d.code, d.cause, null));
+    const cache = deps.cache ??
+        new Cache(new MemoryStore(), now, (d) => sink.add(d.code, d.cause, null), isDebug() ? (l) => debug(l) : null);
     const deadline = setTimeout(() => http.abortAll(), DEADLINE_MS);
     try {
         const queried = changes.slice(0, MAX_CHANGES);

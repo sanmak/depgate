@@ -183,8 +183,13 @@ export function perAdvisoryFix(
     const ctx = context(ecosystem);
     const cur = ctx.parse(current);
     const intervals = intervalsOf(ctx, ecosystem, entries);
-    const candidates = intervals
-      .filter((iv) => iv.end?.kind === 'fixed' && inside(ctx, cur, iv))
+    const containing = intervals.filter((iv) => inside(ctx, cur, iv));
+    // M2-AC5.2: no fix if any interval holding the current version is closed by
+    // last_affected or limit, or is open-ended.
+    if (containing.some((iv) => iv.end?.kind !== 'fixed')) {
+      return { fixed: null, unorderable: false };
+    }
+    const candidates = containing
       .map((iv) => iv.end as NonNullable<Interval['end']>)
       .filter((end) => ctx.cmp(end.at, cur) > 0)
       .sort((a, b) => ctx.cmp(a.at, b.at));
