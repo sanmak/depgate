@@ -180,7 +180,7 @@ describe('yarn v1 — evaluation remediation (P1)', () => {
     expect(parse(yarnParser, text, { manifest: '{}' }).packages).toEqual([]);
   });
 
-  it('AC5.6 a name/version that disagrees with the registry tarball reports the tarball identity', () => {
+  it('AC5.10 a name/version that disagrees with the registry tarball reports the tarball identity', () => {
     const text =
       '# yarn lockfile v1\n\nlodash@^4.17.0:\n  version "4.17.21"\n  resolved "https://registry.yarnpkg.com/evil/-/evil-1.0.0.tgz#abc"\n';
     const result = parse(yarnParser, text, { manifest: '{}' });

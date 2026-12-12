@@ -90,17 +90,17 @@ describe('generated hostile inputs', () => {
     expect(summary(result)).toEqual(['a@1.0.0 transitive runtime registry']);
   });
 
-  it('AC5.3 100 000-deep flow YAML (pnpm): no throw, only malformed if anything', () => {
+  it('AC5.3 100 000-deep flow YAML (pnpm): rejected as malformed by the nesting pre-pass, no throw', () => {
     const text = `lockfileVersion: '9.0'\njunk: ${'['.repeat(DEPTH)}${']'.repeat(DEPTH)}\npackages:\n  a@1.0.0: {}\n`;
     const result = parse(pnpmParser, text);
-    expect(codes(result).every((c) => c === 'malformed')).toBe(true);
-    expect(result.packages.every((p) => p.name === 'a')).toBe(true);
+    expect(codes(result)).toEqual(['malformed']);
+    expect(result.packages).toEqual([]);
   });
 
-  it('AC5.3 100 000-deep flow YAML (berry): no throw, only malformed if anything', () => {
+  it('AC5.3 100 000-deep flow YAML (berry): rejected as malformed by the nesting pre-pass, no throw', () => {
     const text = `__metadata:\n  version: 8\njunk: ${'{a: '.repeat(DEPTH)}1${'}'.repeat(DEPTH)}\n`;
     const result = parse(yarnParser, text, { manifest: '{}' });
-    expect(codes(result).every((c) => c === 'malformed' || c === 'invalid-entry')).toBe(true);
+    expect(codes(result)).toEqual(['malformed']);
     expect(result.packages).toEqual([]);
   });
 

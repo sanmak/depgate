@@ -99,8 +99,8 @@ function parse(input: ParseInput, budget: ParseBudgetLike): ParsedLockfile {
     budget.tick();
     const runtime = edges(importer, RUNTIME_KEYS);
     const dev = edges(importer, DEV_KEYS);
-    runtimeRoots.push(...runtime);
-    devRoots.push(...dev);
+    for (const r of runtime) runtimeRoots.push(r);
+    for (const r of dev) devRoots.push(r);
     for (const ref of [...runtime, ...dev]) direct.add(stripPeers(ref));
   }
 
@@ -114,7 +114,7 @@ function parse(input: ParseInput, budget: ParseBudgetLike): ParsedLockfile {
       if (seen.has(key)) continue;
       seen.add(key);
       seen.add(id);
-      queue.push(...edges(nodes.get(key), RUNTIME_KEYS));
+      for (const next of edges(nodes.get(key), RUNTIME_KEYS)) queue.push(next);
     }
     return seen;
   };

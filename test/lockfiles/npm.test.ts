@@ -142,7 +142,7 @@ describe('npm parser — evaluation remediation (P1)', () => {
   const lock = (entry: Record<string, unknown>) =>
     JSON.stringify({ lockfileVersion: 3, packages: { '': {}, 'node_modules/evil': entry } });
 
-  it('AC5.6 a name that disagrees with the registry tarball reports the tarball identity', () => {
+  it('AC5.10 a name that disagrees with the registry tarball reports the tarball identity', () => {
     const result = parse(
       npmParser,
       lock({
@@ -158,7 +158,7 @@ describe('npm parser — evaluation remediation (P1)', () => {
     expect(result.diagnostics[0]?.message).toContain('does not match');
   });
 
-  it('AC5.6 a version that disagrees with the tarball is caught too (scoped, custom registry)', () => {
+  it('AC5.10 a version that disagrees with the tarball is caught too (scoped, custom registry)', () => {
     const result = parse(
       npmParser,
       lock({

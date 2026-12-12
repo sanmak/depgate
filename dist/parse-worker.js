@@ -114,6 +114,42 @@ function classifyNpmResolved(resolved, name) {
     const prefix = suffix === undefined ? '' : beforeTarball.slice(0, -suffix.length);
     return { origin: 'registry', registry: cleanUrl(url, prefix) };
 }
+/**
+ * Name and version encoded in a registry tarball URL
+ * (`…/<name>/-/<basename>-<version>.tgz`, `…/@scope/<name>/-/…`, `…/@scope%2f<name>/-/…`).
+ * npm and yarn install what this URL serves, so a lockfile entry whose `name` or
+ * `version` disagrees with it is lying about what gets installed. null if not a
+ * registry tarball URL.
+ */
+function tarballIdentity(resolved) {
+    if (resolved === undefined)
+        return null;
+    let url;
+    try {
+        url = new URL(resolved);
+    }
+    catch {
+        return null;
+    }
+    if (url.protocol !== 'https:' && url.protocol !== 'http:')
+        return null;
+    const path = url.pathname;
+    const marker = path.lastIndexOf('/-/');
+    if (marker === -1)
+        return null;
+    const file = path.slice(marker + 3);
+    if (file.includes('/') || !file.endsWith('.tgz'))
+        return null;
+    const before = path.slice(0, marker).split('/');
+    const tail = decodeURIComponent(before.at(-1) ?? '');
+    const prev = before.at(-2) ?? '';
+    const name = tail.startsWith('@') ? tail : prev.startsWith('@') ? `${prev}/${tail}` : tail;
+    const basename = name.slice(name.lastIndexOf('/') + 1);
+    const stem = file.slice(0, -'.tgz'.length);
+    if (!stem.startsWith(`${basename}-`))
+        return null;
+    return { name, version: stem.slice(basename.length + 1) };
+}
 
 // Diagnostic constructor with no dependencies, shared by the main thread and the
 // parse worker.
@@ -157,6 +193,7 @@ class PackageCollector {
     packages = [];
     diagnostics = [];
     invalidCount = 0;
+    mismatches = 0;
     firstInvalid = '';
     constructor(path, ecosystem, budget) {
         this.path = path;
@@ -173,6 +210,21 @@ class PackageCollector {
             return;
         }
         this.packages.push(this.ecosystem === 'PyPI' ? { ...p, name: normalisePypiName(name) } : p);
+    }
+    /**
+     * Trusts the registry tarball over the entry's own name/version (evaluation
+     * finding P1): a mismatch is reported once and the tarball identity is used,
+     * so a PR cannot relabel a new package as one already on base.
+     */
+    reconcile(name, version, resolved) {
+        const fromUrl = tarballIdentity(resolved);
+        if (!fromUrl || (fromUrl.name === name && fromUrl.version === version))
+            return { name, version };
+        this.mismatches++;
+        if (this.mismatches === 1) {
+            this.note('invalid-entry', 'unverified', `${name}@${version} does not match its resolved tarball ${fromUrl.name}@${fromUrl.version}; using the tarball`);
+        }
+        return fromUrl;
     }
     invalid(label) {
         this.invalidCount++;
@@ -9114,9 +9166,10 @@ function parse$2(input, budget) {
             continue;
         }
         const top = topLevelName(key, workspaceDirs);
+        const identity = out.reconcile(name, version, resolved);
         out.add({
-            name,
-            version,
+            name: identity.name,
+            version: identity.version,
             direct: top !== null && declared.has(top),
             scope: getBoolean(entry, 'dev') || getBoolean(entry, 'devOptional') ? 'development' : 'runtime',
             origin: origin.origin,
@@ -9211,8 +9264,10 @@ function parse$1(input, budget) {
         budget.tick();
         const runtime = edges(importer, RUNTIME_KEYS);
         const dev = edges(importer, DEV_KEYS);
-        runtimeRoots.push(...runtime);
-        devRoots.push(...dev);
+        for (const r of runtime)
+            runtimeRoots.push(r);
+        for (const r of dev)
+            devRoots.push(r);
         for (const ref of [...runtime, ...dev])
             direct.add(stripPeers(ref));
     }
@@ -9227,7 +9282,8 @@ function parse$1(input, budget) {
                 continue;
             seen.add(key);
             seen.add(id);
-            queue.push(...edges(nodes.get(key), RUNTIME_KEYS));
+            for (const next of edges(nodes.get(key), RUNTIME_KEYS))
+                queue.push(next);
         }
         return seen;
     };
@@ -9416,12 +9472,15 @@ function parseV1(input, budget) {
             out.invalid(entry.descriptors[0] ?? '');
             continue;
         }
-        if (entry.descriptors.some((d) => /@(?:file|link):/.test(d)))
-            continue;
         // Alias: `alias@npm:real@range`.
         const alias = first.range.startsWith('npm:') ? splitDescriptor(first.range.slice(4)) : null;
         const name = alias?.name ?? first.name;
-        const info = classifyNpmResolved(entry.fields.get('resolved'), name);
+        const resolved = entry.fields.get('resolved');
+        // Classify by what gets installed (resolved), not by descriptors: one local
+        // descriptor must not hide a registry package (evaluation finding P1).
+        if (resolved === undefined && entry.descriptors.every((d) => /@(?:file|link):/.test(d)))
+            continue;
+        const info = classifyNpmResolved(resolved, name);
         if (info === 'first-party')
             continue;
         const version = entry.fields.get('version');
@@ -9429,7 +9488,8 @@ function parseV1(input, budget) {
             out.invalid(name);
             continue;
         }
-        out.add({ name, version, ...fromManifest(manifest, entry.descriptors), ...info });
+        const identity = out.reconcile(name, version, resolved);
+        out.add({ ...identity, ...fromManifest(manifest, entry.descriptors), ...info });
     }
     return out.result('yarn-v1');
 }

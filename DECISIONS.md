@@ -23,6 +23,17 @@ Spec: `.specops/m1-lockfile-diff/` (approved 2026-12-12; delivered as M1a npm si
 - **Fix to M0 lint bans:** `no-implied-eval` never fired, because the flat config declared no globals and the core rule only inspects declared globals, so `setTimeout('code')` passed lint. Timer globals are now declared, and `test/lint-bans.test.ts` proves every SPEC §9 ban fires.
 - **Test-only `node:child_process`:** `test/support/git-repo.ts` (integration tests) and `scripts/smoke-dist.mjs` (dist smoke test) may import it. Each runs fixed `git`/`node` commands with argument arrays and no shell, in temp directories. All other code keeps the ban.
 - **CI dist check hardened:** `git status --porcelain -- dist/` replaces `git diff --quiet`, which ignored new untracked bundle files such as a forgotten `dist/parse-worker.js`. CI also runs `test:coverage`, so the 85 % gate is enforced there.
+- **Phase 4 evaluation fixes (M1a, iteration 1):**
+  - yarn v1 entries are classified by `resolved`, so one `file:`/`link:` descriptor in a header no longer hides a registry package.
+  - npm and yarn v1 trust the registry tarball URL over an entry's own `name`/`version` (new AC5.10). A PR can no longer relabel `evil` as an existing `lodash@4.17.21`.
+  - A same-version origin/registry swap is reported as `changed` with `previousSource`, which tightens AC4.3. Before, a registry → git swap of an existing version was silent.
+  - Base-side diagnostics are `degraded`, not `unverified`, because every head package is still reported.
+  - ESLint also rejects dynamic `import()` of `child_process`/`vm`/`module`, `createRequire`, `node:module` and `process.binding`/`dlopen`.
+  - Smaller fixes:
+    - Per-change log lines are capped at 500.
+    - An idle worker `error` no longer crashes the process.
+    - Spread-pushes of large arrays are replaced with loops.
+    - A non-git exception while reading a side is labelled `malformed`.
 - **Coverage gate:** 85 % (lines, branches, functions, statements) on `src/lockfiles/**`, `src/report/sanitize.ts`, `src/git.ts` and `src/context.ts`. `src/lockfiles/parse-worker.ts` (worker glue) is excluded and covered by the dist smoke test instead.
 
 ## 2026-12-12 — Workflow lockfile verification

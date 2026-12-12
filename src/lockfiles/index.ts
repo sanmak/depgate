@@ -133,7 +133,7 @@ export async function collectChanges(
       };
     } catch (error) {
       if (error instanceof BudgetExhausted) throw error;
-      return fail('git-error', gitMessage(error));
+      return fail(error instanceof GitError ? 'git-error' : 'malformed', gitMessage(error));
     }
   }
 
@@ -173,28 +173,33 @@ export async function collectChanges(
           base = 'unavailable';
           const diags =
             baseSide.kind === 'failed' ? baseSide.diagnostics : baseSide.parsed.diagnostics;
-          result.diagnostics.push(...diags.map((d) => ({ ...d, lockfile: lockfile.path })), {
-            ...diagnostic(
-              lockfile.path,
-              'baseline-unavailable',
-              'degraded',
-              'base version could not be read; every package in this lockfile is reported as added',
-            ),
-            side: 'base',
-          });
+          result.diagnostics.push(
+            // Base problems never hide head packages (all reported as added), so they
+            // only reduce precision: degraded, not unverified (evaluation finding).
+            ...diags.map((d) => ({ ...d, lockfile: lockfile.path, impact: 'degraded' as const })),
+            {
+              ...diagnostic(
+                lockfile.path,
+                'baseline-unavailable',
+                'degraded',
+                'base version could not be read; every package in this lockfile is reported as added',
+              ),
+              side: 'base',
+            },
+          );
         } else {
           base = baseSide.parsed.packages;
         }
       }
 
-      result.diagnostics.push(...head.parsed.diagnostics);
+      for (const d of head.parsed.diagnostics) result.diagnostics.push(d);
       const changes: DependencyChange[] = diffLockfile(
         lockfile.path,
         ECOSYSTEM[lockfile.family],
         base,
         head.parsed.packages,
       );
-      result.changes.push(...changes);
+      for (const c of changes) result.changes.push(c);
     } catch (error) {
       if (!(error instanceof BudgetExhausted)) throw error;
       result.lockfiles.pop();

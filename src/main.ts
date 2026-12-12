@@ -14,11 +14,18 @@ function logLine(text: string): void {
 
 const s = sanitizeForLog;
 
+/** Keeps the job log readable; the full list goes to the summary/comment in M5. */
+const MAX_LOGGED_CHANGES = 500;
+
 function describeChange(c: DependencyChange): string {
   const was = c.previousVersion === undefined ? '' : ` (was ${s(c.previousVersion)})`;
   const flags = [c.direct ? 'direct' : 'transitive', c.scope, c.origin];
   if (c.registry) flags.push(`registry ${s(c.registry)}`);
   if (c.baselineUnavailable) flags.push('base unreadable');
+  if (c.previousSource) {
+    const prev = c.previousSource;
+    flags.push(`source changed from ${prev.origin}${prev.registry ? ` ${s(prev.registry)}` : ''}`);
+  }
   return `${c.kind} ${s(c.pkg.name)}@${s(c.pkg.version)}${was} [${flags.join(', ')}] in ${s(c.lockfile)}`;
 }
 
@@ -37,7 +44,10 @@ function logDiff(diff: LockfileDiffResult): void {
   logLine(
     `${diff.lockfiles.length} lockfile(s), ${added} added, ${diff.changes.length - added} changed, ${diff.diagnostics.length} diagnostic(s)`,
   );
-  for (const change of diff.changes) logLine(describeChange(change));
+  for (const change of diff.changes.slice(0, MAX_LOGGED_CHANGES)) logLine(describeChange(change));
+  if (diff.changes.length > MAX_LOGGED_CHANGES) {
+    logLine(`… ${diff.changes.length - MAX_LOGGED_CHANGES} more change(s) not shown`);
+  }
   for (const d of diff.diagnostics) logLine(describeDiagnostic(d));
   core.endGroup();
 }

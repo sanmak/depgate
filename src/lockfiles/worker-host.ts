@@ -38,6 +38,10 @@ export function createWorkerParser(
   const spawn = (): Worker => {
     const w = new Worker(workerUrl, { resourceLimits: { maxOldGenerationSizeMb: WORKER_HEAP_MB } });
     w.unref();
+    // An error while idle (no parse in flight) must not crash the action.
+    w.on('error', () => {
+      if (worker === w) worker = null;
+    });
     return w;
   };
 

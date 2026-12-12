@@ -30453,7 +30453,8 @@ function diffLockfile(lockfile, ecosystem, base, head) {
     for (const [name, versions] of headSide) {
         const baseVersions = baseSide.get(name);
         for (const [version, p] of versions) {
-            if (baseVersions?.has(version))
+            const same = baseVersions?.get(version);
+            if (same && same.origin === p.origin && same.registry === p.registry)
                 continue;
             const change = {
                 pkg: { ecosystem, name, version },
@@ -30464,8 +30465,14 @@ function diffLockfile(lockfile, ecosystem, base, head) {
                 origin: p.origin,
                 registry: p.registry,
             };
-            if (baseVersions)
+            if (same) {
+                // Source swap: same version, different origin/registry (evaluation finding).
+                change.previousVersion = version;
+                change.previousSource = { origin: same.origin, registry: same.registry };
+            }
+            else if (baseVersions) {
                 change.previousVersion = pickPreviousVersion([...baseVersions.keys()], version);
+            }
             if (base === 'unavailable')
                 change.baselineUnavailable = true;
             changes.push(change);
@@ -30557,7 +30564,7 @@ async function collectChanges(git, pr, options) {
         catch (error) {
             if (error instanceof BudgetExhausted)
                 throw error;
-            return fail('git-error', gitMessage(error));
+            return fail(error instanceof GitError ? 'git-error' : 'malformed', gitMessage(error));
         }
     }
     for (let i = 0; i < selected.length; i++) {
@@ -30585,7 +30592,10 @@ async function collectChanges(git, pr, options) {
                 if (baseSide.kind === 'failed' || baseSide.parsed.format === null) {
                     base = 'unavailable';
                     const diags = baseSide.kind === 'failed' ? baseSide.diagnostics : baseSide.parsed.diagnostics;
-                    result.diagnostics.push(...diags.map((d) => ({ ...d, lockfile: lockfile.path })), {
+                    result.diagnostics.push(
+                    // Base problems never hide head packages (all reported as added), so they
+                    // only reduce precision: degraded, not unverified (evaluation finding).
+                    ...diags.map((d) => ({ ...d, lockfile: lockfile.path, impact: 'degraded' })), {
                         ...diagnostic(lockfile.path, 'baseline-unavailable', 'degraded', 'base version could not be read; every package in this lockfile is reported as added'),
                         side: 'base',
                     });
@@ -30594,9 +30604,11 @@ async function collectChanges(git, pr, options) {
                     base = baseSide.parsed.packages;
                 }
             }
-            result.diagnostics.push(...head.parsed.diagnostics);
+            for (const d of head.parsed.diagnostics)
+                result.diagnostics.push(d);
             const changes = diffLockfile(lockfile.path, ECOSYSTEM[lockfile.family], base, head.parsed.packages);
-            result.changes.push(...changes);
+            for (const c of changes)
+                result.changes.push(c);
         }
         catch (error) {
             if (!(error instanceof BudgetExhausted))
@@ -30634,6 +30646,11 @@ function createWorkerParser(workerUrl = new URL('./parse-worker.js', import.meta
     const spawn = () => {
         const w = new Worker(workerUrl, { resourceLimits: { maxOldGenerationSizeMb: WORKER_HEAP_MB } });
         w.unref();
+        // An error while idle (no parse in flight) must not crash the action.
+        w.on('error', () => {
+            if (worker === w)
+                worker = null;
+        });
         return w;
     };
     const kill = async () => {
@@ -30698,6 +30715,8 @@ function logLine(text) {
     info(`depgate: ${text}`);
 }
 const s = sanitizeForLog;
+/** Keeps the job log readable; the full list goes to the summary/comment in M5. */
+const MAX_LOGGED_CHANGES = 500;
 function describeChange(c) {
     const was = c.previousVersion === undefined ? '' : ` (was ${s(c.previousVersion)})`;
     const flags = [c.direct ? 'direct' : 'transitive', c.scope, c.origin];
@@ -30705,6 +30724,10 @@ function describeChange(c) {
         flags.push(`registry ${s(c.registry)}`);
     if (c.baselineUnavailable)
         flags.push('base unreadable');
+    if (c.previousSource) {
+        const prev = c.previousSource;
+        flags.push(`source changed from ${prev.origin}${prev.registry ? ` ${s(prev.registry)}` : ''}`);
+    }
     return `${c.kind} ${s(c.pkg.name)}@${s(c.pkg.version)}${was} [${flags.join(', ')}] in ${s(c.lockfile)}`;
 }
 function describeDiagnostic(d) {
@@ -30719,8 +30742,11 @@ function logDiff(diff) {
     const added = diff.changes.filter((c) => c.kind === 'added').length;
     startGroup('depgate: lockfile changes');
     logLine(`${diff.lockfiles.length} lockfile(s), ${added} added, ${diff.changes.length - added} changed, ${diff.diagnostics.length} diagnostic(s)`);
-    for (const change of diff.changes)
+    for (const change of diff.changes.slice(0, MAX_LOGGED_CHANGES))
         logLine(describeChange(change));
+    if (diff.changes.length > MAX_LOGGED_CHANGES) {
+        logLine(`… ${diff.changes.length - MAX_LOGGED_CHANGES} more change(s) not shown`);
+    }
     for (const d of diff.diagnostics)
         logLine(describeDiagnostic(d));
     endGroup();

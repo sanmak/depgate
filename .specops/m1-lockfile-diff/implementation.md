@@ -38,6 +38,7 @@ Spec: `m1-lockfile-diff` (feature) · Initiative: `depgate-v0.1` wave 1 · Branc
 | 5 | yaml pre-pass with its own Lexer (flow depth ≤ 64, indent ≤ 256) and linear duplicate-key Set; `uniqueKeys: false` | Two yaml DoS shapes found: deep flow nesting (minutes), quadratic uniqueKeys (40k keys: 32 s) | Task 12 |
 | 6 | Declared timer globals in ESLint so `no-implied-eval` fires | The lint-ban test showed the M0 rule never fired | Task 15 |
 | 7 | Every log line prefixed `depgate: `; invisible-character hygiene test over src/ and test/ | Workflow-command injection and Trojan Source defence | Task 14, 15 |
+| 9 | Tarball URL wins over entry name/version; source swaps reported; base diagnostics degraded; lint bypasses closed | M1a Phase 4 evaluation iteration 1 failed (P1 yarn skip, P1 npm relabel) | Remediation |
 | 8 | Test-only `node:child_process` in `test/support/git-repo.ts` and `scripts/smoke-dist.mjs` | Integration and dist smoke tests need real git repos; fixed commands, no shell | Task 13, 16 |
 
 ## Deviations
@@ -67,6 +68,10 @@ Spec: `m1-lockfile-diff` (feature) · Initiative: `depgate-v0.1` wave 1 · Branc
 - Files: `src/{git,context,main,types}.ts`, `src/report/sanitize.ts`, `src/lockfiles/*` (16 modules), `eslint.config.mjs`, `rollup.config.mjs`, `vitest.config.ts`, `package.json`, `.github/workflows/ci.yml`, `scripts/smoke-dist.mjs`, `test/**`, `SPEC.md` (§3, §9, §11), `CLAUDE.md`, `DECISIONS.md`, `dist/*`.
 - Tests: 372 passing; coverage gates met (src/lockfiles aggregate 95 % statements / 87 % branches; git.ts, context.ts, sanitize.ts ≥ 85 %); dist smoke test passes (real lodash bump end to end in ~0.4 s; key-dense YAML killed at budget).
 - Security findings fixed during implementation: two yaml DoS shapes, uninterruptible parse time (worker), `no-implied-eval` not firing, Prettier corrupting pinned fixtures, untracked dist files escaping the CI check.
+
+## Remediation (M1a Phase 4, iteration 1 → 2)
+
+Iteration 1 failed (functionalityDepth 6; two P1s). Fixed with tests first: yarn v1 mixed-descriptor skip, npm/yarn tarball identity (AC5.10), source swaps (AC4.3), base-side impact, lint bypasses (dynamic import, createRequire, process.binding), log cap, idle-worker error, spread-push, malformed label, vacuous deep-YAML assertions. Deferred: `docs/threat-model.md` (SPEC §14 M6).
 
 ## Session Log
 

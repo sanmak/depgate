@@ -113,6 +113,19 @@ describe('run', () => {
     expect(elapsed).toBeLessThan(1500);
   });
 
+  it('AC6.2 caps per-change log lines at 500 and says how many were left out', async () => {
+    const r = new TempRepo();
+    repos.push(r);
+    const base = r.commit('empty');
+    const many = Object.fromEntries(Array.from({ length: 620 }, (_, i) => [`pkg-${i}`, '1.0.0']));
+    r.write('package-lock.json', packageLock(many));
+    const head = r.commit('many');
+    await run(prEnv(r, base, head), deps);
+    const lines = logLines();
+    expect(lines.filter((l) => l.includes(' added pkg-'))).toHaveLength(500);
+    expect(lines).toContain('depgate: … 120 more change(s) not shown');
+  });
+
   it('AC6.2 AC6.3 changes are logged in one group, every line prefixed and sanitised', async () => {
     const r = new TempRepo();
     repos.push(r);

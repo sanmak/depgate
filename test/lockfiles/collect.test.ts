@@ -178,7 +178,7 @@ describe('collectChanges', () => {
       ['ms', 'added', true],
     ]);
     expect(result.diagnostics.map((d) => [d.code, d.side, d.impact])).toEqual([
-      ['unsupported-version', 'base', 'unverified'],
+      ['unsupported-version', 'base', 'degraded'],
       ['baseline-unavailable', 'base', 'degraded'],
     ]);
   });
