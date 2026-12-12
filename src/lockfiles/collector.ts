@@ -78,17 +78,26 @@ export class PackageCollector {
     resolved: string | undefined,
   ): { name: string; version: string } {
     const fromUrl = tarballIdentity(resolved);
-    if (!fromUrl || (fromUrl.name === name && fromUrl.version === version))
-      return { name, version };
-    this.mismatches++;
-    if (this.mismatches === 1) {
-      this.note(
-        'invalid-entry',
-        'unverified',
-        `${name}@${version} does not match its resolved tarball ${fromUrl.name}@${fromUrl.version}; using the tarball`,
+    if (fromUrl === null) return { name, version };
+    if (fromUrl === 'unparseable') {
+      this.flagTarball(
+        `${name}@${version}: resolved registry tarball URL cannot be parsed; entry not verified`,
       );
+      return { name, version };
     }
+    // npm strips semver build metadata from tarball names; names compare case-insensitively.
+    const sameName = fromUrl.name.toLowerCase() === name.toLowerCase();
+    const sameVersion = fromUrl.version === version.replace(/\+.*$/, '');
+    if (sameName && sameVersion) return { name, version };
+    this.flagTarball(
+      `${name}@${version} does not match its resolved tarball ${fromUrl.name}@${fromUrl.version}; using the tarball`,
+    );
     return fromUrl;
+  }
+
+  private flagTarball(message: string): void {
+    this.mismatches++;
+    if (this.mismatches === 1) this.note('invalid-entry', 'unverified', message);
   }
 
   invalid(label: string): void {

@@ -184,3 +184,49 @@ describe('npm parser — evaluation remediation (P1)', () => {
     expect(codes(result)).toEqual([]);
   });
 });
+
+describe('npm parser — evaluation iteration 2', () => {
+  const lock = (entry: Record<string, unknown>) =>
+    JSON.stringify({ lockfileVersion: 3, packages: { '': {}, 'node_modules/lodash': entry } });
+
+  it.each([
+    'https://registry.npmjs.org/%65vil/-/%65vil-1.0.0.tgz',
+    'https://registry.npmjs.org/evil/-/evil-1.0.0.TGZ',
+  ])('AC5.10 encoded or upper-case tarball URLs still reveal the real package: %s', (resolved) => {
+    const result = parse(npmParser, lock({ version: '4.17.21', resolved }));
+    expect(summary(result)).toEqual(['evil@1.0.0 transitive runtime registry']);
+    expect(codes(result)).toEqual(['invalid-entry']);
+  });
+
+  it('AC5.10 an inconsistent registry tarball path is flagged unverified, not trusted silently', () => {
+    const result = parse(
+      npmParser,
+      lock({ version: '4.17.21', resolved: 'https://registry.npmjs.org/lodash/-/evil-1.0.0.tgz' }),
+    );
+    expect(result.diagnostics).toEqual([
+      expect.objectContaining({ code: 'invalid-entry', impact: 'unverified' }),
+    ]);
+    expect(result.diagnostics[0]?.message).toContain('cannot be parsed');
+  });
+
+  it('AC5.10 an undecodable tarball URL flags the entry instead of failing the whole file', () => {
+    const result = parse(
+      npmParser,
+      lock({ version: '4.17.21', resolved: 'https://registry.npmjs.org/evil%zz/-/evil-1.0.0.tgz' }),
+    );
+    expect(result.packages).toHaveLength(1);
+    expect(codes(result)).toEqual(['invalid-entry']);
+  });
+
+  it('AC5.10 build metadata in the entry version is not a mismatch', () => {
+    const result = parse(
+      npmParser,
+      lock({
+        version: '4.17.21+build.1',
+        resolved: 'https://registry.npmjs.org/lodash/-/lodash-4.17.21.tgz',
+      }),
+    );
+    expect(codes(result)).toEqual([]);
+    expect(summary(result)).toEqual(['lodash@4.17.21+build.1 transitive runtime registry']);
+  });
+});

@@ -87,7 +87,7 @@ export function classifyNpmResolved(
  */
 export function tarballIdentity(
   resolved: string | undefined,
-): { name: string; version: string } | null {
+): { name: string; version: string } | 'unparseable' | null {
   if (resolved === undefined) return null;
   let url: URL;
   try {
@@ -96,19 +96,29 @@ export function tarballIdentity(
     return null;
   }
   if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
-  const path = url.pathname;
-  const marker = path.lastIndexOf('/-/');
+  const marker = url.pathname.lastIndexOf('/-/');
   if (marker === -1) return null;
-  const file = path.slice(marker + 3);
-  if (file.includes('/') || !file.endsWith('.tgz')) return null;
 
-  const before = path.slice(0, marker).split('/');
-  const tail = decodeURIComponent(before.at(-1) ?? '');
+  // From here it claims to be a registry tarball: anything we cannot read is
+  // reported, never trusted (evaluation finding N1). Decode exactly once.
+  let path: string;
+  try {
+    path = decodeURIComponent(url.pathname);
+  } catch {
+    return 'unparseable';
+  }
+  const at = path.lastIndexOf('/-/');
+  const file = path.slice(at + 3);
+  if (at === -1 || file.includes('/') || !/\.tgz$/i.test(file)) return 'unparseable';
+
+  const before = path.slice(0, at).split('/');
+  const tail = before.at(-1) ?? '';
   const prev = before.at(-2) ?? '';
   const name = tail.startsWith('@') ? tail : prev.startsWith('@') ? `${prev}/${tail}` : tail;
   const basename = name.slice(name.lastIndexOf('/') + 1);
   const stem = file.slice(0, -'.tgz'.length);
-  if (!stem.startsWith(`${basename}-`)) return null;
+  if (basename === '' || !stem.toLowerCase().startsWith(`${basename.toLowerCase()}-`))
+    return 'unparseable';
   return { name, version: stem.slice(basename.length + 1) };
 }
 

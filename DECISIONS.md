@@ -34,6 +34,10 @@ Spec: `.specops/m1-lockfile-diff/` (approved 2026-12-12; delivered as M1a npm si
     - An idle worker `error` no longer crashes the process.
     - Spread-pushes of large arrays are replaced with loops.
     - A non-git exception while reading a side is labelled `malformed`.
+- **Phase 4 evaluation fixes (M1a, iteration 2):** the tarball cross-check now fails safe.
+  - An entry whose registry tarball URL (`…/-/…`) cannot be parsed raises `invalid-entry` (unverified) instead of being trusted. This covers undecodable paths, a non-`.tgz` file and a file name that does not match the path.
+  - The URL path is decoded once, names compare case-insensitively, and semver build metadata is ignored.
+  - pnpm entries are reconciled against `resolution.tarball`.
 - **Coverage gate:** 85 % (lines, branches, functions, statements) on `src/lockfiles/**`, `src/report/sanitize.ts`, `src/git.ts` and `src/context.ts`. `src/lockfiles/parse-worker.ts` (worker glue) is excluded and covered by the dist smoke test instead.
 
 ## 2026-12-12 — Workflow lockfile verification

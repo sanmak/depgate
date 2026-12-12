@@ -101,3 +101,13 @@ describe('pnpm parser — real world (unjs/defu, commit-pinned)', () => {
     expect(result.packages.filter((p) => p.version.includes('('))).toEqual([]);
   });
 });
+
+describe('pnpm parser — evaluation iteration 2', () => {
+  it('AC5.10 a package key that disagrees with its resolution tarball reports the tarball identity', () => {
+    const text =
+      "lockfileVersion: '9.0'\nimporters:\n  .:\n    dependencies:\n      lodash:\n        specifier: ^4\n        version: 4.17.21\npackages:\n  lodash@4.17.21:\n    resolution: {integrity: sha512-A, tarball: https://registry.npmjs.org/evil/-/evil-1.0.0.tgz}\nsnapshots:\n  lodash@4.17.21: {}\n";
+    const result = parse(pnpmParser, text);
+    expect(result.packages.map((p) => `${p.name}@${p.version}`)).toEqual(['evil@1.0.0']);
+    expect(codes(result)).toEqual(['invalid-entry']);
+  });
+});

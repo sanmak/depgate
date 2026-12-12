@@ -143,9 +143,15 @@ function parse(input: ParseInput, budget: ParseBudgetLike): ParsedLockfile {
     else if (own(entry, 'dev') === true) scope = 'development';
     else if (own(entry, 'dev') === false) scope = 'runtime';
 
+    const resolution = getRecord(entry, 'resolution');
+    const identity = out.reconcile(
+      parts.name,
+      getString(entry, 'version') ?? parts.version,
+      info.origin === 'registry' ? getString(resolution, 'tarball') : undefined,
+    );
     out.add({
-      name: parts.name,
-      version: getString(entry, 'version') ?? parts.version,
+      name: identity.name,
+      version: identity.version,
       direct: direct.has(id),
       scope,
       origin: info.origin,

@@ -6,6 +6,7 @@ import {
   isValidPypiName,
   isValidVersion,
   normalisePypiName,
+  tarballIdentity,
 } from '../../src/lockfiles/names.js';
 
 describe('isValidNpmName', () => {
@@ -139,5 +140,45 @@ describe('classifyPypiIndex (D6)', () => {
 
   it('unparseable index is kept as an opaque marker', () => {
     expect(classifyPypiIndex('::not-a-url')).toBe('invalid-url');
+  });
+});
+
+describe('tarballIdentity (AC5.10, evaluation iteration 2)', () => {
+  it.each([
+    [
+      'https://registry.npmjs.org/lodash/-/lodash-4.17.21.tgz',
+      { name: 'lodash', version: '4.17.21' },
+    ],
+    [
+      'https://registry.npmjs.org/@types/node/-/node-20.0.0.tgz',
+      { name: '@types/node', version: '20.0.0' },
+    ],
+    ['https://npm.corp.example/@corp%2fui/-/ui-1.2.0.tgz', { name: '@corp/ui', version: '1.2.0' }],
+    ['https://registry.npmjs.org/%65vil/-/%65vil-1.0.0.tgz', { name: 'evil', version: '1.0.0' }],
+    ['https://registry.npmjs.org/evil/-/evil-1.0.0.TGZ', { name: 'evil', version: '1.0.0' }],
+    [
+      'https://registry.yarnpkg.com/JSONStream/-/JSONStream-1.3.5.tgz#abc',
+      { name: 'JSONStream', version: '1.3.5' },
+    ],
+  ])('parses %s', (url, expected) => {
+    expect(tarballIdentity(url)).toEqual(expected);
+  });
+
+  it.each([
+    undefined,
+    'git+https://github.com/a/b.git',
+    'https://cdn.example.com/x.tgz',
+    'not a url',
+  ])('returns null for non-registry-tarball %s', (url) => {
+    expect(tarballIdentity(url)).toBeNull();
+  });
+
+  it.each([
+    'https://registry.npmjs.org/lodash/-/evil-1.0.0.tgz',
+    'https://registry.npmjs.org/evil%zz/-/evil-1.0.0.tgz',
+    'https://registry.npmjs.org/evil/-/evil-1.0.0.zip',
+    'https://registry.npmjs.org/evil/-/sub/evil-1.0.0.tgz',
+  ])('reports an unparseable registry tarball URL: %s', (url) => {
+    expect(tarballIdentity(url)).toBe('unparseable');
   });
 });

@@ -133,21 +133,30 @@ function tarballIdentity(resolved) {
     }
     if (url.protocol !== 'https:' && url.protocol !== 'http:')
         return null;
-    const path = url.pathname;
-    const marker = path.lastIndexOf('/-/');
+    const marker = url.pathname.lastIndexOf('/-/');
     if (marker === -1)
         return null;
-    const file = path.slice(marker + 3);
-    if (file.includes('/') || !file.endsWith('.tgz'))
-        return null;
-    const before = path.slice(0, marker).split('/');
-    const tail = decodeURIComponent(before.at(-1) ?? '');
+    // From here it claims to be a registry tarball: anything we cannot read is
+    // reported, never trusted (evaluation finding N1). Decode exactly once.
+    let path;
+    try {
+        path = decodeURIComponent(url.pathname);
+    }
+    catch {
+        return 'unparseable';
+    }
+    const at = path.lastIndexOf('/-/');
+    const file = path.slice(at + 3);
+    if (at === -1 || file.includes('/') || !/\.tgz$/i.test(file))
+        return 'unparseable';
+    const before = path.slice(0, at).split('/');
+    const tail = before.at(-1) ?? '';
     const prev = before.at(-2) ?? '';
     const name = tail.startsWith('@') ? tail : prev.startsWith('@') ? `${prev}/${tail}` : tail;
     const basename = name.slice(name.lastIndexOf('/') + 1);
     const stem = file.slice(0, -'.tgz'.length);
-    if (!stem.startsWith(`${basename}-`))
-        return null;
+    if (basename === '' || !stem.toLowerCase().startsWith(`${basename.toLowerCase()}-`))
+        return 'unparseable';
     return { name, version: stem.slice(basename.length + 1) };
 }
 
@@ -218,13 +227,24 @@ class PackageCollector {
      */
     reconcile(name, version, resolved) {
         const fromUrl = tarballIdentity(resolved);
-        if (!fromUrl || (fromUrl.name === name && fromUrl.version === version))
+        if (fromUrl === null)
             return { name, version };
-        this.mismatches++;
-        if (this.mismatches === 1) {
-            this.note('invalid-entry', 'unverified', `${name}@${version} does not match its resolved tarball ${fromUrl.name}@${fromUrl.version}; using the tarball`);
+        if (fromUrl === 'unparseable') {
+            this.flagTarball(`${name}@${version}: resolved registry tarball URL cannot be parsed; entry not verified`);
+            return { name, version };
         }
+        // npm strips semver build metadata from tarball names; names compare case-insensitively.
+        const sameName = fromUrl.name.toLowerCase() === name.toLowerCase();
+        const sameVersion = fromUrl.version === version.replace(/\+.*$/, '');
+        if (sameName && sameVersion)
+            return { name, version };
+        this.flagTarball(`${name}@${version} does not match its resolved tarball ${fromUrl.name}@${fromUrl.version}; using the tarball`);
         return fromUrl;
+    }
+    flagTarball(message) {
+        this.mismatches++;
+        if (this.mismatches === 1)
+            this.note('invalid-entry', 'unverified', message);
     }
     invalid(label) {
         this.invalidCount++;
@@ -9311,9 +9331,11 @@ function parse$1(input, budget) {
             scope = 'development';
         else if (own(entry, 'dev') === false)
             scope = 'runtime';
+        const resolution = getRecord(entry, 'resolution');
+        const identity = out.reconcile(parts.name, getString(entry, 'version') ?? parts.version, info.origin === 'registry' ? getString(resolution, 'tarball') : undefined);
         out.add({
-            name: parts.name,
-            version: getString(entry, 'version') ?? parts.version,
+            name: identity.name,
+            version: identity.version,
             direct: direct.has(id),
             scope,
             origin: info.origin,

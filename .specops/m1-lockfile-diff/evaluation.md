@@ -391,3 +391,88 @@ functionalityDepth is 6 (below 7), and P1-1 is a HIGH-confidence P1 (P1-2 is a M
 5. P2-2: close the lint-ban bypasses and extend `lint-bans.test.ts`.
 6. P2-5 / F15: tighten AC-to-test mapping and make AC5.3 YAML assertions non-vacuous.
 7. P3 items.
+
+
+## Implementation Evaluation — M1a, Iteration 2 (2026-12-12)
+
+Evaluator: fresh-context sub-agent. Reviewed commits 0ee1c22 and 53acc73. Read-only; probes run against the committed `dist/parse-worker.js` and ESLint stdin.
+
+| Dimension | Score | Pass |
+| --- | --- | --- |
+| functionalityDepth | 7 | Yes |
+| designFidelity | 8 | Yes |
+| codeQuality | 8 | Yes |
+| testVerification | 7 | Yes |
+
+### Iteration-1 findings: status
+
+| Finding | Status | Evidence |
+| --- | --- | --- |
+| P1-1 / F1 yarn v1 `some()` skip | Resolved | `yarn.ts:175-187` classifies by `resolved`; probe of `"evil@^1.0.0", "evil@file:./x"` now returns `evil@1.0.0 registry`. Tests added (`yarn.test.ts`, AC3.3a x2). |
+| P1-2 / F2 name/version vs tarball | Partially resolved | `collector.ts reconcile()` + `names.ts tarballIdentity()`: relabel `lodash@4.17.21` with `.../evil/-/evil-1.0.0.tgz` now yields `evil@1.0.0` plus `invalid-entry`. Fail-open gaps remain (see N1, N2). |
+| P2-1 / F3 origin swap | Resolved | `diff.ts:86-103` reports `changed` with `previousSource`; AC4.3 tightened; logged in `main.ts`. |
+| P2-2 / F9 lint bypass | Resolved | `eslint.config.mjs` now bans literal dynamic import of child_process/vm/module, `createRequire`, `process.binding`; the two earlier bypass snippets now fail lint; tests in `lint-bans.test.ts`. |
+| P2-3 / F6 base impact | Resolved | `index.ts:176-181` downgrades base diagnostics to `degraded`; requirements catalogue updated. |
+| P2-4 / F13 missing tests | Resolved for the cases fixed | New tests for both P1s; none for the gaps below. |
+| P2-5 / F14 title-only AC check | Not resolved | `spec-coverage.test.ts` unchanged. Advisory-level. |
+| F15 vacuous AC5.3 YAML tests | Resolved | Tests now assert `malformed` explicitly (`hostile.test.ts`). |
+| P3-1 git-error label | Resolved | `index.ts:136` uses `malformed` for non-Git errors. |
+| P3-2 log cap | Resolved | `main.ts` caps at 500 with a summary line; test AC6.2. |
+| P3-3 spread RangeError | Resolved | loops in `pnpm.ts`, `index.ts`. |
+| P3-4 idle worker error | Resolved | persistent `error` handler, `worker-host.ts:41-44`. |
+| P3-5 threat model / Python code reuse | Not resolved (deferred, M6 / M1b) | Accepted. |
+
+### functionalityDepth — 7
+
+Evidence: both iteration-1 P1 reproductions no longer hide the package. But the tarball cross-check fails open: any URL for which `tarballIdentity` returns null is trusted.
+- Probe (default host, entry `lodash@4.17.21`, which exists on base): `https://registry.npmjs.org/%65vil/-/%65vil-1.0.0.tgz` and `.../evil/-/evil-1.0.0.TGZ` and `.../lodash/-/evil-1.0.0.tgz` all reported `lodash@4.17.21` with no diagnostic. Cause: `names.ts:98-109` returns null when the file does not end in lowercase `.tgz` or the un-decoded file stem does not start with the decoded basename; `collector.ts:80` then trusts the entry. `classifyNpmResolved` (`names.ts:72`) still classes these as the default registry.
+- pnpm is not reconciled at all: key `lodash@4.17.21` with `resolution.tarball` `https://registry.npmjs.org/evil/-/evil-1.0.0.tgz` reported `lodash@4.17.21` (`pnpm.ts:132-153`, `origin()` only classifies).
+- `decodeURIComponent` is unguarded (`names.ts:105`): `/evil%zz/-/...` turns the whole file into `malformed` (fail-visible, head unverified).
+
+Findings
+- N1 (MODERATE, 0.60) fail-open tarball identity (above); relabel bypass remains for percent-encoded, upper-case or mismatched-file URLs. Whether npmjs serves `%65vil` was not verified, which is why confidence is MODERATE.
+- N2 (MODERATE, 0.65) pnpm `resolution.tarball` not cross-checked.
+- N3 (LOW, 0.5) a version with build metadata (`1.0.0+build.1`) against `foo-1.0.0.tgz` produces a false `invalid-entry` and reports `1.0.0`.
+- N4 (LOW, 0.5) `decodeURIComponent` URIError makes the entire lockfile `malformed`.
+
+### designFidelity — 8
+
+Evidence: remediation recorded in requirements (AC4.3, AC5.10), DECISIONS.md and implementation.md; types additive (`previousSource?`); worker and git boundaries unchanged; sanitised logging preserved (`s(prev.registry)`, `main.ts`).
+Findings: N5 (LOW, 0.5) berry has no URL in the lockfile so AC5.10 cannot apply; AC5.10 text says "npm-family" but pnpm is not implemented, a spec/implementation mismatch.
+
+### codeQuality — 8
+
+Evidence: `reconcile()` is small and centralised in the collector; `diff.ts` change is minimal and clear; lint selectors are specific.
+Findings: N6 (LOW, 0.5) `tarballIdentity` mixes a decoded tail with an undecoded file name (`names.ts:105-110`), the root of N1; it should decode once and compare, and return a "suspicious" marker instead of null when `/-/` is present but unparseable.
+
+### testVerification — 7
+
+Evidence: `npm test` 19 files, 388 tests, all pass; typecheck and lint clean. New tests are behavioural (exact packages and diagnostics).
+Findings: N7 (MODERATE, 0.7) no tests for tarballIdentity edge cases (percent-encoding, case, file mismatch, malformed escapes, build metadata) and none for pnpm tarballs; this is why N1/N2 survived. N8 (LOW, 0.5) title-only AC coverage check unchanged.
+
+### Multi-Persona Review
+
+| id | persona | severity | confidence | finding | file:line | remediation |
+| --- | --- | --- | --- | --- | --- | --- |
+| N1 | Security | P1 | MODERATE (0.60) | Tarball cross-check fails open for percent-encoded, upper-case `.TGZ` or mismatched-file URLs on the default host; relabel bypass persists | src/lockfiles/names.ts:98-109, collector.ts:80 | Decode path segments once, compare case-insensitively, and treat a `/-/` URL whose identity cannot be parsed as an `invalid-entry` (unverified) or report by URL-derived identity |
+| N2 | Security | P1 | MODERATE (0.65) | pnpm `resolution.tarball` is not reconciled with the key's name/version | src/lockfiles/pnpm.ts:132-153 | Call `reconcile` for pnpm entries with a tarball; add test |
+| N7 | Testing | P2 | MODERATE (0.70) | No tests for tarballIdentity edge cases or pnpm tarballs | test/lockfiles/names.test.ts, pnpm.test.ts | Add the probes used here as tests first |
+| N4 | Correctness | P3 | LOW (0.5) | Unguarded `decodeURIComponent` throws | src/lockfiles/names.ts:105 | try/catch, return null or flag |
+| N3 | Correctness | P3 | LOW (0.5) | Build-metadata versions give a false mismatch | src/lockfiles/collector.ts:78-90 | Strip `+build` before comparing |
+| N5 | Standards | P3 | LOW (0.5) | AC5.10 wording covers pnpm but code does not | requirements.md AC5.10 | Implement or narrow the AC |
+| N8 | Testing | P3 | LOW (0.5) | Title-only AC coverage check | test/spec-coverage.test.ts:32 | Optional |
+
+### Test run
+
+Command: `npm test` (also `npm run -s typecheck`, `npm run -s lint`). Summary: 19 files, 388 tests passed; typecheck and lint clean. Bundle and coverage not run.
+
+### Verdict: fail
+
+All dimensions are at or above 7, but N1 and N2 are P1 (MODERATE) relabel-bypass findings, the same class as iteration 1's P1-2.
+
+### Remediation items (ordered)
+
+1. N7 then N1: add tests for percent-encoded, upper-case, mismatched-file and malformed-escape tarball URLs; make `tarballIdentity` decode once, compare case-insensitively, and fail closed (diagnostic) when a `/-/` URL cannot be parsed.
+2. N2: reconcile pnpm `resolution.tarball`.
+3. N3/N4: build-metadata and URIError handling.
+4. N5: align AC5.10 text with the implementation.

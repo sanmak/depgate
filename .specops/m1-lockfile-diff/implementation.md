@@ -71,7 +71,7 @@ Spec: `m1-lockfile-diff` (feature) · Initiative: `depgate-v0.1` wave 1 · Branc
 
 ## Remediation (M1a Phase 4, iteration 1 → 2)
 
-Iteration 1 failed (functionalityDepth 6; two P1s). Fixed with tests first: yarn v1 mixed-descriptor skip, npm/yarn tarball identity (AC5.10), source swaps (AC4.3), base-side impact, lint bypasses (dynamic import, createRequire, process.binding), log cap, idle-worker error, spread-push, malformed label, vacuous deep-YAML assertions. Deferred: `docs/threat-model.md` (SPEC §14 M6).
+Iteration 1 failed (functionalityDepth 6; two P1s). Fixed with tests first: yarn v1 mixed-descriptor skip, npm/yarn tarball identity (AC5.10), source swaps (AC4.3), base-side impact, lint bypasses (dynamic import, createRequire, process.binding), log cap, idle-worker error, spread-push, malformed label, vacuous deep-YAML assertions. Iteration 2 failed on two moderate P1s (tarball check fails open on unparseable URLs; pnpm not reconciled), with all four dimensions passing (7/8/8/7). Fixed with tests: tarballIdentity returns `unparseable` → `invalid-entry`; decode once; case-insensitive names; build metadata ignored; pnpm reconciled. Iteration 3 run beyond the configured `maxIterations: 2` because the maintainer's done criterion requires a passing evaluation. Deferred: `docs/threat-model.md` (SPEC §14 M6).
 
 ## Session Log
 
