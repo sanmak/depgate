@@ -1,0 +1,45 @@
+__metadata:
+  version: 8
+  cacheKey: 10c0
+
+"typescript@npm:5.4.5":
+  version: 5.4.5
+  resolution: "typescript@npm:5.4.5"
+  languageName: node
+  linkType: hard
+
+"typescript@patch:typescript@npm%3A5.4.5#optional!builtin<compat/typescript>":
+  version: 5.4.5
+  resolution: "typescript@patch:typescript@npm%3A5.4.5#optional!builtin<compat/typescript>::version=5.4.5&hash=5adc0c"
+  languageName: node
+  linkType: hard
+
+"portal-pkg@portal:../portal-pkg::locator=app%40workspace%3A.":
+  version: 0.0.0-use.local
+  resolution: "portal-pkg@portal:../portal-pkg::locator=app%40workspace%3A."
+  languageName: node
+  linkType: soft
+
+"linked@link:../linked::locator=app%40workspace%3A.":
+  version: 0.0.0-use.local
+  resolution: "linked@link:../linked::locator=app%40workspace%3A."
+  languageName: node
+  linkType: soft
+
+"local@file:../local::locator=app%40workspace%3A.":
+  version: 0.1.0
+  resolution: "local@file:../local#../local::hash=abc&locator=app%40workspace%3A."
+  languageName: node
+  linkType: hard
+
+"from-git@https://github.com/user/from-git.git":
+  version: 1.0.0
+  resolution: "from-git@https://github.com/user/from-git.git#commit=0123456789abcdef0123456789abcdef01234567"
+  languageName: node
+  linkType: hard
+
+"from-url@https://cdn.example.com/from-url-2.0.0.tgz":
+  version: 2.0.0
+  resolution: "from-url@https://cdn.example.com/from-url-2.0.0.tgz"
+  languageName: node
+  linkType: hard

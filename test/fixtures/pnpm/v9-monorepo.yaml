@@ -1,0 +1,58 @@
+lockfileVersion: '9.0'
+
+importers:
+
+  .:
+    devDependencies:
+      typescript:
+        specifier: ^5.4.0
+        version: 5.4.5
+
+  packages/a:
+    dependencies:
+      '@mono/b':
+        specifier: workspace:*
+        version: link:../b
+      react:
+        specifier: ^18.2.0
+        version: 18.2.0
+      local-thing:
+        specifier: file:../../vendor/local-thing
+        version: file:vendor/local-thing
+
+  packages/b:
+    dependencies:
+      ms:
+        specifier: ^2.1.0
+        version: 2.1.3
+
+packages:
+
+  loose-envify@1.4.0:
+    resolution: {integrity: sha512-AAAA}
+
+  ms@2.1.3:
+    resolution: {integrity: sha512-BBBB}
+
+  react@18.2.0:
+    resolution: {integrity: sha512-CCCC}
+
+  typescript@5.4.5:
+    resolution: {integrity: sha512-DDDD}
+
+  local-thing@file:vendor/local-thing:
+    resolution: {directory: vendor/local-thing, type: directory}
+
+snapshots:
+
+  loose-envify@1.4.0: {}
+
+  ms@2.1.3: {}
+
+  react@18.2.0:
+    dependencies:
+      loose-envify: 1.4.0
+
+  typescript@5.4.5: {}
+
+  local-thing@file:vendor/local-thing: {}

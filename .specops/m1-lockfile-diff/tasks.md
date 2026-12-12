@@ -212,7 +212,7 @@ Revision 2. Tests first for every parser, the diff and the sanitiser: write the 
 
 ### Task 7: pnpm parser (majors 6 and 9)
 
-**Status:** Pending
+**Status:** Completed
 **Estimated Effort:** M
 **Dependencies:** Task 2
 **Priority:** High
@@ -240,7 +240,7 @@ Revision 2. Tests first for every parser, the diff and the sanitiser: write the 
 
 ### Task 8: yarn parser (v1, berry)
 
-**Status:** Pending
+**Status:** Completed
 **Estimated Effort:** L
 **Dependencies:** Task 2
 **Priority:** High

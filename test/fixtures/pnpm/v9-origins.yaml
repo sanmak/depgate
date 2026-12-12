@@ -1,0 +1,42 @@
+lockfileVersion: '9.0'
+
+importers:
+
+  .:
+    dependencies:
+      from-git:
+        specifier: github:user/from-git
+        version: https://codeload.github.com/user/from-git/tar.gz/0123456789abcdef0123456789abcdef01234567
+      from-url:
+        specifier: https://cdn.example.com/from-url-2.0.0.tgz
+        version: https://cdn.example.com/from-url-2.0.0.tgz
+      '@corp/ui':
+        specifier: ^1.0.0
+        version: 1.2.0
+
+packages:
+
+  from-git@https://codeload.github.com/user/from-git/tar.gz/0123456789abcdef0123456789abcdef01234567:
+    resolution: {tarball: https://codeload.github.com/user/from-git/tar.gz/0123456789abcdef0123456789abcdef01234567}
+    version: 1.0.0
+
+  from-url@https://cdn.example.com/from-url-2.0.0.tgz:
+    resolution: {tarball: https://cdn.example.com/from-url-2.0.0.tgz}
+    version: 2.0.0
+
+  '@corp/ui@1.2.0':
+    resolution: {integrity: sha512-AAAA, tarball: https://npm.corp.example/@corp/ui/-/ui-1.2.0.tgz}
+
+  repo-dep@git+https://github.com/user/repo-dep.git#abcdef:
+    resolution: {commit: abcdef, repo: https://github.com/user/repo-dep.git, type: git}
+    version: 3.0.0
+
+snapshots:
+
+  from-git@https://codeload.github.com/user/from-git/tar.gz/0123456789abcdef0123456789abcdef01234567: {}
+
+  from-url@https://cdn.example.com/from-url-2.0.0.tgz: {}
+
+  '@corp/ui@1.2.0': {}
+
+  repo-dep@git+https://github.com/user/repo-dep.git#abcdef: {}
