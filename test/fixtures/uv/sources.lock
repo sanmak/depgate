@@ -1,0 +1,39 @@
+version = 1
+revision = 2
+
+[[package]]
+name = "app"
+version = "0.1.0"
+source = { editable = "." }
+dependencies = [
+    { name = "from-git" },
+    { name = "from-url" },
+    { name = "internal-lib" },
+    { name = "local-path" },
+    { name = "local-dir" },
+]
+
+[[package]]
+name = "from-git"
+version = "1.0.0"
+source = { git = "https://github.com/user/from-git?rev=abc#0123456789abcdef" }
+
+[[package]]
+name = "from-url"
+version = "2.0.0"
+source = { url = "https://example.com/from-url-2.0.0.tar.gz" }
+
+[[package]]
+name = "internal-lib"
+version = "3.0.0"
+source = { registry = "https://user:pw@pypi.corp.example/simple" }
+
+[[package]]
+name = "local-path"
+version = "0.1.0"
+source = { path = "../local-path-0.1.0.tar.gz" }
+
+[[package]]
+name = "local-dir"
+version = "0.1.0"
+source = { directory = "../local-dir" }

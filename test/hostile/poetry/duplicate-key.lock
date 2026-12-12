@@ -1,0 +1,7 @@
+[[package]]
+name = "a"
+name = "b"
+version = "1.0.0"
+
+[metadata]
+lock-version = "2.1"

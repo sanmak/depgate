@@ -28,6 +28,9 @@ export const PARSED_FAMILIES: ReadonlySet<LockfileFamily> = new Set([
   'npm-lock',
   'pnpm-lock',
   'yarn-lock',
+  'requirements',
+  'poetry-lock',
+  'uv-lock',
 ]);
 
 /** Parses one lockfile side. Production: worker thread (worker-host.ts). Tests: in-process. */
@@ -149,7 +152,7 @@ export async function collectChanges(
           lockfile.path,
           'unsupported-version',
           'unverified',
-          'parser for this lockfile type arrives in M1b; not checked',
+          'no parser for this lockfile type in this build; not checked',
         ),
       );
       continue;

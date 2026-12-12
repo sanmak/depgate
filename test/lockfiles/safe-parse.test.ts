@@ -1,7 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { SafeParseError, parseJsonSafe, parseYamlSafe } from '../../src/lockfiles/safe-parse.js';
+import {
+  SafeParseError,
+  parseJsonSafe,
+  parseTomlSafe,
+  parseYamlSafe,
+} from '../../src/lockfiles/safe-parse.js';
 
 const hostile = (name: string) =>
   readFileSync(join(import.meta.dirname, '../hostile/yaml', name), 'utf8');
@@ -149,5 +154,41 @@ describe('parseYamlSafe key checks scale linearly (second DoS found in M1 hostil
 
   it('AC5.1 complex (non-scalar) keys are rejected', () => {
     expect(() => parseYamlSafe('? [a, b]\n: 1\n')).toThrow(SafeParseError);
+  });
+});
+
+describe('parseTomlSafe (M1b)', () => {
+  const toml = (name: string) =>
+    readFileSync(join(import.meta.dirname, '../hostile/toml', name), 'utf8');
+
+  it('parses a uv-style document', () => {
+    expect(parseTomlSafe('version = 1\n\n[[package]]\nname = "a"\nversion = "1.0.0"\n')).toEqual({
+      version: 1,
+      package: [{ name: 'a', version: '1.0.0' }],
+    });
+  });
+
+  it.each(['duplicate-key.toml', 'duplicate-table.toml', 'truncated.toml'])(
+    'AC5.2 AC5.8 rejects %s',
+    (file) => {
+      expect(() => parseTomlSafe(toml(file))).toThrow(SafeParseError);
+    },
+  );
+
+  it('AC5.7 keeps __proto__ / constructor as data', () => {
+    const doc = parseTomlSafe(toml('proto-key.toml')) as Record<string, unknown>;
+    expect(Object.hasOwn(doc, '__proto__')).toBe(true);
+    // smol-toml builds null-prototype objects: even safer than plain ones.
+    expect([null, Object.prototype]).toContain(Object.getPrototypeOf(doc));
+  });
+
+  it('AC5.3 inline nesting deeper than 64 is rejected quickly', () => {
+    const started = performance.now();
+    expect(() => parseTomlSafe(`a = ${'['.repeat(100_000)}${']'.repeat(100_000)}\n`)).toThrow(
+      SafeParseError,
+    );
+    expect(() => parseTomlSafe(`a = ${'['.repeat(65)}${']'.repeat(65)}\n`)).toThrow(SafeParseError);
+    expect(() => parseTomlSafe(`a = ${'['.repeat(64)}${']'.repeat(64)}\n`)).not.toThrow();
+    expect(performance.now() - started).toBeLessThan(1_000);
   });
 });

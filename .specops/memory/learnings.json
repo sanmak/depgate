@@ -9,8 +9,15 @@
       "description": "gh actions-lock fix mode always rewrites external `uses: owner/repo@<sha>` refs to release tags, and online `--verify` fails when workflows carry SHAs that the lockfile keys by tag. There is no flag to keep SHA refs.",
       "resolution": "Workflows reference full release tags; commit SHAs live only in .github/workflows/actions.lock. SPEC.md §10, CLAUDE.md and CONTRIBUTING.md updated.",
       "preventionRule": "When a spec adds or changes a workflow action, write `uses: owner/repo@vX.Y.Z`, run `gh actions-lock`, then `gh actions-lock --verify`, and commit the lockfile. Do not add SHA refs by hand.",
-      "affectedFiles": [".github/workflows/actions.lock", ".github/workflows/ci.yml", ".github/workflows/codeql.yml", ".github/workflows/zizmor.yml"],
-      "reconsiderWhen": ["gh-actions-lock release notes add an option to keep SHA refs in workflows"],
+      "affectedFiles": [
+        ".github/workflows/actions.lock",
+        ".github/workflows/ci.yml",
+        ".github/workflows/codeql.yml",
+        ".github/workflows/zizmor.yml"
+      ],
+      "reconsiderWhen": [
+        "gh-actions-lock release notes add an option to keep SHA refs in workflows"
+      ],
       "supersedes": null,
       "supersededBy": null,
       "discoveredAt": "2026-12-12T06:13:20Z",
@@ -24,12 +31,77 @@
       "description": "Dependabot github-actions PRs bump tag refs in workflows but do not regenerate .github/workflows/actions.lock, so the `verify actions.lock` check fails on every such PR.",
       "resolution": null,
       "preventionRule": "On a Dependabot actions PR, run `gh actions-lock` on the branch, review the lockfile diff (new commit SHAs) before approving, and commit the relocked file.",
-      "affectedFiles": [".github/dependabot.yml", ".github/workflows/actions.lock"],
-      "reconsiderWhen": ["Dependabot documents support for updating .github/workflows/actions.lock"],
+      "affectedFiles": [
+        ".github/dependabot.yml",
+        ".github/workflows/actions.lock"
+      ],
+      "reconsiderWhen": [
+        "Dependabot documents support for updating .github/workflows/actions.lock"
+      ],
       "supersedes": null,
       "supersededBy": null,
       "discoveredAt": "2026-12-12T06:13:20Z",
       "resolvedAt": null
+    },
+    {
+      "id": "L-m1-lockfile-diff-1",
+      "specId": "m1-lockfile-diff",
+      "category": "security",
+      "severity": "high",
+      "description": "yaml 2.9.1 composes deep flow nesting superlinearly, its uniqueKeys check is quadratic, and key-dense YAML parses at ~0.7 s/MiB, so a size cap cannot bound parse time.",
+      "resolution": "Lexer depth pre-pass, linear duplicate-key check, parsing in a worker thread terminated at the budget.",
+      "preventionRule": "Run generated hostile inputs (deep, wide, key-dense) against every third-party parser and measure; never assume a size cap bounds time.",
+      "affectedFiles": [
+        "src/lockfiles/safe-parse.ts",
+        "src/lockfiles/worker-host.ts"
+      ],
+      "reconsiderWhen": [
+        "yaml releases a linear composer and uniqueKeys"
+      ],
+      "supersedes": null,
+      "supersededBy": null,
+      "discoveredAt": "2026-12-12T10:14:16Z",
+      "resolvedAt": "2026-12-12T10:14:16Z"
+    },
+    {
+      "id": "L-m1-lockfile-diff-2",
+      "specId": "m1-lockfile-diff",
+      "category": "security",
+      "severity": "high",
+      "description": "Lockfile fields a PR controls (descriptors, name, version, option order, source type) were used to skip or relabel packages; independent adversarial evaluation found each one.",
+      "resolution": "Classify by what is installed (resolved URL), cross-check identity against the tarball, read options in a first pass, flag unknown sources.",
+      "preventionRule": "For each field that can exclude or rename a package, ask how a PR could set it to hide a new package; add a hostile test before the code.",
+      "affectedFiles": [
+        "src/lockfiles/yarn.ts",
+        "src/lockfiles/npm.ts",
+        "src/lockfiles/pip.ts",
+        "src/lockfiles/uv.ts",
+        "src/lockfiles/poetry.ts"
+      ],
+      "reconsiderWhen": [],
+      "supersedes": null,
+      "supersededBy": null,
+      "discoveredAt": "2026-12-12T10:14:16Z",
+      "resolvedAt": "2026-12-12T10:14:16Z"
+    },
+    {
+      "id": "L-m1-lockfile-diff-3",
+      "specId": "m1-lockfile-diff",
+      "category": "reliability",
+      "severity": "medium",
+      "description": "A repo-wide prettier --write reformatted committed real-world fixtures, silently changing their bytes.",
+      "resolution": "test/fixtures and test/hostile excluded from Prettier and git text normalisation; SHA-256 integrity test.",
+      "preventionRule": "Any byte-exact data directory gets a .prettierignore entry, -text in .gitattributes, and a hash test.",
+      "affectedFiles": [
+        ".prettierignore",
+        ".gitattributes",
+        "test/fixtures-integrity.test.ts"
+      ],
+      "reconsiderWhen": [],
+      "supersedes": null,
+      "supersededBy": null,
+      "discoveredAt": "2026-12-12T10:14:16Z",
+      "resolvedAt": "2026-12-12T10:14:16Z"
     }
   ]
 }

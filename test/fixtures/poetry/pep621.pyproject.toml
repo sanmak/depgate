@@ -1,0 +1,12 @@
+[project]
+name = "app"
+version = "0.1.0"
+dependencies = [
+    "httpx (>=0.25,<0.26)",
+]
+
+[dependency-groups]
+typing = [
+    "typing-extensions>=4.8",
+    { include-group = "other" },
+]

@@ -1,0 +1,11 @@
+-r base.txt
+-c constraints.txt
+--requirement other.txt
+-e ./local-package
+pinned==1.0.0
+ranged>=1.0
+wildcard==1.0.*
+bare-name
+multi==1.0,!=1.0.1
+urlpkg @ https://example.com/urlpkg-1.0.tar.gz
+git+https://github.com/user/repo.git#egg=repo

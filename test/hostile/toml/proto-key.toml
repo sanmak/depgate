@@ -1,0 +1,10 @@
+version = 1
+__proto__ = { polluted = true }
+
+[[package]]
+name = "__proto__"
+version = "1.0.0"
+
+[[package]]
+name = "constructor"
+version = "1.0.0"

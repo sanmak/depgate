@@ -1,0 +1,47 @@
+version = 1
+revision = 2
+
+[manifest]
+members = ["svc-a", "svc-b"]
+
+[[package]]
+name = "svc-a"
+version = "0.1.0"
+source = { editable = "packages/svc-a" }
+dependencies = [
+    { name = "svc-b" },
+    { name = "httpx" },
+]
+
+[package.optional-dependencies]
+fast = [
+    { name = "orjson" },
+]
+
+[[package]]
+name = "svc-b"
+version = "0.1.0"
+source = { editable = "packages/svc-b" }
+dependencies = [
+    { name = "anyio", version = "4.1.0", source = { registry = "https://pypi.org/simple" } },
+]
+
+[[package]]
+name = "anyio"
+version = "3.7.1"
+source = { registry = "https://pypi.org/simple" }
+
+[[package]]
+name = "anyio"
+version = "4.1.0"
+source = { registry = "https://pypi.org/simple" }
+
+[[package]]
+name = "httpx"
+version = "0.25.2"
+source = { registry = "https://pypi.org/simple" }
+
+[[package]]
+name = "orjson"
+version = "3.9.10"
+source = { registry = "https://pypi.org/simple" }

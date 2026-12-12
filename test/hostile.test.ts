@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { npmParser } from '../src/lockfiles/npm.js';
+import { pipParser } from '../src/lockfiles/pip.js';
+import { poetryParser } from '../src/lockfiles/poetry.js';
+import { uvParser } from '../src/lockfiles/uv.js';
 import { pnpmParser } from '../src/lockfiles/pnpm.js';
 import { yarnParser } from '../src/lockfiles/yarn.js';
 import type { LockfileParser } from '../src/types.js';
@@ -171,4 +174,55 @@ describe('throughput (AC5.5, NFR)', () => {
   // Key-dense YAML parses at ~0.7 s/MiB, so in-thread parsing cannot meet the 10 s
   // budget at the 50 MiB cap. Parsing therefore runs in a worker that is terminated
   // at the budget: see test/lockfiles/worker-host.test.ts and scripts/smoke-dist.mjs.
+});
+
+describe('hostile corpus — Python (test/hostile)', () => {
+  type PyCase = [file: string, parser: LockfileParser, packages: string[], diagnostics: string[]];
+  const D = (name: string) => `${name} direct unknown registry`;
+  const CASES: PyCase[] = [
+    ['pip/hostile-names.txt', pipParser, [D('ok@1.0.0')], ['invalid-entry']],
+    ['pip/newline-injection.txt', pipParser, [D('ok@1.0.0')], ['invalid-entry']], // '##[…' is a comment to pip
+    ['pip/crlf-bom.txt', pipParser, [D('requests@2.31.0')], []],
+    [
+      'poetry/proto-names.lock',
+      poetryParser,
+      ['constructor@1.0.0 transitive runtime registry'],
+      ['invalid-entry'],
+    ],
+    [
+      'poetry/hostile-names.lock',
+      poetryParser,
+      ['ok@1.0.0 transitive runtime registry'],
+      ['invalid-entry'],
+    ],
+    ['poetry/duplicate-key.lock', poetryParser, [], ['malformed']],
+    ['uv/truncated.lock', uvParser, [], ['malformed']],
+    [
+      'uv/hostile-names.lock',
+      uvParser,
+      ['ok@1.0.0 transitive unknown registry'],
+      ['invalid-entry'],
+    ],
+    ['uv/top-level-array.lock', uvParser, [], ['invalid-entry']],
+  ];
+
+  it.each(CASES)('AC5.2 AC5.6 AC5.7 AC5.8 %s', (file, parser, packages, diagnostics) => {
+    const result = parse(parser, hostile(file), { manifest: '' });
+    expect(summary(result)).toEqual(packages);
+    expect(codes(result)).toEqual(diagnostics);
+    for (const d of result.diagnostics) expect(d.message.length).toBeLessThanOrEqual(200);
+  });
+
+  it('AC5.4 more than 250 000 requirement pins → too-many-entries', () => {
+    const lines = Array.from({ length: 250_001 }, (_, i) => `p${i}==1.0.0`).join('\n');
+    expect(codes(parse(pipParser, lines))).toEqual(['too-many-entries']);
+  });
+
+  it('AC5.3 100 000-deep TOML inline nesting is rejected as malformed (poetry, uv)', () => {
+    const deep = `junk = ${'['.repeat(100_000)}${']'.repeat(100_000)}\n`;
+    expect(
+      codes(parse(poetryParser, `${deep}[metadata]\nlock-version = "2.1"\n`, { manifest: '' })),
+    ).toEqual(['malformed']);
+    expect(codes(parse(uvParser, `version = 1\n${deep}`))).toEqual(['malformed']);
+  });
 });

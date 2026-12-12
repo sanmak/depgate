@@ -268,7 +268,7 @@ Revision 2. Tests first for every parser, the diff and the sanitiser: write the 
 
 ### Task 9: requirements parser
 
-**Status:** Pending
+**Status:** Completed
 **Estimated Effort:** M
 **Dependencies:** Task 1
 **Priority:** High
@@ -296,7 +296,7 @@ Revision 2. Tests first for every parser, the diff and the sanitiser: write the 
 
 ### Task 10: poetry parser
 
-**Status:** Pending
+**Status:** Completed
 **Estimated Effort:** M
 **Dependencies:** Task 2
 **Priority:** High
@@ -324,7 +324,7 @@ Revision 2. Tests first for every parser, the diff and the sanitiser: write the 
 
 ### Task 11: uv parser
 
-**Status:** Pending
+**Status:** Completed
 **Estimated Effort:** M
 **Dependencies:** Task 2
 **Priority:** High
@@ -524,7 +524,7 @@ Each PR runs SpecOps Phase 4 evaluation scoped to its tasks and must pass `npm r
 ## Progress Tracking
 
 - Total Tasks: 16
-- Completed: 13 (M1a; Tasks 12, 13 and 16 have Python halves left for M1b)
+- Completed: 16 (M1a: Tasks 1–8, 12–16; M1b: Tasks 9–11 and the Python halves of 12, 13, 16)
 - In Progress: 0
 - Blocked: 0
-- Pending: 3 (Tasks 9, 10, 11 — M1b)
+- Pending: 0

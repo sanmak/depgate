@@ -1,0 +1,12 @@
+[[package]]
+name = "__proto__"
+version = "1.0.0"
+groups = ["main"]
+
+[[package]]
+name = "constructor"
+version = "1.0.0"
+groups = ["main"]
+
+[metadata]
+lock-version = "2.1"

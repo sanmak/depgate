@@ -336,17 +336,59 @@ describe('collectChanges', () => {
     expect(calls.filter((c) => c.startsWith('show'))).toEqual([]);
   });
 
-  it('M1a: Python lockfiles are detected and reported as not yet supported (never silently skipped)', async () => {
-    const { git } = stubGit({ diff: [modified('poetry.lock')], files: {} });
+  it('AC3.6 AC3.10 poetry reads pyproject.toml at the same commit as each side', async () => {
+    const lock = fixture('poetry/v2-basic.lock');
+    const { git, calls } = stubGit({
+      diff: [modified('svc/poetry.lock')],
+      files: {
+        [`${MB}:svc/poetry.lock`]: lock,
+        [`${MB}:svc/pyproject.toml`]: fixture('poetry/v2-basic.pyproject.toml'),
+        [`${HEAD}:svc/poetry.lock`]: lock.replace('version = "2.31.0"', 'version = "2.32.0"'),
+        [`${HEAD}:svc/pyproject.toml`]: fixture('poetry/v2-basic.pyproject.toml'),
+      },
+    });
     const result = await collectChanges(git, pr, local);
-    expect(result.diagnostics).toEqual([
+    expect(calls).toContain('show 3:svc/pyproject.toml');
+    expect(calls).toContain('show 2:svc/pyproject.toml');
+    expect(result.changes).toEqual([
       expect.objectContaining({
-        code: 'unsupported-version',
-        side: 'head',
-        impact: 'unverified',
-        lockfile: 'poetry.lock',
+        kind: 'changed',
+        previousVersion: '2.31.0',
+        direct: true,
+        scope: 'runtime',
+        pkg: { ecosystem: 'PyPI', name: 'requests', version: '2.32.0' },
       }),
     ]);
-    expect(result.diagnostics[0]?.message).toContain('M1b');
+    expect(result.diagnostics).toEqual([]);
+  });
+
+  it('AC4.3 PyPI names compare after PEP 503 normalisation (Django vs django is not a change)', async () => {
+    const { git } = stubGit({
+      diff: [modified('requirements.txt')],
+      files: {
+        [`${MB}:requirements.txt`]: 'Django==4.2.7\nZope.Interface==6.1\n',
+        [`${HEAD}:requirements.txt`]: 'django==4.2.7\nzope-interface==6.1\nevil-pkg==0.0.1\n',
+      },
+    });
+    const result = await collectChanges(git, pr, local);
+    expect(
+      result.changes.map((c) => `${c.kind} ${c.pkg.ecosystem}/${c.pkg.name}@${c.pkg.version}`),
+    ).toEqual(['added PyPI/evil-pkg@0.0.1']);
+  });
+
+  it('AC3.7 a uv.lock change is parsed and diffed', async () => {
+    const lock = fixture('uv/basic.lock');
+    const { git } = stubGit({
+      diff: [modified('uv.lock')],
+      files: {
+        [`${MB}:uv.lock`]: lock,
+        [`${HEAD}:uv.lock`]: lock.replace('version = "2.31.0"', 'version = "2.32.0"'),
+      },
+    });
+    const result = await collectChanges(git, pr, local);
+    expect(result.lockfiles).toEqual([{ path: 'uv.lock', format: 'uv-lock', status: 'modified' }]);
+    expect(result.changes.map((c) => `${c.kind} ${c.pkg.name}@${c.pkg.version}`)).toEqual([
+      'changed requests@2.32.0',
+    ]);
   });
 });

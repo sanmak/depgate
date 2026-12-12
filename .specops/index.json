@@ -10,10 +10,10 @@
   {
     "id": "m1-lockfile-diff",
     "type": "feature",
-    "status": "implementing",
+    "status": "completed",
     "version": 1,
     "author": "sanmak",
-    "updated": "2026-12-12T09:11:40Z",
+    "updated": "2026-12-12T10:14:16Z",
     "partOf": "depgate-v0.1"
   }
 ]

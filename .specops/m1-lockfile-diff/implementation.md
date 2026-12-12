@@ -4,7 +4,21 @@ Spec: `m1-lockfile-diff` (feature) · Initiative: `depgate-v0.1` wave 1 · Branc
 
 ## Summary
 
-<!-- Populated at completion (Phase 4). -->
+16 tasks, delivered as two PRs. M1a covers the git boundary, detection, the diff and the npm, pnpm and yarn parsers. M1b covers the requirements, poetry and uv parsers. Lockfiles in all six families are read only as git blobs at the merge base and head, parsed in a worker thread with hard time and memory limits, and diffed into added, changed and source-swapped packages. The 45 EARS criteria plus AC5.10 each have a test (483 tests, coverage ≥ 85 %). Seven commit-pinned real-world lockfiles parse with no diagnostics.
+
+Phase 4 evaluations:
+- M1a passed on iteration 3. Iterations 1 and 2 found a yarn descriptor skip, a package relabel and a fail-open tarball check.
+- M1b passed on iteration 2. Iteration 1 found an index placement bypass.
+
+Implementation also found and fixed:
+- two yaml DoS shapes, and parse time that a size cap cannot bound (fixed by the worker thread);
+- a dead `no-implied-eval` rule;
+- lint bypasses via dynamic import, `createRequire` and `process.binding`;
+- Prettier corrupting pinned fixtures;
+- a CI dist check that missed untracked files;
+- a CodeQL incomplete-sanitisation alert.
+
+Deviations are recorded below and in DECISIONS.md: merge base, the worker thread, berry 4–10, Poetry 2 `groups` and PEP 735, and the stricter AC4.3 and AC3.5. Deferred: `docs/threat-model.md` (M6).
 
 ## Phase 1 Context Summary
 
@@ -39,6 +53,7 @@ Spec: `m1-lockfile-diff` (feature) · Initiative: `depgate-v0.1` wave 1 · Branc
 | 6 | Declared timer globals in ESLint so `no-implied-eval` fires | The lint-ban test showed the M0 rule never fired | Task 15 |
 | 7 | Every log line prefixed `depgate: `; invisible-character hygiene test over src/ and test/ | Workflow-command injection and Trojan Source defence | Task 14, 15 |
 | 9 | Tarball URL wins over entry name/version; source swaps reported; base diagnostics degraded; lint bypasses closed | M1a Phase 4 evaluation iteration 1 failed (P1 yarn skip, P1 npm relabel) | Remediation |
+| 10 | requirements options read in a first pass (position-independent, attached forms, unknown options reported); every source per name@version tracked in the diff; unknown/missing uv and poetry sources are invalid-entry | M1b Phase 4 iteration 1 failed (P1: index after a package left registry null) | Remediation |
 | 8 | Test-only `node:child_process` in `test/support/git-repo.ts` and `scripts/smoke-dist.mjs` | Integration and dist smoke tests need real git repos; fixed commands, no shell | Task 13, 16 |
 
 ## Deviations
@@ -68,6 +83,23 @@ Spec: `m1-lockfile-diff` (feature) · Initiative: `depgate-v0.1` wave 1 · Branc
 - Files: `src/{git,context,main,types}.ts`, `src/report/sanitize.ts`, `src/lockfiles/*` (16 modules), `eslint.config.mjs`, `rollup.config.mjs`, `vitest.config.ts`, `package.json`, `.github/workflows/ci.yml`, `scripts/smoke-dist.mjs`, `test/**`, `SPEC.md` (§3, §9, §11), `CLAUDE.md`, `DECISIONS.md`, `dist/*`.
 - Tests: 372 passing; coverage gates met (src/lockfiles aggregate 95 % statements / 87 % branches; git.ts, context.ts, sanitize.ts ≥ 85 %); dist smoke test passes (real lodash bump end to end in ~0.4 s; key-dense YAML killed at budget).
 - Security findings fixed during implementation: two yaml DoS shapes, uninterruptible parse time (worker), `no-implied-eval` not firing, Prettier corrupting pinned fixtures, untracked dist files escaping the CI check.
+
+## Phase 3 Completion Summary (M1b)
+
+- **Tasks:** 9 (requirements), 10 (poetry) and 11 (uv). Also the Python halves of 12 (hostile TOML / pip / poetry / uv corpus), 13 (stubbed and real-git Python integration) and 16 (SOURCES.md, spec coverage with `PENDING_M1B` now empty, smoke test parses real uv.lock in the bundled worker).
+- **Files:** `src/lockfiles/{pip,poetry,uv}.ts`, `safe-parse.ts` (`parseTomlSafe`), `registry.ts`, `index.ts`, `test/lockfiles/{pip,poetry,uv}.test.ts`, `test/hostile/{toml,pip,poetry,uv}/`, `test/fixtures/{pip,poetry,uv,real}/`, `scripts/smoke-dist.mjs`, `package.json` (`smol-toml`), `DECISIONS.md`, `requirements.md` (AC3.6).
+- **Real-world samples:** `pypa/warehouse` (pip-compile, hashes), `python-poetry/poetry` (lock 2.1 + pyproject) and `astral-sh/uv` (uv.lock v1) all parse with no diagnostics.
+- **Fix also landed on the M1a PR:** CodeQL `js/incomplete-sanitization` in `names.ts`.
+
+## Remediation (M1b Phase 4, iteration 1 → 2)
+
+Iteration 1 failed (functionalityDepth 6; P1 F1: `--index-url` after a package or in attached form left `registry: null`, so a PR could route installs to an attacker index silently). Fixed with tests first:
+- **F1, F7:** two-pass option handling, attached short forms, unknown options reported.
+- **F2:** uv missing or unknown source becomes `invalid-entry`.
+- **F3:** dual-source entries are kept and the diff compares by source.
+- **F8:** tests for each case above.
+
+Advisory, not changed: `# via` spoofing affects only direct/transitive (F4), and `requirements/*.txt` directory layouts are outside AC1.1 (F5).
 
 ## Remediation (M1a Phase 4, iteration 1 → 2)
 

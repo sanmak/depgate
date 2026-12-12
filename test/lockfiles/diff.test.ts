@@ -173,3 +173,24 @@ describe('pickPreviousVersion', () => {
     expect(pickPreviousVersion(['3.0.0', '2.0.0'], '1.0.0')).toBe('3.0.0');
   });
 });
+
+describe('diffLockfile — dual sources (M1b evaluation F3)', () => {
+  it('AC4.3 a head that adds a git copy of a version already on base from the registry reports the swap', () => {
+    const changes = diff(
+      [pkg('x', '1.0.0')],
+      [pkg('x', '1.0.0'), pkg('x', '1.0.0', { origin: 'git' })],
+    );
+    expect(changes).toEqual([
+      expect.objectContaining({
+        kind: 'changed',
+        origin: 'git',
+        previousSource: { origin: 'registry', registry: null },
+      }),
+    ]);
+  });
+
+  it('AC4.3 the same two sources on both sides report nothing', () => {
+    const both = [pkg('x', '1.0.0'), pkg('x', '1.0.0', { origin: 'git' })];
+    expect(diff(both, both)).toEqual([]);
+  });
+});

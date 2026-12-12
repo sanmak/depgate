@@ -1,0 +1,22 @@
+[[package]]
+name = "httpx"
+version = "0.25.2"
+description = "http"
+optional = false
+python-versions = ">=3.8"
+groups = ["main"]
+files = []
+
+[[package]]
+name = "Typing_Extensions"
+version = "4.8.0"
+description = "typing"
+optional = false
+python-versions = ">=3.8"
+groups = ["typing"]
+files = []
+
+[metadata]
+lock-version = "2.1"
+python-versions = ">=3.11"
+content-hash = "cccc"

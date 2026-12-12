@@ -134,4 +134,26 @@ describe('collectChanges against real git repositories', () => {
     expect(result.lockfiles[0]?.path).toBe('apps/wéb app/package-lock.json');
     expect(names(result.changes)).toEqual(['added ms@2.1.3']);
   });
+
+  it('AC3.6 AC4.1 Python lockfiles end to end: poetry (with pyproject) and requirements in one PR', async () => {
+    const r = repo();
+    r.write('svc/poetry.lock', fixture('poetry/v2-basic.lock'));
+    r.write('svc/pyproject.toml', fixture('poetry/v2-basic.pyproject.toml'));
+    r.write('tools/requirements-dev.txt', 'black==23.11.0\n');
+    const base = r.commit('base');
+    r.write(
+      'svc/poetry.lock',
+      fixture('poetry/v2-basic.lock').replace('version = "7.4.3"', 'version = "8.0.0"'),
+    );
+    r.write('tools/requirements-dev.txt', 'black==23.11.0\nruff==0.1.6\n');
+    const head = r.commit('bump');
+    const result = await collect(r, base, head);
+    expect(names(result.changes)).toEqual(['changed pytest@8.0.0', 'added ruff@0.1.6']);
+    expect(result.changes[0]).toMatchObject({
+      direct: true,
+      scope: 'development',
+      pkg: { ecosystem: 'PyPI' },
+    });
+    expect(result.diagnostics).toEqual([]);
+  });
 });
