@@ -1,0 +1,32 @@
+name: depgate
+description: Block risky new dependencies in pull requests — exploited CVEs, malicious or nonexistent packages, typosquats.
+author: sanmak
+branding:
+  icon: shield
+  color: red
+
+inputs:
+  mode:
+    description: '"warn" reports findings without failing the check; "enforce" fails the check when the decision is block.'
+    required: false
+    default: warn
+  fail-closed:
+    description: 'If "true", fail the check when a data source cannot be reached. Default "false" (warn and pass).'
+    required: false
+    default: 'false'
+  github-token:
+    description: Token used to read the PR and post the comment. The default workflow token is enough.
+    required: false
+    default: ${{ github.token }}
+
+outputs:
+  decision:
+    description: block, warn or allow
+  blocked-count:
+    description: Number of blocking findings
+  warned-count:
+    description: Number of warnings
+
+runs:
+  using: node24
+  main: dist/index.js

@@ -1,0 +1,8 @@
+# Changes to these paths control what runs on users' PRs. Maintainer review required.
+/dist/           @sanmak
+/.github/        @sanmak
+/action.yml      @sanmak
+/data/           @sanmak
+/.specops/       @sanmak
+/package.json    @sanmak
+/package-lock.json @sanmak

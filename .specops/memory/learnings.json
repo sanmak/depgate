@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "learnings": [
+    {
+      "id": "L-m0-scaffold-1",
+      "specId": "m0-scaffold",
+      "category": "design",
+      "severity": "medium",
+      "description": "gh actions-lock fix mode always rewrites external `uses: owner/repo@<sha>` refs to release tags, and online `--verify` fails when workflows carry SHAs that the lockfile keys by tag. There is no flag to keep SHA refs.",
+      "resolution": "Workflows reference full release tags; commit SHAs live only in .github/workflows/actions.lock. SPEC.md §10, CLAUDE.md and CONTRIBUTING.md updated.",
+      "preventionRule": "When a spec adds or changes a workflow action, write `uses: owner/repo@vX.Y.Z`, run `gh actions-lock`, then `gh actions-lock --verify`, and commit the lockfile. Do not add SHA refs by hand.",
+      "affectedFiles": [".github/workflows/actions.lock", ".github/workflows/ci.yml", ".github/workflows/codeql.yml", ".github/workflows/zizmor.yml"],
+      "reconsiderWhen": ["gh-actions-lock release notes add an option to keep SHA refs in workflows"],
+      "supersedes": null,
+      "supersededBy": null,
+      "discoveredAt": "2026-12-12T06:13:20Z",
+      "resolvedAt": "2026-12-12T06:13:20Z"
+    },
+    {
+      "id": "L-m0-scaffold-2",
+      "specId": "m0-scaffold",
+      "category": "reliability",
+      "severity": "medium",
+      "description": "Dependabot github-actions PRs bump tag refs in workflows but do not regenerate .github/workflows/actions.lock, so the `verify actions.lock` check fails on every such PR.",
+      "resolution": null,
+      "preventionRule": "On a Dependabot actions PR, run `gh actions-lock` on the branch, review the lockfile diff (new commit SHAs) before approving, and commit the relocked file.",
+      "affectedFiles": [".github/dependabot.yml", ".github/workflows/actions.lock"],
+      "reconsiderWhen": ["Dependabot documents support for updating .github/workflows/actions.lock"],
+      "supersedes": null,
+      "supersededBy": null,
+      "discoveredAt": "2026-12-12T06:13:20Z",
+      "resolvedAt": null
+    }
+  ]
+}
