@@ -30,6 +30,12 @@ Not started (spec in review).
 
 | #   | Decision | Reason | Task |
 | --- | -------- | ------ | ---- |
+| 1 | Transport has `platformFetch` + `send(fetchImpl, …)`; http.ts injects the fetch as a parameter | Keeps the `fetch` global ban mechanical (one file) while tests inject a fake | Task 4 |
+| 2 | Cache stores the raw live item and revalidates with the same schema; EPSS envelope fetched with raw rows (`epssEnvelopeSchema`) | EPSS rows have a string→number transform; storing output would not revalidate | Task 5, 10 |
+| 3 | CVSS v4 table converted from FIRST's reference JS; port cross-checked on 5 000 random vectors (0 mismatches) | Correctness of block thresholds; no dependency | Task 8 |
+| 4 | Loopback test runs outside the local sandbox (EPERM on listen) | Sandbox has local binding off; CI binds fine; the test is never skipped | Task 4 |
+| 5 | `MESSAGES` exported from lookup.ts and unit-tested | Every catalogue code needs a message ≤ 200 chars; also lifts function coverage | Task 13 |
+| 6 | Write tool turned `\u202e` escapes in test sources into raw characters; repo-wide escape pass, hygiene test caught it | Trojan Source hygiene (M1 test) | Task 11–13 |
 
 ## Deviations
 
