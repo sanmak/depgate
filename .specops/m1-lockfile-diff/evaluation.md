@@ -476,3 +476,70 @@ All dimensions are at or above 7, but N1 and N2 are P1 (MODERATE) relabel-bypass
 2. N2: reconcile pnpm `resolution.tarball`.
 3. N3/N4: build-metadata and URIError handling.
 4. N5: align AC5.10 text with the implementation.
+
+
+## Implementation Evaluation — M1a, Iteration 3 (2026-12-12)
+
+Evaluator: fresh-context sub-agent. Reviewed commit 3c2aef5 (`names.ts`, `collector.ts`, `pnpm.ts`, new tests, AC5.10). Read-only; probes run against the committed `dist/parse-worker.js`.
+
+| Dimension | Score | Pass |
+| --- | --- | --- |
+| functionalityDepth | 8 | Yes |
+| designFidelity | 8 | Yes |
+| codeQuality | 8 | Yes |
+| testVerification | 7 | Yes |
+
+### Iteration-2 findings: status
+
+| Finding | Status | Evidence |
+| --- | --- | --- |
+| N1 fail-open tarball identity | Resolved | `names.ts:99-122` decodes once, accepts `.tgz` case-insensitively, and returns `'unparseable'` for any `/-/` URL it cannot read; `collector.ts:80-87` flags it as `invalid-entry` (unverified). Re-run probes: `%65vil` and `.TGZ` now report `evil@1.0.0` + mismatch diagnostic; `/lodash/-/evil-1.0.0.tgz` and `%zz` report `lodash@4.17.21` + "cannot be parsed; entry not verified" diagnostic. |
+| N2 pnpm tarball unreconciled | Resolved | `pnpm.ts:146-159` calls `reconcile` for registry-origin entries with a tarball. Probe: key `lodash@4.17.21` with an `evil-1.0.0.tgz` tarball now reports `evil@1.0.0` + mismatch diagnostic. |
+| N3 build-metadata false mismatch | Resolved | `collector.ts:88-90` ignores `+build`; probe `foo@1.0.0+build.1` against `foo-1.0.0.tgz` reports it with no diagnostic. |
+| N4 unguarded decodeURIComponent | Resolved | wrapped in try/catch, returns `'unparseable'` (per-entry diagnostic, no whole-file failure). |
+| N5 AC5.10 wording vs pnpm | Resolved | AC5.10 names package-lock, yarn v1 and pnpm and states the unparseable-URL rule; berry has no URL, so out of scope. |
+| N6 mixed decode / null on unparseable | Resolved | single decode, tri-state return. |
+| N7 missing tests | Resolved | new cases in `names.test.ts`, `npm.test.ts`, `pnpm.test.ts` (+97 lines) covering the probe shapes. |
+| N8 title-only AC check | Not resolved (Advisory) | `spec-coverage.test.ts` unchanged. |
+
+### functionalityDepth — 8
+Evidence: all iteration-1 and iteration-2 bypass probes (yarn mixed descriptors, npm relabel, percent-encoded, upper-case, mismatched file, malformed escape, pnpm tarball) now either re-identify the package from the tarball or emit an unverified diagnostic; real-world fixtures still produce no diagnostics (suite green).
+Findings
+- R1 (LOW, 0.5) On `unparseable` the entry keeps its claimed identity (`collector.ts:81-85`), so the package stays hidden if it equals one on base; it is flagged `unverified`, so M4 must treat that as a gate signal. Acceptable fail-safe but depends on M4.
+- R2 (LOW, 0.4) Marker detection uses the raw pathname (`names.ts:99`), so `/%2D/` evades `tarballIdentity`; `classifyNpmResolved` then classes it `origin: url`, and AC4.3 reports a source swap against a registry base, so no hide.
+
+### designFidelity — 8
+Evidence: requirements (AC5.10), DECISIONS.md and implementation.md updated; types unchanged; boundaries unchanged. Finding R3 (LOW, 0.4): `docs/threat-model.md` still absent (M6).
+
+### codeQuality — 8
+Evidence: `reconcile`/`flagTarball` are small and single-purpose; tri-state return type is explicit. Finding R4 (LOW, 0.4): one diagnostic per file means a later real mismatch is hidden behind an earlier "unparseable" message (the package substitution still happens).
+
+### testVerification — 7
+Evidence: `npm test` 19 files, 408 tests pass; typecheck and lint clean; tests assert exact packages and diagnostics. Finding R5 (MODERATE, 0.55) the title-only AC mapping (N8) and the real worker bundle is only exercised by `scripts/smoke-dist.mjs`, not `npm test`; R6 (LOW, 0.4) no test for `+build` inside the tarball filename itself (`foo-1.0.0+build.1.tgz` would be flagged).
+
+### Multi-Persona Review
+
+| id | persona | severity | confidence | finding | file:line | remediation |
+| --- | --- | --- | --- | --- | --- | --- |
+| R1 | Security | P3 | LOW (0.5) | Unparseable tarball keeps claimed identity; relies on M4 treating unverified as gate signal | src/lockfiles/collector.ts:81-85 | Document in M4 spec; keep |
+| R2 | Security | P3 | LOW (0.4) | Raw-path `/-/` marker; encoded marker handled only via origin swap | src/lockfiles/names.ts:99 | Optionally decode before marker search |
+| R4 | Correctness | P3 | LOW (0.4) | Single diagnostic per file masks later mismatch messages | src/lockfiles/collector.ts:99-102 | Count and append total |
+| R5 | Testing | P3 | MODERATE (0.55) | Title-only AC coverage; worker bundle only in smoke script | test/spec-coverage.test.ts:32 | Optional |
+| R6 | Testing | P3 | LOW (0.4) | No test for build metadata in tarball filename | test/lockfiles/names.test.ts | Add case |
+| R3 | Standards | P3 | LOW (0.4) | Threat model doc missing | CLAUDE.md | M6 |
+
+No P0 or P1 findings.
+
+### Test run
+
+Command: `npm test` (also `npm run -s typecheck`, `npm run -s lint`). Summary: 19 files, 408 tests passed; typecheck and lint clean. Bundle and coverage not run.
+
+### Verdict: pass
+
+All dimensions at or above 7 (8 / 8 / 8 / 7), scores not identical, no P0/P1 findings.
+
+### Remediation items (ordered)
+
+1. Optional: R6 test and R4 diagnostic count.
+2. Carry R1 into M4 (unverified `invalid-entry` must gate under fail-closed) and R3 into M6.
+3. M1b: Python parsers (Tasks 9–11).
