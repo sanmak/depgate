@@ -1,0 +1,46 @@
+{
+  "name": "depgate",
+  "version": "0.0.0",
+  "private": true,
+  "description": "GitHub Action that blocks risky new dependencies in pull requests: known-exploited CVEs, malicious and nonexistent packages, typosquats.",
+  "license": "MIT",
+  "author": "Sanket Makhija (https://github.com/sanmak)",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sanmak/depgate.git"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "bundle": "rollup --config rollup.config.mjs",
+    "all": "npm run format:check && npm run lint && npm run typecheck && npm run test && npm run bundle"
+  },
+  "dependencies": {
+    "@actions/core": "^3.0.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@rollup/plugin-commonjs": "^29.1.1",
+    "@rollup/plugin-json": "^6.2.0",
+    "@rollup/plugin-node-resolve": "^16.1.0",
+    "@rollup/plugin-typescript": "^12.4.0",
+    "@types/node": "^24.19.5",
+    "@vitest/coverage-v8": "^5.1.2",
+    "eslint": "^10.17.0",
+    "prettier": "^3.10.2",
+    "rollup": "^4.70.2",
+    "rollup-plugin-license": "^3.7.2",
+    "tslib": "^2.9.1",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.75.0",
+    "vitest": "^5.1.2"
+  }
+}

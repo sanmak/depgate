@@ -1,0 +1,63 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(~/.ssh/**)",
+      "Read(~/.npmrc)",
+      "Read(~/.aws/**)",
+      "Edit(./dist/**)",
+      "Write(./dist/**)",
+      "Bash(git push:*)",
+      "Bash(git tag:*)",
+      "Bash(gh release:*)",
+      "Bash(npm publish:*)",
+      "Bash(curl:*)",
+      "Bash(wget:*)",
+      "Bash(rm -rf:*)"
+    ],
+    "ask": ["Bash(npm install:*)", "Bash(npm i:*)", "Bash(gh pr create:*)"],
+    "allow": [
+      "Bash(npm run:*)",
+      "Bash(npm ci --ignore-scripts)",
+      "Bash(npm test:*)",
+      "Bash(git status)",
+      "Bash(git diff:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(git checkout -b:*)",
+      "Bash(git show:*)",
+      "Bash(zizmor:*)",
+      "Bash(actionlint:*)"
+    ]
+  },
+  "sandbox": {
+    "enabled": true,
+    "network": {
+      "allowedDomains": [
+        "registry.npmjs.org",
+        "api.npmjs.org",
+        "api.osv.dev",
+        "osv.dev",
+        "www.cisa.gov",
+        "api.first.org",
+        "pypi.org",
+        "github.com",
+        "api.github.com"
+      ]
+    }
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=$(jq -r '.tool_input.file_path // empty'); case \"$f\" in *src/*|*test/*) npm run -s typecheck && npm run -s lint;; *.github/workflows/*) zizmor .github/workflows && actionlint;; esac"
+          }
+        ]
+      }
+    ]
+  }
+}

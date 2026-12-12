@@ -1,0 +1,11 @@
+# M0 — Scaffold: tasks
+
+- [x] T1 Tooling: package.json, tsconfig (NodeNext, strict), Rollup ESM bundle, ESLint flat config with §9 bans, Prettier, Vitest
+- [x] T2 `action.yml` (node24) and skeleton `src/` (types, inputs, main, index) with tests
+- [x] T3 DECISIONS.md, .specops.json, CLAUDE.md, SPEC.md in repo
+- [x] T4 Workflows: CI (Node 24 + 26, check-dist), zizmor, CodeQL; Dependabot with cooldown; CODEOWNERS
+- [x] T5 SECURITY.md, CONTRIBUTING.md, README quickstart stub
+- [ ] T6 (maintainer) Move `setup/claude-settings.json` to `.claude/settings.json`
+- [ ] T7 (maintainer) Generate `.github/workflows/actions.lock` with `gh actions-lock`
+- [ ] T8 (maintainer) Repo settings: ruleset on main, immutable releases, private vulnerability reporting, first-time-contributor approval
+- [ ] T9 (maintainer) Run SpecOps Phase 4 evaluation in Claude Code and approve
