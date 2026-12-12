@@ -21,7 +21,7 @@ function fakeClock(start = 0) {
 
 describe('normaliseText', () => {
   it('AC3.9 strips a leading BOM and converts CRLF and lone CR to LF', () => {
-    expect(normaliseText('﻿a\r\nb\rc\nd')).toBe('a\nb\nc\nd');
+    expect(normaliseText('\uFEFFa\r\nb\rc\nd')).toBe('a\nb\nc\nd');
   });
 
   it('AC3.9 leaves LF text unchanged', () => {

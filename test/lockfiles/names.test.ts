@@ -25,7 +25,7 @@ describe('isValidNpmName', () => {
     ['lоdash', 'Cyrillic o homoglyph'],
     ['bad name', 'space'],
     ['bad\nname', 'newline'],
-    ['bad‮name', 'bidi override'],
+    ['bad\u202Ename', 'bidi override'],
     ['.hidden', 'leading dot'],
     ['x'.repeat(215), 'over 214 chars'],
     ['x`](https://evil)', 'markdown link'],

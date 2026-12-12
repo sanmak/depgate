@@ -409,7 +409,7 @@ Revision 2. Tests first for every parser, the diff and the sanitiser: write the 
 
 ### Task 14: Wire into `main.ts`; M0 follow-up on outputs
 
-**Status:** Pending
+**Status:** Completed
 **Estimated Effort:** S
 **Dependencies:** Task 13
 **Priority:** High
@@ -437,7 +437,7 @@ Revision 2. Tests first for every parser, the diff and the sanitiser: write the 
 
 ### Task 15: ESLint ban fixture test (M0 follow-up)
 
-**Status:** Pending
+**Status:** Completed
 **Estimated Effort:** S
 **Dependencies:** Task 3
 **Priority:** Medium

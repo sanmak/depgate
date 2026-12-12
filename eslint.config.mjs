@@ -22,6 +22,16 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.strict,
   {
+    languageOptions: {
+      // no-implied-eval only inspects declared globals; without these,
+      // setTimeout('code') slipped through (caught by test/lint-bans.test.ts).
+      globals: {
+        setTimeout: 'readonly',
+        setInterval: 'readonly',
+        setImmediate: 'readonly',
+        globalThis: 'readonly',
+      },
+    },
     rules: {
       // SPEC §9: no dynamic code execution, ever.
       'no-eval': 'error',

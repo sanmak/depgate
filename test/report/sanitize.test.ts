@@ -7,7 +7,7 @@ describe('sanitizeForLog', () => {
   });
 
   it('AC6.3 removes bidi overrides and zero-width characters', () => {
-    expect(sanitizeForLog('a‮b⁦c​d﻿e')).toBe('abcde');
+    expect(sanitizeForLog('a\u202Eb\u2066c\u200Bd\uFEFFe')).toBe('abcde');
   });
 
   it('AC6.3 cannot produce a workflow command from an embedded newline', () => {
