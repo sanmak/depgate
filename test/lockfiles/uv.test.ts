@@ -72,3 +72,27 @@ describe('uv parser — real world (astral-sh/uv, commit-pinned)', () => {
     expect(result.packages.some((p) => p.direct && p.scope === 'development')).toBe(true);
   });
 });
+
+describe('uv parser — M1b evaluation (F2, F3)', () => {
+  const pkg = (body: string) => `[[package]]\nname = "x"\nversion = "1.0.0"\n${body}\n`;
+
+  it.each([
+    ['no source', ''],
+    ['unknown source kind', 'source = { newkind = "y" }'],
+  ])(
+    'AC5.6 a package with %s is counted as invalid-entry, never dropped silently',
+    (_label, body) => {
+      const result = parse(uvParser, `version = 1\n${pkg(body)}`);
+      expect(result.packages).toEqual([]);
+      expect(codes(result)).toEqual(['invalid-entry']);
+    },
+  );
+
+  it('AC4.4 the same name@version from two sources keeps both', () => {
+    const text = `version = 1\n${pkg('source = { registry = "https://pypi.org/simple" }')}${pkg('source = { git = "https://github.com/a/x#abc" }')}`;
+    expect(summary(parse(uvParser, text))).toEqual([
+      'x@1.0.0 transitive unknown git',
+      'x@1.0.0 transitive unknown registry',
+    ]);
+  });
+});

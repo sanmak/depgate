@@ -4,9 +4,20 @@ import type { DependencyChange, DependencyScope, EcosystemId, ResolvedPackage } 
 
 const SCOPE_RANK: Record<DependencyScope, number> = { runtime: 2, development: 1, unknown: 0 };
 
-type Side = Map<string, Map<string, ResolvedPackage>>;
+type Source = Pick<ResolvedPackage, 'origin' | 'registry'>;
 
-/** Merges repeated occurrences of name@version (AC4.4). */
+interface Entry {
+  /** Merged view (AC4.4): direct if any, strongest scope, first source. */
+  pkg: ResolvedPackage;
+  /** Every source this name@version comes from, keyed by origin + registry. */
+  sources: Map<string, Source>;
+}
+
+type Side = Map<string, Map<string, Entry>>;
+
+const sourceKey = (s: Source) => `${s.origin} ${s.registry ?? ''}`;
+
+/** Merges repeated occurrences of name@version (AC4.4), remembering all sources. */
 function index(packages: ResolvedPackage[]): Side {
   const side: Side = new Map();
   for (const p of packages) {
@@ -16,12 +27,14 @@ function index(packages: ResolvedPackage[]): Side {
       side.set(p.name, versions);
     }
     const seen = versions.get(p.version);
+    const source = { origin: p.origin, registry: p.registry };
     if (!seen) {
-      versions.set(p.version, { ...p });
+      versions.set(p.version, { pkg: { ...p }, sources: new Map([[sourceKey(source), source]]) });
       continue;
     }
-    seen.direct ||= p.direct;
-    if (SCOPE_RANK[p.scope] > SCOPE_RANK[seen.scope]) seen.scope = p.scope;
+    seen.pkg.direct ||= p.direct;
+    if (SCOPE_RANK[p.scope] > SCOPE_RANK[seen.pkg.scope]) seen.pkg.scope = p.scope;
+    if (!seen.sources.has(sourceKey(source))) seen.sources.set(sourceKey(source), source);
   }
   return side;
 }
@@ -76,32 +89,38 @@ export function diffLockfile(
   base: ResolvedPackage[] | 'unavailable',
   head: ResolvedPackage[],
 ): DependencyChange[] {
-  const baseSide = base === 'unavailable' ? new Map() : index(base);
+  const baseSide: Side | null = base === 'unavailable' ? null : index(base);
   const headSide = index(head);
   const changes: DependencyChange[] = [];
 
   for (const [name, versions] of headSide) {
-    const baseVersions: Map<string, ResolvedPackage> | undefined = baseSide.get(name);
-    for (const [version, p] of versions) {
-      const same = baseVersions?.get(version);
-      if (same && same.origin === p.origin && same.registry === p.registry) continue;
+    const baseVersions: Map<string, Entry> | undefined = baseSide?.get(name);
+    for (const [version, head] of versions) {
+      const base = baseVersions?.get(version);
+      // Source swap (AC4.3): the same version from a source the base did not use,
+      // including a second source added next to the base one (evaluation F3).
+      const newSource = base
+        ? [...head.sources.entries()].find(([key]) => !base.sources.has(key))?.[1]
+        : undefined;
+      if (base && !newSource) continue;
+      const p = head.pkg;
+      const source = newSource ?? { origin: p.origin, registry: p.registry };
       const change: DependencyChange = {
         pkg: { ecosystem, name, version },
         kind: baseVersions ? 'changed' : 'added',
         direct: p.direct,
         lockfile,
         scope: p.scope,
-        origin: p.origin,
-        registry: p.registry,
+        origin: source.origin,
+        registry: source.registry,
       };
-      if (same) {
-        // Source swap: same version, different origin/registry (evaluation finding).
+      if (base) {
         change.previousVersion = version;
-        change.previousSource = { origin: same.origin, registry: same.registry };
+        change.previousSource = { origin: base.pkg.origin, registry: base.pkg.registry };
       } else if (baseVersions) {
         change.previousVersion = pickPreviousVersion([...baseVersions.keys()], version);
       }
-      if (base === 'unavailable') change.baselineUnavailable = true;
+      if (baseSide === null) change.baselineUnavailable = true;
       changes.push(change);
     }
   }

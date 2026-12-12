@@ -30381,7 +30381,8 @@ function selectLockfiles(entries) {
 
 // Base-vs-head diff for one lockfile (AC4.1–AC4.6). Pure: no I/O.
 const SCOPE_RANK = { runtime: 2, development: 1, unknown: 0 };
-/** Merges repeated occurrences of name@version (AC4.4). */
+const sourceKey = (s) => `${s.origin} ${s.registry ?? ''}`;
+/** Merges repeated occurrences of name@version (AC4.4), remembering all sources. */
 function index(packages) {
     const side = new Map();
     for (const p of packages) {
@@ -30391,13 +30392,16 @@ function index(packages) {
             side.set(p.name, versions);
         }
         const seen = versions.get(p.version);
+        const source = { origin: p.origin, registry: p.registry };
         if (!seen) {
-            versions.set(p.version, { ...p });
+            versions.set(p.version, { pkg: { ...p }, sources: new Map([[sourceKey(source), source]]) });
             continue;
         }
-        seen.direct ||= p.direct;
-        if (SCOPE_RANK[p.scope] > SCOPE_RANK[seen.scope])
-            seen.scope = p.scope;
+        seen.pkg.direct ||= p.direct;
+        if (SCOPE_RANK[p.scope] > SCOPE_RANK[seen.pkg.scope])
+            seen.pkg.scope = p.scope;
+        if (!seen.sources.has(sourceKey(source)))
+            seen.sources.set(sourceKey(source), source);
     }
     return side;
 }
@@ -30447,33 +30451,39 @@ function pickPreviousVersion(baseVersions, newVersion) {
     return lower.at(-1) ?? sorted.at(-1) ?? '';
 }
 function diffLockfile(lockfile, ecosystem, base, head) {
-    const baseSide = base === 'unavailable' ? new Map() : index(base);
+    const baseSide = base === 'unavailable' ? null : index(base);
     const headSide = index(head);
     const changes = [];
     for (const [name, versions] of headSide) {
-        const baseVersions = baseSide.get(name);
-        for (const [version, p] of versions) {
-            const same = baseVersions?.get(version);
-            if (same && same.origin === p.origin && same.registry === p.registry)
+        const baseVersions = baseSide?.get(name);
+        for (const [version, head] of versions) {
+            const base = baseVersions?.get(version);
+            // Source swap (AC4.3): the same version from a source the base did not use,
+            // including a second source added next to the base one (evaluation F3).
+            const newSource = base
+                ? [...head.sources.entries()].find(([key]) => !base.sources.has(key))?.[1]
+                : undefined;
+            if (base && !newSource)
                 continue;
+            const p = head.pkg;
+            const source = newSource ?? { origin: p.origin, registry: p.registry };
             const change = {
                 pkg: { ecosystem, name, version },
                 kind: baseVersions ? 'changed' : 'added',
                 direct: p.direct,
                 lockfile,
                 scope: p.scope,
-                origin: p.origin,
-                registry: p.registry,
+                origin: source.origin,
+                registry: source.registry,
             };
-            if (same) {
-                // Source swap: same version, different origin/registry (evaluation finding).
+            if (base) {
                 change.previousVersion = version;
-                change.previousSource = { origin: same.origin, registry: same.registry };
+                change.previousSource = { origin: base.pkg.origin, registry: base.pkg.registry };
             }
             else if (baseVersions) {
                 change.previousVersion = pickPreviousVersion([...baseVersions.keys()], version);
             }
-            if (base === 'unavailable')
+            if (baseSide === null)
                 change.baselineUnavailable = true;
             changes.push(change);
         }

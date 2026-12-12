@@ -10276,9 +10276,12 @@ const npmParser = { family: 'npm-lock', ecosystem: 'npm', parse: parse$5 };
 // Name capture is permissive on purpose: the collector validates names, so a
 // homoglyph name is reported as invalid-entry rather than hidden as "unpinned".
 const PIN = /^([^\s[\]=<>!~;@,]+)\s*(?:\[[^\]]*\])?\s*===?\s*([^\s,;*]+)$/;
-const INDEX = /^(?:-i|--index-url)(?:\s+|=)(\S+)/;
-const EXTRA_INDEX = /^(?:--extra-index-url|--find-links|-f)(?:\s|=|$)/;
-const UNPINNED_OPTIONS = /^(?:-r|-c|-e|--requirement|--constraint|--editable)(?:\s|=|$)/;
+// pip accepts short options with the value attached (-ihttps://…, -rbase.txt).
+const INDEX = /^(?:-i(?!-)\s*|--index-url(?:\s+|=))(\S+)/;
+const EXTRA_SOURCE = /^(?:-f(?!-)|--find-links(?=[\s=]|$)|--extra-index-url(?=[\s=]|$)|--no-index(?=\s|$))/;
+const UNPINNED_OPTIONS = /^(?:-[rce](?!-)|--requirement(?=[\s=]|$)|--constraint(?=[\s=]|$)|--editable(?=[\s=]|$))/;
+/** Options that do not change which packages or sources are used. */
+const HARMLESS_OPTIONS = /^--(?:no-binary|only-binary|prefer-binary|pre|require-hashes|use-feature|trusted-host|config-settings|global-option)(?=[\s=]|$)/;
 /** Joins `\` continuations and attaches `# via` comments to the preceding requirement. */
 function logicalLines(content, budget) {
     const lines = [];
@@ -10330,34 +10333,47 @@ function logicalLines(content, budget) {
 function parse$4(input, budget) {
     const out = new PackageCollector(input.path, 'PyPI', budget);
     const lines = logicalLines(input.content, budget);
-    let registry = null;
-    let extraIndex = false;
+    // Pass 1: options apply to the whole file regardless of position (evaluation F1).
+    const indexes = new Set();
+    let extraSource = false;
     let unpinned = 0;
     let firstUnpinned = '';
-    const seen = new Map();
+    const countUnpinned = (text) => {
+        unpinned++;
+        if (unpinned === 1)
+            firstUnpinned = text.slice(0, 80);
+    };
+    const requirements = [];
     for (const line of lines) {
         // Drop inline comments and per-requirement options (--hash=…).
         const text = line.text
             .replace(/\s+#.*$/, '')
             .replace(/\s--hash[=\s]\S+/g, '')
             .trim();
+        if (!text.startsWith('-')) {
+            requirements.push({ text, via: line.via });
+            continue;
+        }
         const index = INDEX.exec(text);
-        if (index?.[1]) {
-            registry = classifyPypiIndex(index[1]);
-            continue;
-        }
-        if (EXTRA_INDEX.test(text)) {
-            extraIndex = true;
-            continue;
-        }
-        if (text.startsWith('-') && !UNPINNED_OPTIONS.test(text))
-            continue; // e.g. --trusted-host, --no-binary
+        if (index?.[1])
+            indexes.add(classifyPypiIndex(index[1]));
+        else if (EXTRA_SOURCE.test(text))
+            extraSource = true;
+        else if (UNPINNED_OPTIONS.test(text))
+            countUnpinned(text);
+        else if (!HARMLESS_OPTIONS.test(text))
+            countUnpinned(text); // unrecognised option: visible, not ignored
+    }
+    if (indexes.size > 1)
+        extraSource = true;
+    const registry = indexes.size === 0 ? null : ([...indexes].at(-1) ?? null);
+    // Pass 2: packages.
+    const seen = new Map();
+    for (const { text, via } of requirements) {
         const requirement = text.split(';')[0]?.trim() ?? '';
         const pin = PIN.exec(requirement);
         if (!pin?.[1] || !pin[2]) {
-            unpinned++;
-            if (unpinned === 1)
-                firstUnpinned = text.slice(0, 80);
+            countUnpinned(text);
             continue;
         }
         const [, name, version] = pin;
@@ -10370,14 +10386,15 @@ function parse$4(input, budget) {
         }
         versions.add(version);
         seen.set(key, versions);
-        const direct = line.via === null || line.via.some((item) => item.startsWith('-r '));
+        // `# via` comes from the PR and only affects direct/transitive metadata, never reporting.
+        const direct = via === null || via.some((item) => item.startsWith('-r '));
         out.add({ name, version, direct, scope: 'unknown', origin: 'registry', registry });
     }
     if (unpinned > 0) {
-        out.note('unpinned', 'unverified', `${unpinned} line${unpinned === 1 ? '' : 's'} not exact pins (==) and not checked, first: ${firstUnpinned}`);
+        out.note('unpinned', 'unverified', `${unpinned} line${unpinned === 1 ? '' : 's'} not exact pins (==) or not recognised, not checked, first: ${firstUnpinned}`);
     }
-    if (extraIndex) {
-        out.note('extra-index-url', 'degraded', '--extra-index-url / --find-links adds a second package source');
+    if (extraSource) {
+        out.note('extra-index-url', 'degraded', 'more than one package source (--extra-index-url, --find-links, --no-index or several --index-url)');
     }
     return out.result('requirements');
 }
@@ -10620,9 +10637,11 @@ function parse$2(input, budget) {
         else if (type === 'legacy')
             registry = classifyPypiIndex(getString(source, 'url') ?? '');
         const key = normalisePypiName(name);
-        if (seen.has(`${key}@${version}`))
+        // Dedupe identical entries only: the same version from another source is kept (evaluation F3).
+        const dedupe = `${key}@${version} ${origin} ${registry ?? ''}`;
+        if (seen.has(dedupe))
             continue;
-        seen.add(`${key}@${version}`);
+        seen.add(dedupe);
         const inRuntime = manifest?.runtime.has(key) ?? false;
         const inDev = manifest?.development.has(key) ?? false;
         const scope = lockScope(entry) ?? (inRuntime ? 'runtime' : inDev ? 'development' : 'unknown');
@@ -10743,16 +10762,22 @@ function parse$1(input, budget) {
             else if (source && Object.hasOwn(source, 'url')) {
                 origin = 'url';
             }
+            else if (source &&
+                ['editable', 'virtual', 'path', 'directory'].some((k) => Object.hasOwn(source, k))) {
+                continue; // first-party
+            }
             else {
-                continue; // editable, virtual, path, directory: first-party
+                out.invalid(`${node.name} (missing or unknown source)`); // never drop silently (evaluation F2)
+                continue;
             }
             if (node.version === undefined) {
                 out.invalid(node.name);
                 continue;
             }
-            if (reported.has(id(node)))
+            const dedupe = `${id(node)} ${origin} ${registry ?? ''}`; // same version, other source: kept (F3)
+            if (reported.has(dedupe))
                 continue;
-            reported.add(id(node));
+            reported.add(dedupe);
             let scope = 'unknown';
             if (runtime.has(id(node)))
                 scope = 'runtime';

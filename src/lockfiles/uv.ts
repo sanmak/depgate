@@ -128,15 +128,22 @@ function parse(input: ParseInput, budget: ParseBudgetLike): ParsedLockfile {
         origin = 'git';
       } else if (source && Object.hasOwn(source, 'url')) {
         origin = 'url';
+      } else if (
+        source &&
+        ['editable', 'virtual', 'path', 'directory'].some((k) => Object.hasOwn(source, k))
+      ) {
+        continue; // first-party
       } else {
-        continue; // editable, virtual, path, directory: first-party
+        out.invalid(`${node.name} (missing or unknown source)`); // never drop silently (evaluation F2)
+        continue;
       }
       if (node.version === undefined) {
         out.invalid(node.name);
         continue;
       }
-      if (reported.has(id(node))) continue;
-      reported.add(id(node));
+      const dedupe = `${id(node)} ${origin} ${registry ?? ''}`; // same version, other source: kept (F3)
+      if (reported.has(dedupe)) continue;
+      reported.add(dedupe);
 
       let scope: DependencyScope = 'unknown';
       if (runtime.has(id(node))) scope = 'runtime';

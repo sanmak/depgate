@@ -118,8 +118,10 @@ function parse(input: ParseInput, budget: ParseBudgetLike): ParsedLockfile {
     else if (type === 'legacy') registry = classifyPypiIndex(getString(source, 'url') ?? '');
 
     const key = normalisePypiName(name);
-    if (seen.has(`${key}@${version}`)) continue;
-    seen.add(`${key}@${version}`);
+    // Dedupe identical entries only: the same version from another source is kept (evaluation F3).
+    const dedupe = `${key}@${version} ${origin} ${registry ?? ''}`;
+    if (seen.has(dedupe)) continue;
+    seen.add(dedupe);
 
     const inRuntime = manifest?.runtime.has(key) ?? false;
     const inDev = manifest?.development.has(key) ?? false;

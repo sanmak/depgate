@@ -76,6 +76,16 @@ Spec: `m1-lockfile-diff` (feature) · Initiative: `depgate-v0.1` wave 1 · Branc
 - **Real-world samples:** `pypa/warehouse` (pip-compile, hashes), `python-poetry/poetry` (lock 2.1 + pyproject) and `astral-sh/uv` (uv.lock v1) all parse with no diagnostics.
 - **Fix also landed on the M1a PR:** CodeQL `js/incomplete-sanitization` in `names.ts`.
 
+## Remediation (M1b Phase 4, iteration 1 → 2)
+
+Iteration 1 failed (functionalityDepth 6; P1 F1: `--index-url` after a package or in attached form left `registry: null`, so a PR could route installs to an attacker index silently). Fixed with tests first:
+- **F1, F7:** two-pass option handling, attached short forms, unknown options reported.
+- **F2:** uv missing or unknown source becomes `invalid-entry`.
+- **F3:** dual-source entries are kept and the diff compares by source.
+- **F8:** tests for each case above.
+
+Advisory, not changed: `# via` spoofing affects only direct/transitive (F4), and `requirements/*.txt` directory layouts are outside AC1.1 (F5).
+
 ## Remediation (M1a Phase 4, iteration 1 → 2)
 
 Iteration 1 failed (functionalityDepth 6; two P1s). Fixed with tests first: yarn v1 mixed-descriptor skip, npm/yarn tarball identity (AC5.10), source swaps (AC4.3), base-side impact, lint bypasses (dynamic import, createRequire, process.binding), log cap, idle-worker error, spread-push, malformed label, vacuous deep-YAML assertions. Iteration 2 failed on two moderate P1s (tarball check fails open on unparseable URLs; pnpm not reconciled), with all four dimensions passing (7/8/8/7). Fixed with tests: tarballIdentity returns `unparseable` → `invalid-entry`; decode once; case-insensitive names; build metadata ignored; pnpm reconciled. Iteration 3 run beyond the configured `maxIterations: 2` because the maintainer's done criterion requires a passing evaluation. Deferred: `docs/threat-model.md` (SPEC §14 M6).

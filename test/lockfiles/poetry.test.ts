@@ -104,3 +104,14 @@ describe('poetry parser — real world (python-poetry/poetry, commit-pinned)', (
     });
   });
 });
+
+describe('poetry parser — M1b evaluation (F3)', () => {
+  it('AC4.4 the same name@version from registry and git keeps both', () => {
+    const text =
+      '[[package]]\nname = "x"\nversion = "1.0.0"\n\n[[package]]\nname = "x"\nversion = "1.0.0"\n\n[package.source]\ntype = "git"\nurl = "https://github.com/a/x.git"\n\n[metadata]\nlock-version = "2.1"\n';
+    expect(summary(parse(poetryParser, text, { manifest: '' }))).toEqual([
+      'x@1.0.0 transitive unknown git',
+      'x@1.0.0 transitive unknown registry',
+    ]);
+  });
+});

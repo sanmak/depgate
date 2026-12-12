@@ -543,3 +543,68 @@ All dimensions at or above 7 (8 / 8 / 8 / 7), scores not identical, no P0/P1 fin
 1. Optional: R6 test and R4 diagnostic count.
 2. Carry R1 into M4 (unverified `invalid-entry` must gate under fail-closed) and R3 into M6.
 3. M1b: Python parsers (Tasks 9–11).
+
+
+## Implementation Evaluation — M1b + full spec, Iteration 1 (2026-12-12)
+
+Evaluator: fresh-context sub-agent. Branch `feat/m1b-lockfile-python`, commits 6d212aa and 29ccb9c. Read-only; probes run against the committed `dist/parse-worker.js` (`pip.ts`, `poetry.ts`, `uv.ts`, `safe-parse.ts`, `registry.ts`, `index.ts`).
+
+| Dimension | Score | Pass |
+| --- | --- | --- |
+| functionalityDepth | 6 | No |
+| designFidelity | 8 | Yes |
+| codeQuality | 8 | Yes |
+| testVerification | 7 | Yes |
+
+### Whole-spec check
+`PENDING_M1B` is empty (`test/spec-coverage.test.ts:11`), every AC id (AC1.1–AC7.2, AC5.10) appears in a test title, all six families are wired in `index.ts`, `registry.ts` and the worker, and the Python families are no longer reported as unsupported. AC3.4, AC3.6 and AC3.7 are met for the shapes tested. AC3.5 is not met as written (F1).
+
+### functionalityDepth — 6
+Evidence (probes via the shipped worker):
+- `-ihttps://evil.example/simple\nevil==1.0` and `-fhttps://evil.example/\nevil==1.0` → `registry: null`, no diagnostic. `pip.ts:12-13,91` only match `-i`/`-f` followed by whitespace or `=`; the attached short-option form falls into the "unknown option, skip" branch (`pip.ts:91`), silently.
+- `evil==1.0\n--index-url https://evil.example/simple` → `registry: null`. `registry` is assigned while iterating (`pip.ts:70,83-85,116`), so only later lines get it, contradicting AC3.5 ("registry of every package"). A PR can therefore point installs at an attacker index, reuse a name@version that exists on base, and nothing is reported (AC4.3 compares origin and registry, both unchanged).
+- uv: a `[[package]]` with no `source`, or an unrecognised source kind (`source = { newkind = "x" }`), is skipped silently as "first-party" (`uv.ts:131-133`); no diagnostic.
+- uv/poetry duplicates keep the first entry per name@version and drop the rest regardless of source (`uv.ts:138-139`, `poetry.ts:121-122`): registry entry first, git entry second reports registry only (probe confirmed for both).
+- Probed and fine: markers, `\` continuation with `--hash`, comment-continuation, `==1.0.*`, bare names, `-e`, `-r` are counted as `unpinned` (unverified); homoglyph names become `invalid-entry`; poetry `directory`/`file` skip is by design.
+Findings
+- F1 (MODERATE-HIGH, 0.75) registry/index-url handling (above): order-dependent and attached short options ignored.
+- F2 (MODERATE, 0.5) uv unknown/missing `source` silently dropped.
+- F3 (LOW-MODERATE, 0.4) first-wins dedupe hides a second source for the same name@version (uv, poetry).
+- F4 (LOW, 0.5) `# via` annotations are PR-controlled, so `direct` can be spoofed to transitive (`pip.ts:115`); metadata only.
+- F5 [Advisory] `requirements/*.txt` layouts and `constraints.txt` are not matched by AC1.1 (spec-defined).
+
+### designFidelity — 8
+Evidence: parsers follow design (tables in `design.md`), smol-toml via `parseTomlSafe` with `maxDepth` aligned to the YAML guard and duplicate keys rejected; same collector, worker and budget boundaries; DECISIONS.md and fixtures documented. Finding F6 (LOW, 0.4): AC3.5 text and implementation diverge (F1) and `extra-index-url` is only `degraded` although dependency-confusion is its main use; consistent with the spec as written.
+
+### codeQuality — 8
+Evidence: parsers are small and consistent with the npm family; shared `readPyproject`; Maps used for name keys. Finding F7 (LOW, 0.5): the `-` option fallthrough (`pip.ts:91`) is a silent catch-all, the pattern behind F1; unknown options should be counted.
+
+### testVerification — 7
+Evidence: `npm test` 22 files, 466 tests pass; typecheck and lint clean; real-world fixtures (warehouse, poetry, uv) plus hostile Python corpus and a real-git test. Findings: F8 (MODERATE, 0.7) no test for `-i`/`-f` attached forms, option-after-package ordering, uv unknown/missing source or same-version dual-source entries; F9 (LOW, 0.4) `# via` tests do not cover spoofing intent.
+
+### Multi-Persona Review
+
+| id | persona | severity | confidence | finding | file:line | remediation |
+| --- | --- | --- | --- | --- | --- | --- |
+| F1 | Security | P1 | MODERATE (0.75) | Index URL applied only to later lines and `-iURL`/`-fURL` ignored; PR can redirect all installs to an attacker index with `registry: null` and no diagnostic | src/lockfiles/pip.ts:12-13,70-91,116 | Two-pass: collect options first; accept attached short options; count unknown options as `unpinned` or add a diagnostic |
+| F2 | Security | P2 | MODERATE (0.50) | uv packages with missing/unknown `source` are silently dropped | src/lockfiles/uv.ts:131-133 | Emit `invalid-entry` for missing/unknown source |
+| F3 | Security | P2 | LOW-MODERATE (0.40) | Dual-source same name@version collapses to first | src/lockfiles/uv.ts:138-139, poetry.ts:121-122 | Key dedupe on origin/registry too |
+| F8 | Testing | P2 | MODERATE (0.70) | Missing tests for F1-F3 shapes | test/lockfiles/pip.test.ts, uv.test.ts, poetry.test.ts | Add as tests first |
+| F4 | Correctness | P3 | LOW (0.5) | `# via` spoofing flips `direct` | src/lockfiles/pip.ts:115 | Document; metadata only |
+| F7 | Standards | P3 | LOW (0.5) | Silent option catch-all | src/lockfiles/pip.ts:91 | Count unknown options |
+| F5 | Standards | P3 | LOW (0.4) | `requirements/` layouts not matched | src/lockfiles/detect.ts:15 | Spec decision (v0.2) |
+
+### Test run
+
+Command: `npm test` (also `npm run -s typecheck`, `npm run -s lint`). Summary: 22 files, 466 tests passed; typecheck and lint clean. Bundle and coverage not run.
+
+### Verdict: fail
+
+functionalityDepth is 6, and F1 is a P1 at MODERATE confidence (a hide path for source swaps in requirements files, and an AC3.5 non-conformance).
+
+### Remediation items (ordered)
+
+1. F8 then F1: add tests, then make pip option parsing order-independent and accept attached `-i`/`-f`; report unknown options.
+2. F2: diagnostic for uv missing/unknown source.
+3. F3: dedupe by source as well.
+4. F4/F5/F7: documentation and minor.

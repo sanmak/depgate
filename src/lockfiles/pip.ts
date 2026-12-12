@@ -9,9 +9,15 @@ import { classifyPypiIndex, normalisePypiName } from './names.js';
 // Name capture is permissive on purpose: the collector validates names, so a
 // homoglyph name is reported as invalid-entry rather than hidden as "unpinned".
 const PIN = /^([^\s[\]=<>!~;@,]+)\s*(?:\[[^\]]*\])?\s*===?\s*([^\s,;*]+)$/;
-const INDEX = /^(?:-i|--index-url)(?:\s+|=)(\S+)/;
-const EXTRA_INDEX = /^(?:--extra-index-url|--find-links|-f)(?:\s|=|$)/;
-const UNPINNED_OPTIONS = /^(?:-r|-c|-e|--requirement|--constraint|--editable)(?:\s|=|$)/;
+// pip accepts short options with the value attached (-ihttps://…, -rbase.txt).
+const INDEX = /^(?:-i(?!-)\s*|--index-url(?:\s+|=))(\S+)/;
+const EXTRA_SOURCE =
+  /^(?:-f(?!-)|--find-links(?=[\s=]|$)|--extra-index-url(?=[\s=]|$)|--no-index(?=\s|$))/;
+const UNPINNED_OPTIONS =
+  /^(?:-[rce](?!-)|--requirement(?=[\s=]|$)|--constraint(?=[\s=]|$)|--editable(?=[\s=]|$))/;
+/** Options that do not change which packages or sources are used. */
+const HARMLESS_OPTIONS =
+  /^--(?:no-binary|only-binary|prefer-binary|pre|require-hashes|use-feature|trusted-host|config-settings|global-option)(?=[\s=]|$)/;
 
 interface Line {
   text: string;
@@ -67,11 +73,16 @@ function parse(input: ParseInput, budget: ParseBudgetLike): ParsedLockfile {
   const out = new PackageCollector(input.path, 'PyPI', budget);
   const lines = logicalLines(input.content, budget);
 
-  let registry: string | null = null;
-  let extraIndex = false;
+  // Pass 1: options apply to the whole file regardless of position (evaluation F1).
+  const indexes = new Set<string | null>();
+  let extraSource = false;
   let unpinned = 0;
   let firstUnpinned = '';
-  const seen = new Map<string, Set<string>>();
+  const countUnpinned = (text: string) => {
+    unpinned++;
+    if (unpinned === 1) firstUnpinned = text.slice(0, 80);
+  };
+  const requirements: { text: string; via: string[] | null }[] = [];
 
   for (const line of lines) {
     // Drop inline comments and per-requirement options (--hash=…).
@@ -79,25 +90,28 @@ function parse(input: ParseInput, budget: ParseBudgetLike): ParsedLockfile {
       .replace(/\s+#.*$/, '')
       .replace(/\s--hash[=\s]\S+/g, '')
       .trim();
+    if (!text.startsWith('-')) {
+      requirements.push({ text, via: line.via });
+      continue;
+    }
     const index = INDEX.exec(text);
-    if (index?.[1]) {
-      registry = classifyPypiIndex(index[1]);
-      continue;
-    }
-    if (EXTRA_INDEX.test(text)) {
-      extraIndex = true;
-      continue;
-    }
-    if (text.startsWith('-') && !UNPINNED_OPTIONS.test(text)) continue; // e.g. --trusted-host, --no-binary
+    if (index?.[1]) indexes.add(classifyPypiIndex(index[1]));
+    else if (EXTRA_SOURCE.test(text)) extraSource = true;
+    else if (UNPINNED_OPTIONS.test(text)) countUnpinned(text);
+    else if (!HARMLESS_OPTIONS.test(text)) countUnpinned(text); // unrecognised option: visible, not ignored
+  }
+  if (indexes.size > 1) extraSource = true;
+  const registry = indexes.size === 0 ? null : ([...indexes].at(-1) ?? null);
 
+  // Pass 2: packages.
+  const seen = new Map<string, Set<string>>();
+  for (const { text, via } of requirements) {
     const requirement = text.split(';')[0]?.trim() ?? '';
     const pin = PIN.exec(requirement);
     if (!pin?.[1] || !pin[2]) {
-      unpinned++;
-      if (unpinned === 1) firstUnpinned = text.slice(0, 80);
+      countUnpinned(text);
       continue;
     }
-
     const [, name, version] = pin;
     const key = normalisePypiName(name);
     const versions = seen.get(key) ?? new Set<string>();
@@ -111,8 +125,8 @@ function parse(input: ParseInput, budget: ParseBudgetLike): ParsedLockfile {
     }
     versions.add(version);
     seen.set(key, versions);
-
-    const direct = line.via === null || line.via.some((item) => item.startsWith('-r '));
+    // `# via` comes from the PR and only affects direct/transitive metadata, never reporting.
+    const direct = via === null || via.some((item) => item.startsWith('-r '));
     out.add({ name, version, direct, scope: 'unknown', origin: 'registry', registry });
   }
 
@@ -120,14 +134,14 @@ function parse(input: ParseInput, budget: ParseBudgetLike): ParsedLockfile {
     out.note(
       'unpinned',
       'unverified',
-      `${unpinned} line${unpinned === 1 ? '' : 's'} not exact pins (==) and not checked, first: ${firstUnpinned}`,
+      `${unpinned} line${unpinned === 1 ? '' : 's'} not exact pins (==) or not recognised, not checked, first: ${firstUnpinned}`,
     );
   }
-  if (extraIndex) {
+  if (extraSource) {
     out.note(
       'extra-index-url',
       'degraded',
-      '--extra-index-url / --find-links adds a second package source',
+      'more than one package source (--extra-index-url, --find-links, --no-index or several --index-url)',
     );
   }
   return out.result('requirements');

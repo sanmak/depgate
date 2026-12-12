@@ -89,3 +89,55 @@ describe('requirements parser — real world (pypa/warehouse, commit-pinned)', (
     expect(summary(result)).toContain(T('amqp@5.4.2'));
   });
 });
+
+describe('requirements parser — M1b evaluation (F1, F7)', () => {
+  it('AC3.5 --index-url applies to every package, even ones listed before it', () => {
+    const result = parse(pipParser, 'evil==1.0\n--index-url https://evil.example/simple\n');
+    expect(summary(result)).toEqual([
+      'evil@1.0 direct unknown registry https://evil.example/simple',
+    ]);
+  });
+
+  it.each([
+    ['-ihttps://evil.example/simple', 'https://evil.example/simple'],
+    ['-i https://evil.example/simple', 'https://evil.example/simple'],
+    ['--index-url=https://evil.example/simple', 'https://evil.example/simple'],
+  ])('AC3.5 index option form %s is recognised', (option, registry) => {
+    expect(summary(parse(pipParser, `${option}\nevil==1.0\n`))).toEqual([
+      `evil@1.0 direct unknown registry ${registry}`,
+    ]);
+  });
+
+  it.each([
+    '-fhttps://evil.example/wheels',
+    '--find-links=./wheels',
+    '--extra-index-url=https://evil.example/simple',
+  ])('AC3.5 extra source %s is reported', (option) => {
+    expect(codes(parse(pipParser, `${option}\nevil==1.0\n`))).toEqual(['extra-index-url']);
+  });
+
+  it('AC3.5 two different --index-url values are reported as an extra source', () => {
+    const result = parse(
+      pipParser,
+      '-i https://a.example/simple\n-i https://b.example/simple\nx==1.0\n',
+    );
+    expect(codes(result)).toEqual(['extra-index-url']);
+  });
+
+  it('AC3.5 attached -r/-c/-e forms count as unpinned', () => {
+    const result = parse(pipParser, '-rbase.txt\n-cconstraints.txt\n-e.\nok==1.0\n');
+    expect(result.diagnostics[0]).toMatchObject({ code: 'unpinned' });
+    expect(result.diagnostics[0]?.message).toMatch(/^3 lines/);
+  });
+
+  it('AC3.5 unrecognised options are reported (unverified), known harmless ones are not', () => {
+    const result = parse(
+      pipParser,
+      '--no-binary :all:\n--require-hashes\n--pre\n--something-new x\nok==1.0\n',
+    );
+    expect(result.diagnostics).toEqual([
+      expect.objectContaining({ code: 'unpinned', impact: 'unverified' }),
+    ]);
+    expect(result.diagnostics[0]?.message).toContain('--something-new');
+  });
+});

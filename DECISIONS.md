@@ -46,6 +46,10 @@ Spec: `.specops/m1-lockfile-diff/` (approved 2026-12-12; delivered as M1a npm si
     - AC3.6 was updated to match.
   - **Requirements names:** the pin regex captures names permissively, so homoglyph names surface as `invalid-entry` (unverified) instead of hiding as `unpinned`. Lines starting with `#` (including `##[…`) are comments, as in pip.
   - **uv:** `[[package]]` entries without a name are counted as `invalid-entry`, never dropped.
+- **M1b evaluation fixes (iteration 1):**
+  - **requirements options:** options are read in a first pass, so `--index-url` placed after a package still applies. Attached short forms (`-i…`, `-f…`, `-r…`, `-c…`, `-e…`) are recognised. Several different index URLs or `--no-index` count as an extra source. Unrecognised options are reported as `unpinned` instead of being ignored.
+  - **uv sources:** a uv package with a missing or unknown `source` is `invalid-entry`.
+  - **Multiple sources per version:** poetry and uv keep the same name@version from different sources. The diff tracks every source per version, so a git copy added next to a registry copy that is already on base is reported as a source swap.
 - **Coverage gate:** 85 % (lines, branches, functions, statements) on `src/lockfiles/**`, `src/report/sanitize.ts`, `src/git.ts` and `src/context.ts`. `src/lockfiles/parse-worker.ts` (worker glue) is excluded and covered by the dist smoke test instead.
 
 ## 2026-12-12 — Workflow lockfile verification
