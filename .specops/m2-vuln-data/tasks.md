@@ -288,7 +288,7 @@ Tests come first for the HTTP client, schemas, alias join, fix selection and cac
 
 ### Task 9: OSV source
 
-**Status:** Pending
+**Status:** Completed
 **Estimated Effort:** M
 **Dependencies:** Task 2, Task 4, Task 5
 **Priority:** High
@@ -304,19 +304,19 @@ Tests come first for the HTTP client, schemas, alias join, fix selection and cac
 
 **Acceptance Criteria:**
 
-- [ ] M2-AC2.1 – M2-AC2.6, M2-AC2.9, M2-AC2.10 (source side), M2-AC4.4
+- [x] M2-AC2.1 – M2-AC2.6, M2-AC2.9, M2-AC2.10 (source side), M2-AC4.4
 
 **Files to Modify:** `src/sources/osv.ts`, `test/sources/osv.test.ts`
 
 **Tests Required:**
 
-- [ ] `test/sources/osv.test.ts`
+- [x] `test/sources/osv.test.ts`
 
 ---
 
 ### Task 10: KEV and EPSS sources
 
-**Status:** Pending
+**Status:** In Progress
 **Estimated Effort:** S
 **Dependencies:** Task 2, Task 4, Task 5
 **Priority:** High

@@ -35,6 +35,8 @@ Not started (spec in review).
 
 | Planned | Actual | Reason |
 | ------- | ------ | ------ |
+| Tasks 9 and 10 depend on Task 2 (recorded fixtures) | Source-side tests use synthetic responses built from the verified shapes; recorded-fixture assertions (lodash 4.17.21 / 4.18.0, requests alias join, schema validation of every recording) land with Task 11 once Task 2 is done | Task 2 is maintainer-gated (sandbox blocks the agent's direct calls); work continued on everything that did not need real bytes |
+| `src/lockfiles/names.ts` untouched by M2 | `osv.ts` imports `normalisePypiName` from it | Reuse M1's PEP 503 normaliser for affected-entry matching (M2-AC2.10) instead of duplicating it |
 
 ## Blockers Encountered
 
