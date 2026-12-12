@@ -109,7 +109,11 @@ function classifyNpmResolved(resolved, name) {
     if (DEFAULT_NPM_HOSTS.has(url.hostname))
         return { origin: 'registry', registry: null };
     const beforeTarball = url.pathname.slice(0, marker);
-    const candidates = [`/${name}`, `/${name.replace('/', '%2f')}`, `/${name.replace('/', '%2F')}`];
+    const candidates = [
+        `/${name}`,
+        `/${name.replaceAll('/', '%2f')}`,
+        `/${name.replaceAll('/', '%2F')}`,
+    ];
     const suffix = candidates.find((c) => beforeTarball.endsWith(c));
     const prefix = suffix === undefined ? '' : beforeTarball.slice(0, -suffix.length);
     return { origin: 'registry', registry: cleanUrl(url, prefix) };
