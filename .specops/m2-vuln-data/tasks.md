@@ -20,7 +20,7 @@ Tests come first for the HTTP client, schemas, alias join, fix selection and cac
 
 ### Task 1: Foundation — SPEC edits, dependency, types, egress lint bans, no-network guard
 
-**Status:** Pending
+**Status:** Completed
 **Estimated Effort:** M
 **Dependencies:** None
 **Priority:** High
@@ -49,16 +49,16 @@ Tests come first for the HTTP client, schemas, alias join, fix selection and cac
 
 **Acceptance Criteria:**
 
-- [ ] M2-AC1.1 egress bans fire everywhere except their allowed files (lint-bans test)
-- [ ] M2-AC7.1 (unit half) global `fetch` throws in tests
-- [ ] Catalogue causes enforced (`test/sources/diagnostics.test.ts`)
-- [ ] SPEC.md edits and DECISIONS.md entries in place before any `src/sources` code
+- [x] M2-AC1.1 egress bans fire everywhere except their allowed files (lint-bans test)
+- [x] M2-AC7.1 (unit half) global `fetch` throws in tests
+- [x] Catalogue causes enforced (`test/sources/diagnostics.test.ts`)
+- [x] SPEC.md edits and DECISIONS.md entries in place before any `src/sources` code
 
 **Files to Modify:** `SPEC.md`, `.specops/steering/structure.md`, `DECISIONS.md`, `package.json`, `package-lock.json`, `eslint.config.mjs`, `vitest.config.ts`, `src/types.ts`, `src/sources/diagnostics.ts`, `test/support/no-network.ts`, `test/lint-bans.test.ts`, `test/sources/diagnostics.test.ts`
 
 **Tests Required:**
 
-- [ ] `test/lint-bans.test.ts` additions, `test/sources/diagnostics.test.ts`
+- [x] `test/lint-bans.test.ts` additions, `test/sources/diagnostics.test.ts`
 
 ---
 

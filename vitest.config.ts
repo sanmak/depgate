@@ -6,6 +6,8 @@ const GATE = { lines: 85, branches: 85, functions: 85, statements: 85 };
 export default defineConfig({
   test: {
     include: ['test/**/*.test.ts'],
+    // M2-AC7.1: the global fetch throws in unit tests; live tests have their own config.
+    setupFiles: ['test/support/no-network.ts'],
     environment: 'node',
     clearMocks: true,
     testTimeout: 30_000,

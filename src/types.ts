@@ -159,6 +159,126 @@ export interface LockfileDiffResult {
   diagnostics: Diagnostic[];
 }
 
+// ---------------------------------------------------------------------------
+// Vulnerability data (M2)
+
+export type SourceId = 'osv' | 'kev' | 'epss' | 'cache';
+
+export type SourceDiagnosticCode =
+  | 'osv-unavailable'
+  | 'osv-incomplete'
+  | 'osv-record-unavailable'
+  | 'osv-record-mismatch'
+  | 'too-many-packages'
+  | 'too-many-advisories'
+  | 'kev-unavailable'
+  | 'epss-unavailable'
+  | 'epss-incomplete'
+  | 'cvss-unparseable'
+  | 'version-unorderable'
+  | 'cache-rejected';
+
+export type SourceCause =
+  | 'network'
+  | 'timeout'
+  | `http-${number}`
+  | 'too-large'
+  | 'invalid-json'
+  | 'schema'
+  | 'content-type'
+  | 'redirect-refused'
+  | 'not-https'
+  | 'host-refused'
+  | 'circuit-open'
+  | 'deadline'
+  | 'limit'
+  | 'invalid-id'
+  | 'unorderable'
+  | 'unparseable'
+  | 'stale'
+  | 'key-mismatch'
+  | 'internal';
+
+/**
+ * A non-fatal problem with a data source. `unverified`: vulnerability presence is
+ * unknown for the subjects (M4: "could not verify"). `degraded`: advisories known but
+ * enrichment incomplete. `info`: nothing missing.
+ */
+export interface SourceDiagnostic {
+  code: SourceDiagnosticCode;
+  impact: 'unverified' | 'degraded' | 'info';
+  source: SourceId;
+  /** Always one of the causes allowed for `code` (requirements.md catalogue). */
+  cause: SourceCause;
+  /** Change keys, advisory ids or CVE ids; first 50. Raw; sanitised at render time. */
+  subjects: string[];
+  subjectCount: number;
+  /** Plain text, at most 200 characters; never contains response text. */
+  message: string;
+}
+
+export interface CvssScore {
+  version: '2.0' | '3.0' | '3.1' | '4.0';
+  score: number;
+  vector: string;
+}
+
+export type KevStatus =
+  | { status: 'listed'; cve: string; dateAdded: string; knownRansomwareCampaignUse: string | null }
+  | { status: 'not-listed' }
+  | { status: 'unknown' };
+
+export type EpssStatus =
+  | { status: 'scored'; cve: string; score: number; percentile: number; date: string }
+  | { status: 'not-scored' }
+  | { status: 'unknown' };
+
+export type SeverityLabel = 'LOW' | 'MODERATE' | 'HIGH' | 'CRITICAL';
+
+/** OSV records describing one vulnerability, joined by id ∪ aliases. */
+export interface AdvisoryGroup {
+  /** Lowest MAL- id, else lowest GHSA- id, else lowest id. */
+  primaryId: string;
+  /** Sorted ids and aliases. Raw; sanitised at render time. */
+  ids: string[];
+  cves: string[];
+  malicious: boolean;
+  /** Primary record's summary: raw, untrusted, at most 1 000 characters. Never logged. */
+  summary: string | null;
+  published: string | null;
+  modified: string | null;
+  /** false: ids only (record unavailable, mismatched, invalid id, over cap, deadline). */
+  details: boolean;
+  cvss: CvssScore | null;
+  severityLabel: SeverityLabel | null;
+  /** Always 'unknown' when details is false. */
+  kev: KevStatus;
+  /** Always 'unknown' when details is false. */
+  epss: EpssStatus;
+  /** Lowest version above the current one fixed for this advisory; null if none or unknown. */
+  fixed: string | null;
+}
+
+export interface ChangeVulnerabilities {
+  change: DependencyChange;
+  /** 'checked' only when the change is complete; advisories on 'unknown' are a lower bound. */
+  status: 'checked' | 'unknown';
+  /** 'claimed-version' for git/url origins: OSV saw the lockfile's version string, not the source. */
+  basis: 'registry-version' | 'claimed-version';
+  /** Sorted by primaryId. */
+  advisories: AdvisoryGroup[];
+  /** Lowest version fixing every advisory of this change; null if none or data incomplete. */
+  fixAll: string | null;
+}
+
+export interface VulnerabilityReport {
+  /** One entry per input change, in input order. */
+  changes: ChangeVulnerabilities[];
+  diagnostics: SourceDiagnostic[];
+  kevCatalogVersion: string | null;
+  epssDate: string | null;
+}
+
 export interface RunResult {
   decision: Decision;
   findings: Finding[];

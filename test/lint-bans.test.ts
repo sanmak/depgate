@@ -76,6 +76,77 @@ describe('ESLint bans (SPEC §9)', () => {
   });
 });
 
+describe('egress bans (M2, SPEC §9)', () => {
+  const NET_MODULES = [
+    'node:http',
+    'http',
+    'node:https',
+    'https',
+    'node:http2',
+    'http2',
+    'node:net',
+    'net',
+    'node:tls',
+    'tls',
+    'node:dgram',
+    'dgram',
+    'node:dns',
+    'dns',
+    'undici',
+    '@actions/http-client',
+  ];
+
+  it.each([
+    ['fetch', "export const r = fetch('https://api.osv.dev');\n"],
+    ['XMLHttpRequest', 'export const x = new XMLHttpRequest();\n'],
+    ['WebSocket', "export const w = new WebSocket('wss://x');\n"],
+    ['EventSource', "export const e = new EventSource('https://x');\n"],
+  ])('M2-AC1.1 the %s global is banned in src/', async (_label, code) => {
+    expect(await ruleIds(code, PROBE)).toContain('no-restricted-globals');
+  });
+
+  it('M2-AC1.1 globalThis.fetch is banned in src/', async () => {
+    expect(await ruleIds("export const r = globalThis.fetch('https://x');\n", PROBE)).toContain(
+      'no-restricted-syntax',
+    );
+  });
+
+  it.each(NET_MODULES)('M2-AC1.1 a static import of %s is banned in src/', async (mod) => {
+    expect(await ruleIds(`import * as m from '${mod}';\nvoid m;\n`, PROBE)).toContain(
+      'no-restricted-imports',
+    );
+  });
+
+  it.each(NET_MODULES)('M2-AC1.1 a dynamic import of %s is banned in src/', async (mod) => {
+    expect(await ruleIds(`export const m = import('${mod}');\n`, PROBE)).toContain(
+      'no-restricted-syntax',
+    );
+  });
+
+  it('M2-AC1.1 only src/sources/http.ts may import the transport', async () => {
+    const code = "import { send } from './transport.js';\nvoid send;\n";
+    expect(await ruleIds(code, 'src/sources/osv.ts')).toContain('no-restricted-imports');
+    expect(await ruleIds(code, 'src/sources/http.ts')).not.toContain('no-restricted-imports');
+  });
+
+  it('M2-AC1.1 control: src/sources/transport.ts may use the fetch global', async () => {
+    const ids = await ruleIds(
+      'export const platformFetch: typeof fetch = (input, init) => fetch(input, init);\n',
+      'src/sources/transport.ts',
+    );
+    expect(ids).not.toContain('no-restricted-globals');
+  });
+
+  it.each(['src/sources/transport.ts', 'src/sources/http.ts'])(
+    'M2-AC1.1 control: %s still bans node:https',
+    async (file) => {
+      expect(await ruleIds("import * as h from 'node:https';\nvoid h;\n", file)).toContain(
+        'no-restricted-imports',
+      );
+    },
+  );
+});
+
 describe('source hygiene', () => {
   // Trojan Source: invisible bidi / zero-width / BOM / line-separator characters in
   // code are unreviewable. Tests must spell them as \u escapes.
