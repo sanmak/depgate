@@ -160,7 +160,7 @@ Tests come first for the HTTP client, schemas, alias join, fix selection and cac
 
 ### Task 5: Cache layer
 
-**Status:** In Progress
+**Status:** Completed
 **Estimated Effort:** S
 **Dependencies:** Task 3
 **Priority:** High
@@ -176,14 +176,14 @@ Tests come first for the HTTP client, schemas, alias join, fix selection and cac
 
 **Acceptance Criteria:**
 
-- [ ] M2-AC4.1 – M2-AC4.3, M2-AC4.5, M2-AC4.6 (M2-AC4.4 lands with Task 9)
-- [ ] M2-AC7.4 cache row of the hostile table
+- [x] M2-AC4.1 – M2-AC4.3, M2-AC4.5, M2-AC4.6 (M2-AC4.4 lands with Task 9)
+- [x] M2-AC7.4 cache row of the hostile table
 
 **Files to Modify:** `src/sources/cache.ts`, `test/sources/cache.test.ts`
 
 **Tests Required:**
 
-- [ ] `test/sources/cache.test.ts`
+- [x] `test/sources/cache.test.ts`
 
 ---
 
