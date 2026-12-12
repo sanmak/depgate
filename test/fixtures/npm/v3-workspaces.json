@@ -1,0 +1,36 @@
+{
+  "name": "mono",
+  "lockfileVersion": 3,
+  "requires": true,
+  "packages": {
+    "": {
+      "name": "mono",
+      "workspaces": ["packages/*"],
+      "devDependencies": { "typescript": "^5.4.0" }
+    },
+    "node_modules/@mono/a": { "resolved": "packages/a", "link": true },
+    "packages/a": {
+      "name": "@mono/a",
+      "version": "1.0.0",
+      "dependencies": { "react": "^18.2.0", "lodash": "^4.17.0" }
+    },
+    "packages/a/node_modules/lodash": {
+      "version": "4.17.21",
+      "resolved": "https://registry.npmjs.org/lodash/-/lodash-4.17.21.tgz"
+    },
+    "node_modules/react": {
+      "version": "18.2.0",
+      "resolved": "https://registry.npmjs.org/react/-/react-18.2.0.tgz",
+      "dependencies": { "loose-envify": "^1.1.0" }
+    },
+    "node_modules/loose-envify": {
+      "version": "1.4.0",
+      "resolved": "https://registry.npmjs.org/loose-envify/-/loose-envify-1.4.0.tgz"
+    },
+    "node_modules/typescript": {
+      "version": "5.4.5",
+      "resolved": "https://registry.npmjs.org/typescript/-/typescript-5.4.5.tgz",
+      "dev": true
+    }
+  }
+}

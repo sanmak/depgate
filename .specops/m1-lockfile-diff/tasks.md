@@ -127,7 +127,7 @@ Revision 2. Tests first for every parser, the diff and the sanitiser: write the 
 
 ### Task 4: Lockfile detection
 
-**Status:** Pending
+**Status:** Completed
 **Estimated Effort:** S
 **Dependencies:** Task 3
 **Priority:** High
@@ -155,7 +155,7 @@ Revision 2. Tests first for every parser, the diff and the sanitiser: write the 
 
 ### Task 5: Diff engine and version comparator
 
-**Status:** Pending
+**Status:** Completed
 **Estimated Effort:** M
 **Dependencies:** Task 1
 **Priority:** High
@@ -184,7 +184,7 @@ Revision 2. Tests first for every parser, the diff and the sanitiser: write the 
 
 ### Task 6: npm parser (package-lock v2/v3, npm-shrinkwrap)
 
-**Status:** Pending
+**Status:** Completed
 **Estimated Effort:** M
 **Dependencies:** Task 2
 **Priority:** High

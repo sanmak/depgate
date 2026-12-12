@@ -1,0 +1,139 @@
+import { describe, expect, it } from 'vitest';
+import { diffLockfile } from '../../src/lockfiles/diff.js';
+import { npmParser } from '../../src/lockfiles/npm.js';
+import { codes, fixture, parse, summary, toCrlf } from '../helpers.js';
+
+describe('npm parser', () => {
+  it('AC3.1 package-lock v3: direct/transitive, dev/devOptional scope, nested duplicates', () => {
+    const result = parse(npmParser, fixture('npm/v3-basic.json'));
+    expect(result.format).toBe('package-lock');
+    expect(codes(result)).toEqual([]);
+    expect(summary(result)).toEqual([
+      'accepts@1.3.7 transitive runtime registry',
+      'accepts@1.3.8 transitive runtime registry',
+      'chai@4.3.10 transitive development registry',
+      'express@4.18.2 direct runtime registry',
+      'fsevents@2.3.3 direct runtime registry',
+      'glob-dev-opt@1.0.0 transitive development registry',
+      'vitest@1.0.0 direct development registry',
+    ]);
+  });
+
+  it('AC3.1 package-lock v2 reads packages and ignores the legacy dependencies tree', () => {
+    expect(summary(parse(npmParser, fixture('npm/v2-basic.json')))).toEqual([
+      'ms@2.1.3 direct runtime registry',
+    ]);
+  });
+
+  it('AC3.1 workspaces: workspace dependencies are direct, workspace links are skipped', () => {
+    expect(summary(parse(npmParser, fixture('npm/v3-workspaces.json')))).toEqual([
+      'lodash@4.17.21 direct runtime registry',
+      'loose-envify@1.4.0 transitive runtime registry',
+      'react@18.2.0 direct runtime registry',
+      'typescript@5.4.5 direct development registry',
+    ]);
+  });
+
+  it('AC3.1 npm aliases report the real package name', () => {
+    expect(summary(parse(npmParser, fixture('npm/v3-alias.json')))).toEqual([
+      'lodash@4.17.21 direct runtime registry',
+    ]);
+  });
+
+  it('AC3.1 D6 origins: git, url, custom registry; file: and link packages skipped', () => {
+    expect(summary(parse(npmParser, fixture('npm/v3-origins.json')))).toEqual([
+      '@corp/ui@1.2.0 direct runtime registry https://npm.corp.example/api/npm/npm-virtual',
+      'from-git@1.0.0 direct runtime git',
+      'from-url@2.0.0 direct runtime url',
+    ]);
+  });
+
+  it('AC3.8 package-lock v1 is unsupported with a regenerate hint', () => {
+    const result = parse(npmParser, fixture('npm/v1-legacy.json'));
+    expect(result.packages).toEqual([]);
+    expect(result.diagnostics).toEqual([
+      expect.objectContaining({ code: 'unsupported-version', impact: 'unverified' }),
+    ]);
+    expect(result.diagnostics[0]?.message).toMatch(/lockfileVersion 1.*npm/);
+  });
+
+  it.each([['"lockfileVersion": 4'], ['"lockfileVersion": "3"']])('AC3.8 rejects %s', (v) => {
+    const result = parse(npmParser, `{${v}, "packages": {}}`);
+    expect(codes(result)).toEqual(['unsupported-version']);
+  });
+
+  it('AC3.9 CRLF + BOM gives identical packages', () => {
+    const lf = parse(npmParser, fixture('npm/v3-basic.json'));
+    const crlf = parse(npmParser, toCrlf(fixture('npm/v3-basic.json')));
+    expect(crlf.packages).toEqual(lf.packages);
+  });
+
+  it.each([
+    ['top-level array', '[]'],
+    ['packages is an array', '{"lockfileVersion":3,"packages":[]}'],
+    ['packages missing', '{"lockfileVersion":3}'],
+    ['invalid JSON', '{"lockfileVersion":3,'],
+  ])('AC5.2 malformed: %s', (_label, text) => {
+    const result = parse(npmParser, text);
+    expect(codes(result)).toEqual(['malformed']);
+    expect(result.packages).toEqual([]);
+  });
+
+  it('AC5.6 drops entries with invalid names or versions and reports them once', () => {
+    const text = JSON.stringify({
+      lockfileVersion: 3,
+      packages: {
+        '': {},
+        'node_modules/ok': { version: '1.0.0' },
+        'node_modules/lоdash': { version: '1.0.0' },
+        'node_modules/bad\nname': { version: '1.0.0' },
+        'node_modules/no-version': {},
+        'node_modules/x': { version: 'v 1' },
+      },
+    });
+    const result = parse(npmParser, text);
+    expect(summary(result)).toEqual(['ok@1.0.0 transitive runtime registry']);
+    expect(result.diagnostics).toEqual([
+      expect.objectContaining({ code: 'invalid-entry', impact: 'unverified' }),
+    ]);
+    expect(result.diagnostics[0]?.message).toMatch(/^4 entries dropped/);
+  });
+});
+
+describe('npm parser — real world (actions/typescript-action, commit-pinned)', () => {
+  const before = fixture('real/typescript-action-652e01c.package-lock.json');
+  const after = fixture('real/typescript-action-684eb4f.package-lock.json');
+
+  it('AC3.1 parses a real package-lock v3 with no diagnostics', () => {
+    const result = parse(npmParser, after);
+    expect(codes(result)).toEqual([]);
+    expect(result.packages.length).toBeGreaterThan(1000);
+    expect(summary(result)).toContain('@actions/core@1.11.1 direct runtime registry');
+  });
+
+  it('AC3.1 resolves the real npm aliases to their package names', () => {
+    const names = new Set(parse(npmParser, after).packages.map((p) => p.name));
+    expect([...names].some((n) => n.endsWith('-cjs'))).toBe(false);
+  });
+
+  it('AC4.2 the real dependabot bump diffs to exactly lodash 4.17.21 → 4.17.23', () => {
+    const changes = diffLockfile(
+      'package-lock.json',
+      'npm',
+      parse(npmParser, before).packages,
+      parse(npmParser, after).packages,
+    );
+    expect(changes).toEqual([
+      {
+        pkg: { ecosystem: 'npm', name: 'lodash', version: '4.17.23' },
+        kind: 'changed',
+        previousVersion: '4.17.21',
+        direct: false,
+        lockfile: 'package-lock.json',
+        scope: 'development',
+        origin: 'registry',
+        registry: null,
+      },
+    ]);
+  });
+});
