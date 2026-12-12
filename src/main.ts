@@ -5,7 +5,15 @@ import { InputError, readInputs } from './inputs.js';
 import { collectChanges, type ParseFn } from './lockfiles/index.js';
 import { createWorkerParser, type WorkerParser } from './lockfiles/worker-host.js';
 import { sanitizeForLog } from './report/sanitize.js';
-import type { DependencyChange, Diagnostic, LockfileDiffResult, RunResult } from './types.js';
+import { logVulnerabilities } from './sources/log.js';
+import { lookupVulnerabilities } from './sources/lookup.js';
+import type {
+  DependencyChange,
+  Diagnostic,
+  LockfileDiffResult,
+  RunResult,
+  VulnerabilityReport,
+} from './types.js';
 
 /** Every log line starts with fixed, non-PR text (AC6.3). */
 function logLine(text: string): void {
@@ -53,12 +61,14 @@ function logDiff(diff: LockfileDiffResult): void {
 }
 
 /**
- * Orchestration only. M1: lockfile diff. Later milestones plug in:
+ * Orchestration only. M1: lockfile diff; M2: vulnerability data. Later milestones plug in:
  * data sources (M2) → trust checks (M3) → policy (M4) → reporting (M5).
  */
 export interface RunDeps {
   /** Lockfile parsing. Default: a worker thread with a hard time limit (dist/parse-worker.js). */
   parse?: ParseFn;
+  /** Vulnerability data (M2). Default: OSV, KEV and EPSS through the hardened client. */
+  lookup?: (changes: readonly DependencyChange[]) => Promise<VulnerabilityReport>;
 }
 
 export async function run(
@@ -82,13 +92,19 @@ export async function run(
         parse = (family, input, ms) => w.parse(family, input, ms);
       }
       try {
-        logDiff(await collectChanges(git, pr, { parse }));
+        const diff = await collectChanges(git, pr, { parse });
+        logDiff(diff);
+        const report = await (deps.lookup ?? lookupVulnerabilities)(diff.changes);
+        logVulnerabilities(report, logLine, {
+          start: (name) => core.startGroup(name),
+          end: () => core.endGroup(),
+        });
       } finally {
         await worker?.close();
       }
     }
 
-    // M1 never blocks or warns: decisions arrive with M2–M4 (AC6.4).
+    // Nothing blocks or warns yet: decisions arrive with M4 (M1 AC6.4, M2-AC6.5).
     const result: RunResult = { decision: 'allow', findings: [] };
     core.setOutput('decision', result.decision);
     core.setOutput('blocked-count', 0);

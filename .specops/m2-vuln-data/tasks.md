@@ -388,7 +388,7 @@ Tests come first for the HTTP client, schemas, alias join, fix selection and cac
 
 ### Task 12: Wiring and logging
 
-**Status:** In Progress
+**Status:** Completed
 **Estimated Effort:** S
 **Dependencies:** Task 11
 **Priority:** High
@@ -409,20 +409,20 @@ Tests come first for the HTTP client, schemas, alias join, fix selection and cac
 
 **Acceptance Criteria:**
 
-- [ ] M2-AC2.4 (end to end), M2-AC6.4, M2-AC6.5
-- [ ] M2-AC7.4 advisory-text row of the hostile table
+- [x] M2-AC2.4 (end to end), M2-AC6.4, M2-AC6.5
+- [x] M2-AC7.4 advisory-text row of the hostile table
 
 **Files to Modify:** `src/main.ts`, `src/sources/log.ts`, `test/main.test.ts`
 
 **Tests Required:**
 
-- [ ] `test/main.test.ts` additions
+- [x] `test/main.test.ts` additions
 
 ---
 
 ### Task 13: Live tests and dist smoke path
 
-**Status:** Pending
+**Status:** In Progress
 **Estimated Effort:** S
 **Dependencies:** Task 12
 **Priority:** Medium
