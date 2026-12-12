@@ -220,7 +220,7 @@ Tests come first for the HTTP client, schemas, alias join, fix selection and cac
 
 ### Task 7: Fix selection
 
-**Status:** In Progress
+**Status:** Completed
 **Estimated Effort:** M
 **Dependencies:** Task 6
 **Priority:** High
@@ -244,19 +244,19 @@ Tests come first for the HTTP client, schemas, alias join, fix selection and cac
 
 **Acceptance Criteria:**
 
-- [ ] M2-AC5.1, M2-AC5.2, M2-AC5.4
+- [x] M2-AC5.1, M2-AC5.2, M2-AC5.4
 
 **Files to Modify:** `src/sources/versions/range.ts`, `test/sources/fix.test.ts`
 
 **Tests Required:**
 
-- [ ] `test/sources/fix.test.ts`
+- [x] `test/sources/fix.test.ts`
 
 ---
 
 ### Task 8: CVSS scoring
 
-**Status:** Pending
+**Status:** In Progress
 **Estimated Effort:** L
 **Dependencies:** Task 1
 **Priority:** High
