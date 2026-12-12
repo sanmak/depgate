@@ -95,15 +95,15 @@ export function diffLockfile(
 
   for (const [name, versions] of headSide) {
     const baseVersions: Map<string, Entry> | undefined = baseSide?.get(name);
-    for (const [version, head] of versions) {
-      const base = baseVersions?.get(version);
+    for (const [version, headEntry] of versions) {
+      const baseEntry = baseVersions?.get(version);
       // Source swap (AC4.3): the same version from a source the base did not use,
       // including a second source added next to the base one (evaluation F3).
-      const newSource = base
-        ? [...head.sources.entries()].find(([key]) => !base.sources.has(key))?.[1]
+      const newSource = baseEntry
+        ? [...headEntry.sources.entries()].find(([key]) => !baseEntry.sources.has(key))?.[1]
         : undefined;
-      if (base && !newSource) continue;
-      const p = head.pkg;
+      if (baseEntry && !newSource) continue;
+      const p = headEntry.pkg;
       const source = newSource ?? { origin: p.origin, registry: p.registry };
       const change: DependencyChange = {
         pkg: { ecosystem, name, version },
@@ -114,9 +114,9 @@ export function diffLockfile(
         origin: source.origin,
         registry: source.registry,
       };
-      if (base) {
+      if (baseEntry) {
         change.previousVersion = version;
-        change.previousSource = { origin: base.pkg.origin, registry: base.pkg.registry };
+        change.previousSource = { origin: baseEntry.pkg.origin, registry: baseEntry.pkg.registry };
       } else if (baseVersions) {
         change.previousVersion = pickPreviousVersion([...baseVersions.keys()], version);
       }

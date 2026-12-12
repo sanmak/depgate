@@ -4,7 +4,21 @@ Spec: `m1-lockfile-diff` (feature) · Initiative: `depgate-v0.1` wave 1 · Branc
 
 ## Summary
 
-<!-- Populated at completion (Phase 4). -->
+16 tasks, delivered as two PRs. M1a covers the git boundary, detection, the diff and the npm, pnpm and yarn parsers. M1b covers the requirements, poetry and uv parsers. Lockfiles in all six families are read only as git blobs at the merge base and head, parsed in a worker thread with hard time and memory limits, and diffed into added, changed and source-swapped packages. The 45 EARS criteria plus AC5.10 each have a test (483 tests, coverage ≥ 85 %). Seven commit-pinned real-world lockfiles parse with no diagnostics.
+
+Phase 4 evaluations:
+- M1a passed on iteration 3. Iterations 1 and 2 found a yarn descriptor skip, a package relabel and a fail-open tarball check.
+- M1b passed on iteration 2. Iteration 1 found an index placement bypass.
+
+Implementation also found and fixed:
+- two yaml DoS shapes, and parse time that a size cap cannot bound (fixed by the worker thread);
+- a dead `no-implied-eval` rule;
+- lint bypasses via dynamic import, `createRequire` and `process.binding`;
+- Prettier corrupting pinned fixtures;
+- a CI dist check that missed untracked files;
+- a CodeQL incomplete-sanitisation alert.
+
+Deviations are recorded below and in DECISIONS.md: merge base, the worker thread, berry 4–10, Poetry 2 `groups` and PEP 735, and the stricter AC4.3 and AC3.5. Deferred: `docs/threat-model.md` (M6).
 
 ## Phase 1 Context Summary
 
@@ -39,6 +53,7 @@ Spec: `m1-lockfile-diff` (feature) · Initiative: `depgate-v0.1` wave 1 · Branc
 | 6 | Declared timer globals in ESLint so `no-implied-eval` fires | The lint-ban test showed the M0 rule never fired | Task 15 |
 | 7 | Every log line prefixed `depgate: `; invisible-character hygiene test over src/ and test/ | Workflow-command injection and Trojan Source defence | Task 14, 15 |
 | 9 | Tarball URL wins over entry name/version; source swaps reported; base diagnostics degraded; lint bypasses closed | M1a Phase 4 evaluation iteration 1 failed (P1 yarn skip, P1 npm relabel) | Remediation |
+| 10 | requirements options read in a first pass (position-independent, attached forms, unknown options reported); every source per name@version tracked in the diff; unknown/missing uv and poetry sources are invalid-entry | M1b Phase 4 iteration 1 failed (P1: index after a package left registry null) | Remediation |
 | 8 | Test-only `node:child_process` in `test/support/git-repo.ts` and `scripts/smoke-dist.mjs` | Integration and dist smoke tests need real git repos; fixed commands, no shell | Task 13, 16 |
 
 ## Deviations

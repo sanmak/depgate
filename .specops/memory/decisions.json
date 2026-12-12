@@ -40,6 +40,106 @@
       "task": "Task 7",
       "date": "2026-12-12",
       "completedAt": "2026-12-12T06:13:20Z"
+    },
+    {
+      "specId": "m1-lockfile-diff",
+      "specType": "feature",
+      "number": 1,
+      "decision": "Real-world fixtures: commit-pinned public lockfiles under non-standard names, SHA-256 checked",
+      "rationale": "Maintainer had no URLs; keeps Dependabot and depgate from treating fixtures as lockfiles",
+      "task": "Task 1",
+      "date": "2026-12-12",
+      "completedAt": "2026-12-12T10:14:16Z"
+    },
+    {
+      "specId": "m1-lockfile-diff",
+      "specType": "feature",
+      "number": 2,
+      "decision": "Fixtures excluded from Prettier and git text normalisation",
+      "rationale": "A repo-wide prettier --write rewrote pinned fixtures",
+      "task": "Task 1",
+      "date": "2026-12-12",
+      "completedAt": "2026-12-12T10:14:16Z"
+    },
+    {
+      "specId": "m1-lockfile-diff",
+      "specType": "feature",
+      "number": 3,
+      "decision": "collectChanges takes the parse function explicitly; no in-process fallback in production",
+      "rationale": "A silent fallback would remove the time limit",
+      "task": "Task 13",
+      "date": "2026-12-12",
+      "completedAt": "2026-12-12T10:14:16Z"
+    },
+    {
+      "specId": "m1-lockfile-diff",
+      "specType": "feature",
+      "number": 4,
+      "decision": "Lockfile parsing in a worker thread terminated at budget + 1 s with a 1 GiB heap cap",
+      "rationale": "yaml parses key-dense input at ~0.7 s/MiB and cannot be interrupted (maintainer decision)",
+      "task": "Task 12",
+      "date": "2026-12-12",
+      "completedAt": "2026-12-12T10:14:16Z"
+    },
+    {
+      "specId": "m1-lockfile-diff",
+      "specType": "feature",
+      "number": 5,
+      "decision": "yaml Lexer pre-pass (flow depth <= 64) and linear duplicate-key check instead of uniqueKeys",
+      "rationale": "Deep flow nesting took minutes; uniqueKeys is quadratic",
+      "task": "Task 12",
+      "date": "2026-12-12",
+      "completedAt": "2026-12-12T10:14:16Z"
+    },
+    {
+      "specId": "m1-lockfile-diff",
+      "specType": "feature",
+      "number": 6,
+      "decision": "Declare timer globals so no-implied-eval fires",
+      "rationale": "The M0 rule never fired",
+      "task": "Task 15",
+      "date": "2026-12-12",
+      "completedAt": "2026-12-12T10:14:16Z"
+    },
+    {
+      "specId": "m1-lockfile-diff",
+      "specType": "feature",
+      "number": 7,
+      "decision": "Fixed 'depgate: ' prefix on every log line; invisible-character hygiene test",
+      "rationale": "Workflow-command injection and Trojan Source defence",
+      "task": "Task 14",
+      "date": "2026-12-12",
+      "completedAt": "2026-12-12T10:14:16Z"
+    },
+    {
+      "specId": "m1-lockfile-diff",
+      "specType": "feature",
+      "number": 8,
+      "decision": "Test-only node:child_process in test/support/git-repo.ts and scripts/smoke-dist.mjs",
+      "rationale": "Integration and dist smoke tests need real git repos",
+      "task": "Task 13",
+      "date": "2026-12-12",
+      "completedAt": "2026-12-12T10:14:16Z"
+    },
+    {
+      "specId": "m1-lockfile-diff",
+      "specType": "feature",
+      "number": 9,
+      "decision": "Registry tarball URL wins over lockfile name/version; source swaps reported",
+      "rationale": "Phase 4 found relabel and source-swap hides",
+      "task": "Remediation",
+      "date": "2026-12-12",
+      "completedAt": "2026-12-12T10:14:16Z"
+    },
+    {
+      "specId": "m1-lockfile-diff",
+      "specType": "feature",
+      "number": 10,
+      "decision": "requirements options read in a first pass; every source per name@version tracked",
+      "rationale": "Phase 4 found an index-placement bypass",
+      "task": "Remediation",
+      "date": "2026-12-12",
+      "completedAt": "2026-12-12T10:14:16Z"
     }
   ]
 }

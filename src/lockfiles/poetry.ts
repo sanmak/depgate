@@ -116,6 +116,10 @@ function parse(input: ParseInput, budget: ParseBudgetLike): ParsedLockfile {
     if (type === 'git') origin = 'git';
     else if (type === 'url') origin = 'url';
     else if (type === 'legacy') registry = classifyPypiIndex(getString(source, 'url') ?? '');
+    else if (type !== undefined) {
+      out.invalid(`${name} (unknown source type)`); // never assume registry (evaluation G1)
+      continue;
+    }
 
     const key = normalisePypiName(name);
     // Dedupe identical entries only: the same version from another source is kept (evaluation F3).

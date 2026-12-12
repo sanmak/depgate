@@ -608,3 +608,73 @@ functionalityDepth is 6, and F1 is a P1 at MODERATE confidence (a hide path for 
 2. F2: diagnostic for uv missing/unknown source.
 3. F3: dedupe by source as well.
 4. F4/F5/F7: documentation and minor.
+
+
+## Implementation Evaluation — M1b + full spec, Iteration 2 (2026-12-12)
+
+Evaluator: fresh-context sub-agent. Reviewed commit a036011 (`pip.ts`, `diff.ts`, `poetry.ts`, `uv.ts`, new tests, AC3.5 and AC4.4). Read-only; probes run against the committed `dist/parse-worker.js` (updated in a036011).
+
+| Dimension | Score | Pass |
+| --- | --- | --- |
+| functionalityDepth | 8 | Yes |
+| designFidelity | 8 | Yes |
+| codeQuality | 8 | Yes |
+| testVerification | 7 | Yes |
+
+### Iteration-1 findings: status
+
+| Finding | Status | Evidence |
+| --- | --- | --- |
+| F1 pip index order / attached short options | Resolved | `pip.ts:73-117` two passes; `INDEX`/`EXTRA_SOURCE` accept `-iURL`/`-fURL`. Probes: `evil==1.0` then `--index-url …` → registry set; `-ihttps://…` → registry set; `-fhttps://…` → `extra-index-url` degraded; `--index-url \` continuation joined; two different indexes → last registry + `extra-index-url`. |
+| F2 uv missing/unknown source | Resolved | `uv.ts:131-142`: only editable/virtual/path/directory are first-party; others become `invalid-entry` (unverified). Probes for no-source and `{newkind}` both report it. |
+| F3 dual-source dedupe | Resolved | `uv.ts`, `poetry.ts` dedupe on name@version+origin+registry; probes now return both `registry` and `git` entries. |
+| F4 `# via` spoof | Accepted | Comment added at `pip.ts:129`; metadata only, never affects reporting. |
+| F5 `requirements/` layouts | Not resolved (Advisory, spec-defined v0.2) | |
+| F6 AC3.5 text | Resolved | AC3.5 now states position independence, attached options, unknown options counted. |
+| F7 silent option catch-all | Resolved | unknown options are counted as `unpinned` (probes: `--extra-index=…` abbreviation, bare `-i`, mid-line `--index-url` all surface an unverified diagnostic). |
+| F8 missing tests | Resolved | +52 lines `pip.test.ts`, +24 `uv.test.ts`, +11 `poetry.test.ts`, +21 `diff.test.ts`. |
+
+### diff.ts rewrite check
+`diff.ts:7-129` tracks all sources per name@version. A head source absent from base is reported once as `changed` with `previousSource` (AC4.3); same sources → not reported; base `'unavailable'` → every head entry `added` + `baselineUnavailable` (AC4.6, `baseSide === null`); new name → `added` (AC4.1); name present with other versions → `changed` with `previousVersion` (AC4.2); output remains unique per (lockfile, name, version) with merged direct/scope (AC4.4) and the sort is unchanged (AC4.5). Full suite green (22 files, 482 tests), including the npm-family and real-git tests; no regression found.
+
+### functionalityDepth — 8
+Evidence: all iteration-1 hide probes now surface a package or an unverified diagnostic; Python shapes (markers, hashes, continuations, ranges, `-e`/`-r`, homoglyphs, dual sources) behave as specified.
+Findings
+- G1 (LOW, 0.5) poetry source `type` outside git/url/legacy/directory/file (for example `weird`) is reported as plain `registry` with no diagnostic (`poetry.ts:114-118`); consistent with the spec but fail-open for future Poetry source kinds.
+- G2 (LOW, 0.4) `--extra-index-url` is only `degraded` although it is the dependency-confusion vector; spec-defined, M4 decision.
+- G3 (LOW, 0.4) The uv invalid-entry message says "invalid name or version" for an unknown source (`uv.ts:140`, via collector wording); cosmetic.
+
+### designFidelity — 8
+Evidence: requirements, DECISIONS.md and implementation notes updated; types unchanged; boundaries unchanged. Finding G4 (LOW, 0.4): `docs/threat-model.md` still absent (M6).
+
+### codeQuality — 8
+Evidence: the two-pass pip parser is clear and the option regexes are named and commented. Finding G5 (LOW, 0.4): `diffLockfile` loop variables `base` and `head` shadow the function parameters (`diff.ts:98-103`), which hurts readability.
+
+### testVerification — 7
+Evidence: 482 tests pass; typecheck and lint clean; new tests cover the probe shapes and the diff rewrite. Findings: G6 (LOW-MODERATE, 0.5) no test for an unknown poetry source type (G1) or for option abbreviations (`--extra-index=`); G7 (LOW, 0.4) the title-only AC coverage mapping is unchanged (Advisory); the worker bundle is exercised only by the smoke script.
+
+### Multi-Persona Review
+
+| id | persona | severity | confidence | finding | file:line | remediation |
+| --- | --- | --- | --- | --- | --- | --- |
+| G1 | Security | P3 | LOW (0.5) | Unknown poetry source type treated as registry silently | src/lockfiles/poetry.ts:114-118 | Flag unknown types as `invalid-entry` |
+| G2 | Security | P3 | LOW (0.4) | `--extra-index-url` only degraded | src/lockfiles/pip.ts:142-147 | M4 policy |
+| G6 | Testing | P3 | LOW-MODERATE (0.5) | No tests for unknown poetry type / option abbreviation | test/lockfiles/poetry.test.ts, pip.test.ts | Add |
+| G5 | Standards | P3 | LOW (0.4) | Shadowed names in diff loop | src/lockfiles/diff.ts:98-103 | Rename |
+| G3 | Correctness | P3 | LOW (0.4) | Misleading wording for unknown uv source | src/lockfiles/uv.ts:140 | Dedicated message |
+
+No P0 or P1 findings.
+
+### Test run
+
+Command: `npm test` (also `npm run -s typecheck`, `npm run -s lint`). Summary: 22 files, 482 tests passed; typecheck and lint clean. Bundle and coverage not run.
+
+### Verdict: pass
+
+All dimensions at or above 7 (8 / 8 / 8 / 7), scores not identical, no P0/P1 findings. Whole spec (AC1.1–AC7.2, AC5.10) is met with `PENDING_M1B` empty.
+
+### Remediation items (ordered)
+
+1. Optional: G1 diagnostic for unknown poetry source types, with G6 tests.
+2. G5 rename, G3 wording.
+3. Carry G2 to M4 and the threat model (M6).

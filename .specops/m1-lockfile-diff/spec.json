@@ -1,10 +1,10 @@
 {
   "id": "m1-lockfile-diff",
   "type": "feature",
-  "status": "implementing",
+  "status": "completed",
   "version": 1,
   "created": "2026-12-12T06:52:27Z",
-  "updated": "2026-12-12T09:11:40Z",
+  "updated": "2026-12-12T10:14:16Z",
   "specopsCreatedWith": "1.8.0",
   "specopsUpdatedWith": "1.8.0",
   "author": {
@@ -50,17 +50,35 @@
       "evaluatedAt": "2026-12-12T07:10:34Z"
     },
     "implementation": {
-      "scope": "M1a",
-      "iterations": 3,
+      "iterations": 5,
       "passed": true,
-      "scores": {
-        "functionalityDepth": 8,
-        "designFidelity": 8,
-        "codeQuality": 8,
-        "testVerification": 7
+      "m1a": {
+        "iterations": 3,
+        "scores": {
+          "functionalityDepth": 8,
+          "designFidelity": 8,
+          "codeQuality": 8,
+          "testVerification": 7
+        }
       },
-      "reviewVerdict": "pass",
-      "note": "Iteration 3 run beyond maxIterations 2 per maintainer done criterion; M1b evaluates the whole spec."
+      "m1b": {
+        "iterations": 2,
+        "scores": {
+          "functionalityDepth": 8,
+          "designFidelity": 8,
+          "codeQuality": 8,
+          "testVerification": 7
+        }
+      },
+      "reviewVerdict": "pass"
     }
+  },
+  "metrics": {
+    "tasksCompleted": 16,
+    "tasksTotal": 16,
+    "acceptanceCriteriaVerified": 46,
+    "acceptanceCriteriaDeferred": 0,
+    "tests": 483,
+    "notes": "Delivered as two PRs (M1a, M1b). AC count includes AC5.10."
   }
 }

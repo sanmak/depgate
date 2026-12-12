@@ -115,3 +115,13 @@ describe('poetry parser — M1b evaluation (F3)', () => {
     ]);
   });
 });
+
+describe('poetry parser — unknown source type (evaluation G1)', () => {
+  it('AC5.6 an unrecognised [package.source] type is invalid-entry, not silently "registry"', () => {
+    const text =
+      '[[package]]\nname = "x"\nversion = "1.0.0"\n\n[package.source]\ntype = "hg"\nurl = "https://example.com/x"\n\n[metadata]\nlock-version = "2.1"\n';
+    const result = parse(poetryParser, text, { manifest: '' });
+    expect(result.packages).toEqual([]);
+    expect(codes(result)).toEqual(['invalid-entry']);
+  });
+});

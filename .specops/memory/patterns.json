@@ -1,6 +1,115 @@
 {
   "version": 1,
-  "decisionCategories": [],
-  "fileOverlaps": [],
-  "learningPatterns": []
+  "decisionCategories": [
+    {
+      "category": "workflow",
+      "specs": [
+        "m0-scaffold",
+        "m1-lockfile-diff"
+      ],
+      "count": 2,
+      "lesson": "Verify tooling claims with a test (lockfile verification, lint bans): configuration that looks right can silently do nothing."
+    },
+    {
+      "category": "safety",
+      "specs": [
+        "m0-scaffold",
+        "m1-lockfile-diff"
+      ],
+      "count": 2,
+      "lesson": "Enforce security rules mechanically (lint, CI checks, tests), then prove each rule fires."
+    }
+  ],
+  "fileOverlaps": [
+    {
+      "file": "eslint.config.mjs",
+      "specs": [
+        "m0-scaffold",
+        "m1-lockfile-diff"
+      ],
+      "count": 2
+    },
+    {
+      "file": "package.json",
+      "specs": [
+        "m0-scaffold",
+        "m1-lockfile-diff"
+      ],
+      "count": 2
+    },
+    {
+      "file": "src/main.ts",
+      "specs": [
+        "m0-scaffold",
+        "m1-lockfile-diff"
+      ],
+      "count": 2
+    },
+    {
+      "file": "src/types.ts",
+      "specs": [
+        "m0-scaffold",
+        "m1-lockfile-diff"
+      ],
+      "count": 2
+    },
+    {
+      "file": "test/main.test.ts",
+      "specs": [
+        "m0-scaffold",
+        "m1-lockfile-diff"
+      ],
+      "count": 2
+    },
+    {
+      "file": ".github/workflows/ci.yml",
+      "specs": [
+        "m0-scaffold",
+        "m1-lockfile-diff"
+      ],
+      "count": 2
+    },
+    {
+      "file": "DECISIONS.md",
+      "specs": [
+        "m0-scaffold",
+        "m1-lockfile-diff"
+      ],
+      "count": 2
+    },
+    {
+      "file": "CLAUDE.md",
+      "specs": [
+        "m0-scaffold",
+        "m1-lockfile-diff"
+      ],
+      "count": 2
+    },
+    {
+      "file": "SPEC.md",
+      "specs": [
+        "m0-scaffold",
+        "m1-lockfile-diff"
+      ],
+      "count": 2
+    },
+    {
+      "file": "dist/index.js",
+      "specs": [
+        "m0-scaffold",
+        "m1-lockfile-diff"
+      ],
+      "count": 2
+    }
+  ],
+  "learningPatterns": [
+    {
+      "category": "security",
+      "specs": [
+        "m1-lockfile-diff"
+      ],
+      "count": 1,
+      "lesson": "Parsers of untrusted input must never drop data silently; every skip needs a diagnostic."
+    }
+  ]
 }
