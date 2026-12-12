@@ -189,7 +189,7 @@ Tests come first for the HTTP client, schemas, alias join, fix selection and cac
 
 ### Task 6: Version ordering (SemVer, PEP 440)
 
-**Status:** In Progress
+**Status:** Completed
 **Estimated Effort:** M
 **Dependencies:** Task 1
 **Priority:** High
@@ -208,19 +208,19 @@ Tests come first for the HTTP client, schemas, alias join, fix selection and cac
 
 **Acceptance Criteria:**
 
-- [ ] M2-AC5.3
+- [x] M2-AC5.3
 
 **Files to Modify:** `src/sources/versions/semver.ts`, `src/sources/versions/pep440.ts`, `test/sources/versions.test.ts`
 
 **Tests Required:**
 
-- [ ] `test/sources/versions.test.ts`
+- [x] `test/sources/versions.test.ts`
 
 ---
 
 ### Task 7: Fix selection
 
-**Status:** Pending
+**Status:** In Progress
 **Estimated Effort:** M
 **Dependencies:** Task 6
 **Priority:** High
