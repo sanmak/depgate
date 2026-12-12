@@ -172,19 +172,24 @@ function parseV1(input: ParseInput, budget: ParseBudgetLike): ParsedLockfile {
       out.invalid(entry.descriptors[0] ?? '');
       continue;
     }
-    if (entry.descriptors.some((d) => /@(?:file|link):/.test(d))) continue;
     // Alias: `alias@npm:real@range`.
     const alias = first.range.startsWith('npm:') ? splitDescriptor(first.range.slice(4)) : null;
     const name = alias?.name ?? first.name;
 
-    const info = classifyNpmResolved(entry.fields.get('resolved'), name);
+    const resolved = entry.fields.get('resolved');
+    // Classify by what gets installed (resolved), not by descriptors: one local
+    // descriptor must not hide a registry package (evaluation finding P1).
+    if (resolved === undefined && entry.descriptors.every((d) => /@(?:file|link):/.test(d)))
+      continue;
+    const info = classifyNpmResolved(resolved, name);
     if (info === 'first-party') continue;
     const version = entry.fields.get('version');
     if (version === undefined) {
       out.invalid(name);
       continue;
     }
-    out.add({ name, version, ...fromManifest(manifest, entry.descriptors), ...info });
+    const identity = out.reconcile(name, version, resolved);
+    out.add({ ...identity, ...fromManifest(manifest, entry.descriptors), ...info });
   }
   return out.result('yarn-v1');
 }

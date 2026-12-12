@@ -20,7 +20,13 @@ import {
   TooManyEntries,
   normaliseText,
 } from './limits.js';
-import { isValidNpmName, isValidPypiName, isValidVersion, normalisePypiName } from './names.js';
+import {
+  isValidNpmName,
+  isValidPypiName,
+  isValidVersion,
+  normalisePypiName,
+  tarballIdentity,
+} from './names.js';
 import { diagnostic } from './diagnostics.js';
 import { SafeParseError } from './safe-json.js';
 
@@ -40,6 +46,7 @@ export class PackageCollector {
   readonly packages: ResolvedPackage[] = [];
   readonly diagnostics: Diagnostic[] = [];
   private invalidCount = 0;
+  private mismatches = 0;
   private firstInvalid = '';
 
   constructor(
@@ -58,6 +65,30 @@ export class PackageCollector {
       return;
     }
     this.packages.push(this.ecosystem === 'PyPI' ? { ...p, name: normalisePypiName(name) } : p);
+  }
+
+  /**
+   * Trusts the registry tarball over the entry's own name/version (evaluation
+   * finding P1): a mismatch is reported once and the tarball identity is used,
+   * so a PR cannot relabel a new package as one already on base.
+   */
+  reconcile(
+    name: string,
+    version: string,
+    resolved: string | undefined,
+  ): { name: string; version: string } {
+    const fromUrl = tarballIdentity(resolved);
+    if (!fromUrl || (fromUrl.name === name && fromUrl.version === version))
+      return { name, version };
+    this.mismatches++;
+    if (this.mismatches === 1) {
+      this.note(
+        'invalid-entry',
+        'unverified',
+        `${name}@${version} does not match its resolved tarball ${fromUrl.name}@${fromUrl.version}; using the tarball`,
+      );
+    }
+    return fromUrl;
   }
 
   invalid(label: string): void {

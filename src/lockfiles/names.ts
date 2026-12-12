@@ -78,6 +78,40 @@ export function classifyNpmResolved(
   return { origin: 'registry', registry: cleanUrl(url, prefix) };
 }
 
+/**
+ * Name and version encoded in a registry tarball URL
+ * (`…/<name>/-/<basename>-<version>.tgz`, `…/@scope/<name>/-/…`, `…/@scope%2f<name>/-/…`).
+ * npm and yarn install what this URL serves, so a lockfile entry whose `name` or
+ * `version` disagrees with it is lying about what gets installed. null if not a
+ * registry tarball URL.
+ */
+export function tarballIdentity(
+  resolved: string | undefined,
+): { name: string; version: string } | null {
+  if (resolved === undefined) return null;
+  let url: URL;
+  try {
+    url = new URL(resolved);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
+  const path = url.pathname;
+  const marker = path.lastIndexOf('/-/');
+  if (marker === -1) return null;
+  const file = path.slice(marker + 3);
+  if (file.includes('/') || !file.endsWith('.tgz')) return null;
+
+  const before = path.slice(0, marker).split('/');
+  const tail = decodeURIComponent(before.at(-1) ?? '');
+  const prev = before.at(-2) ?? '';
+  const name = tail.startsWith('@') ? tail : prev.startsWith('@') ? `${prev}/${tail}` : tail;
+  const basename = name.slice(name.lastIndexOf('/') + 1);
+  const stem = file.slice(0, -'.tgz'.length);
+  if (!stem.startsWith(`${basename}-`)) return null;
+  return { name, version: stem.slice(basename.length + 1) };
+}
+
 /** Returns null for the public PyPI index, else the index URL without credentials. */
 export function classifyPypiIndex(index: string): string | null {
   let url: URL;

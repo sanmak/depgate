@@ -30,6 +30,30 @@ describe('ESLint bans (SPEC §9)', () => {
     expect(await ruleIds(code, PROBE)).toContain(rule);
   });
 
+  it.each([
+    [
+      "await import('node:child_process')",
+      "export const m = await import('node:child_process');\n",
+    ],
+    ["import('child_process')", "export const m = import('child_process');\n"],
+    ["import('node:vm')", "export const m = import('node:vm');\n"],
+    [
+      'createRequire',
+      "import { createRequire } from 'node:module';\nexport const r = createRequire(import.meta.url);\n",
+    ],
+    [
+      'module.createRequire',
+      "import mod from 'module';\nexport const r = mod.createRequire(import.meta.url);\n",
+    ],
+    ['process.binding', "export const b = process.binding('spawn_sync');\n"],
+    ['process.dlopen', "process.dlopen({ exports: {} }, '/tmp/x.node');\n"],
+  ])('AC7.2 bypass attempt via %s is rejected', async (_label, code) => {
+    const ids = await ruleIds(code, PROBE);
+    expect(ids.some((id) => id === 'no-restricted-syntax' || id === 'no-restricted-imports')).toBe(
+      true,
+    );
+  });
+
   it('AC7.2 a literal dynamic import is allowed', async () => {
     expect(await ruleIds("export const m = import('./x.js');\n", PROBE)).not.toContain(
       'no-restricted-syntax',

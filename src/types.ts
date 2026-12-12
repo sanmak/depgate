@@ -32,6 +32,11 @@ export interface DependencyChange {
   origin: Origin;
   /** null = the ecosystem's public registry; otherwise the custom registry/index URL. */
   registry: string | null;
+  /**
+   * Set when the same name@version was on base but from a different origin or
+   * registry (a source swap, AC4.3); holds the base source. previousVersion equals version.
+   */
+  previousSource?: { origin: Origin; registry: string | null };
   /** The base lockfile could not be read, so every head package is reported as added (AC4.6). */
   baselineUnavailable?: true;
   /** Reserved for M5 ("transitive via foo"). Not populated in M1. */

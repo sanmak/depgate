@@ -61,13 +61,26 @@ describe('diffLockfile', () => {
     expect(change?.previousVersion).toBe('3.0.0');
   });
 
-  it('AC4.3 does not report a version already on base, even if moved, now direct, rescoped or re-registered', () => {
+  it('AC4.3 does not report a version already on base, even if moved, now direct or rescoped', () => {
     const base = [pkg('lodash', '4.17.15', { direct: false, scope: 'development' })];
-    const head = [
-      pkg('lodash', '4.17.15', { direct: true, scope: 'runtime', registry: 'https://npm.corp' }),
-    ];
+    const head = [pkg('lodash', '4.17.15', { direct: true, scope: 'runtime' })];
     expect(diff(base, head)).toEqual([]);
   });
+
+  it.each([
+    ['registry → git', { origin: 'git' as const }],
+    ['public → custom registry', { registry: 'https://npm.corp' }],
+  ])(
+    'AC4.3 a same-version source swap (%s) is reported as changed with the previous source',
+    (_label, extra) => {
+      const [change] = diff([pkg('lodash', '4.17.21')], [pkg('lodash', '4.17.21', extra)]);
+      expect(change).toMatchObject({
+        kind: 'changed',
+        previousVersion: '4.17.21',
+        previousSource: { origin: 'registry', registry: null },
+      });
+    },
+  );
 
   it('AC4.3 a vulnerable package already on base is not reported when another package changes', () => {
     const base = [pkg('lodash', '4.17.15'), pkg('left-pad', '1.0.0')];

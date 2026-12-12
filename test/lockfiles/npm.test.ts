@@ -137,3 +137,50 @@ describe('npm parser — real world (actions/typescript-action, commit-pinned)',
     ]);
   });
 });
+
+describe('npm parser — evaluation remediation (P1)', () => {
+  const lock = (entry: Record<string, unknown>) =>
+    JSON.stringify({ lockfileVersion: 3, packages: { '': {}, 'node_modules/evil': entry } });
+
+  it('AC5.6 a name that disagrees with the registry tarball reports the tarball identity', () => {
+    const result = parse(
+      npmParser,
+      lock({
+        name: 'lodash',
+        version: '4.17.21',
+        resolved: 'https://registry.npmjs.org/evil/-/evil-1.0.0.tgz',
+      }),
+    );
+    expect(summary(result)).toEqual(['evil@1.0.0 transitive runtime registry']);
+    expect(result.diagnostics.map((d) => [d.code, d.impact])).toEqual([
+      ['invalid-entry', 'unverified'],
+    ]);
+    expect(result.diagnostics[0]?.message).toContain('does not match');
+  });
+
+  it('AC5.6 a version that disagrees with the tarball is caught too (scoped, custom registry)', () => {
+    const result = parse(
+      npmParser,
+      lock({
+        name: '@corp/ui',
+        version: '1.0.0',
+        resolved: 'https://npm.corp.example/r/@corp/ui/-/ui-6.6.6.tgz',
+      }),
+    );
+    expect(summary(result)).toEqual([
+      '@corp/ui@6.6.6 transitive runtime registry https://npm.corp.example/r',
+    ]);
+  });
+
+  it('AC3.1 a consistent scoped tarball with an encoded slash produces no diagnostic', () => {
+    const result = parse(
+      npmParser,
+      lock({
+        name: '@corp/ui',
+        version: '1.2.0',
+        resolved: 'https://npm.corp.example/@corp%2fui/-/ui-1.2.0.tgz',
+      }),
+    );
+    expect(codes(result)).toEqual([]);
+  });
+});

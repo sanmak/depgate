@@ -290,3 +290,104 @@ All four dimensions are at or above 7 (8 / 7 / 7 / 8). Scores are not identical.
 6. **CC-13 / TC-6**: Define and test base-side `git-error` and symlink-base behaviour.
 7. **CT-10**: Fix the `2.0` vs `2.0.0` row and define `rc`/PEP 440 tokenisation and numeric pre-release comparison.
 8. **CC-12 / DC-11 / CC-14**: Budget processing order, `@actions/exec` subpath lint pattern, and transitive scope for poetry/berry.
+
+
+## Implementation Evaluation — M1a, Iteration 1 (2026-12-12)
+
+Evaluator: fresh-context sub-agent. Scope: Tasks 1–8, 12 (npm family), 13–16. Python (Tasks 9–11, AC3.4–AC3.7) deferred to M1b and not penalised; Python lockfiles are confirmed not silently skipped (`src/lockfiles/index.ts:146-155`, test `collect.test.ts:339`).
+
+| Dimension | Score | Pass |
+| --- | --- | --- |
+| functionalityDepth | 6 | No |
+| designFidelity | 8 | Yes |
+| codeQuality | 8 | Yes |
+| testVerification | 7 | Yes |
+
+### functionalityDepth — 6
+
+Evidence
+- Core flow works: merge-base diff, renames, symlink/submodule, AC4.6 baseline fallback, budgets and yarn/pnpm/npm parsers behave as specified; `npm test` 372/372.
+- Probe against the shipped `dist/parse-worker.js` (read-only script in scratchpad) showed two ways a PR can add a registry package that the diff never reports:
+  - yarn v1 header `"evil@^1.0.0", "evil@file:./x":` with a registry `resolved` returned `packages: []` and only a `manifest-unavailable` (degraded) diagnostic. Cause: `src/lockfiles/yarn.ts:175` `if (entry.descriptors.some((d) => /@(?:file|link):/.test(d))) continue;` skips the whole entry if ANY descriptor is local, ignoring `resolved`.
+  - npm `node_modules/evil: {name:"lodash", version:"4.17.21", resolved:".../evil/-/evil-1.0.0.tgz"}` is reported as `lodash@4.17.21 registry`, which exists on base, so nothing is reported (`src/lockfiles/npm.ts:57-60`: name/version are trusted and never cross-checked against `resolved`; `names.ts:70-78` only derives a registry prefix from the tarball URL).
+- AC4.3 by design suppresses any name@version already on base even if origin changes registry → git/url (`diff.ts:86`).
+
+Findings
+- F1 (HIGH, 0.90) yarn v1 `some()` skip hides a package; consequence: new dependency invisible to every later check, and no unverified diagnostic.
+- F2 (MODERATE, 0.70) npm/pnpm/berry name+version are lockfile-asserted and not tied to `resolved`/tarball name (classic lockfile injection); consequence: gate bypass by relabelling.
+- F3 (MODERATE, 0.60) Same name@version moving from registry to `git`/`url` origin is dropped (AC4.3, spec-conformant but a hide vector; spec says integrity-only is M3, origin change is not integrity-only).
+- F4 (LOW, 0.5) `readSide` catch labels any thrown error (including worker spawn failure) as `git-error` (`index.ts:134-136`).
+- F5 [Advisory] `pnpm.ts:104,102` `push(...bigArray)` can throw RangeError on very large importer maps; fails safe to `malformed`.
+
+### designFidelity — 8
+
+Evidence
+- Git only via `src/git.ts` with arg arrays, `silent: true`, SHA validation (`git.ts:7,38-44,98-101`); base read at the merge base (`index.ts:80-81,171`); `--no-textconv`, `--no-ext-diff`; paths cannot inject options because they follow `sha:`.
+- YAML core schema, tags/anchors/aliases/merge/duplicates rejected, linear duplicate check, pre-pass depth caps (`safe-parse.ts:21-85`); probes with 100k compact `- - -`, `? ?`, `a: a:` inputs returned `malformed` in under 0.4 s.
+- Worker with hard terminate and 1 GiB heap cap; fresh worker after kill (`worker-host.ts:44-97`); all logging prefixed `depgate: ` and sanitised (`main.ts:12,15-28`).
+- Recorded deviations (worker thread, berry 4–10, `uniqueKeys:false`, direct = root or workspace) are justified in `implementation.md`.
+
+Findings
+- F6 (MODERATE, 0.65) Base-side diagnostics stay `impact: 'unverified'` (`index.ts:176`), but the catalogue says base-side impact is carried by `baseline-unavailable` (`requirements.md` catalogue note). M4 reading `impact` literally would block on a base problem.
+- F7 (LOW, 0.5) `docs/threat-model.md` referenced by CLAUDE.md does not exist yet, so the F2/F3 risks are unrecorded (M6 item).
+- F8 (LOW, 0.5) Python families reuse code `unsupported-version` with a free-text "M1b" message (`index.ts:150`), which M4 cannot distinguish from a real version problem; acceptable as a transitional measure.
+
+### codeQuality — 8
+
+Evidence
+- Small modules with clear boundaries; parsers pure; `PackageCollector` and `runParser` centralise validation and exception to diagnostic conversion (`collector.ts:39-125`); prototype-safe guards (`guards.ts`); strict types, lint and typecheck clean.
+- Worker host settles once, removes listeners, `kill()` nulls `worker` synchronously so no double-terminate race (`worker-host.ts:44-48,56-65`).
+
+Findings
+- F9 (MODERATE, 0.6) The lint ban is bypassable: `await import('node:child_process')` and `createRequire(import.meta.url)('node:child_process')` both pass `npx eslint --stdin --stdin-filename src/x.ts` (verified). `eslint.config.mjs:36-41` only bans non-literal `ImportExpression`.
+- F10 (LOW, 0.5) No `error` listener between parses: a worker error while idle would be an unhandled `error` event on the main thread (`worker-host.ts:90-92`); very unlikely.
+- F11 (LOW, 0.5) `logDiff` emits one line per change with no cap (`main.ts:40`); up to millions of lines for hostile lockfiles. Bounded by the 200 MiB budget but noisy.
+- F12 [Advisory] `sanitizeForLog` can return 201 chars after the leading-space fix (`sanitize.ts:21`); `setFailed(error.message)` in `main.ts:98` is unsanitised (runner escapes it, so only cosmetic).
+
+### testVerification — 7
+
+Evidence
+- Suite run: 19 files, 372 tests pass. Real-git integration tests (`lockfiles.git.test.ts`, `main.test.ts:100-130`), real-world pinned fixtures, a hostile corpus with prototype-pollution `afterEach`, stand-in workers for terminate/crash/exit, and lint-ban tests via the ESLint API.
+- Tests assert exact outputs (package lists, diagnostic codes/sides/impact), so they would fail on wrong behaviour in most areas.
+
+Findings
+- F13 (HIGH, 0.85) No test covers a yarn v1 header mixing a `file:`/`link:` descriptor with a registry range, nor an npm entry whose `name`/`version` disagree with `resolved`; the F1 and F2 bugs are untested.
+- F14 (MODERATE, 0.7) `test/spec-coverage.test.ts:32-38` only checks that an AC id appears in some test title; `hostile.test.ts` tags every row with AC5.2/5.6/5.7/5.8, so coverage is nominal.
+- F15 (MODERATE, 0.6) `hostile.test.ts` AC5.3 YAML tests are tolerant (`every(...)` over a possibly empty list, "malformed if anything"), so they pass vacuously if packages are empty; the real worker bundle is exercised only in `scripts/smoke-dist.mjs`, not in `npm test`.
+- F16 [Advisory] The parse-timeout unit test relies on the 1000-tick check granularity (`budgetMs: -1` with 5 000 entries).
+
+### Multi-Persona Review
+
+| id | persona | severity | confidence | finding | file:line | remediation |
+| --- | --- | --- | --- | --- | --- | --- |
+| P1-1 | Security | P1 | HIGH (0.90) | yarn v1 entry with any `file:`/`link:` descriptor is skipped even when `resolved` is a registry tarball; PR hides a new dependency with no unverified diagnostic | src/lockfiles/yarn.ts:175 | Decide first-party from `resolved` only (or require every descriptor local); emit `invalid-entry` on mixed headers; add hostile fixture + test |
+| P1-2 | Security | P1 | MODERATE (0.70) | Entry name/version are not validated against `resolved` tarball (`.../<name>/-/<name>-<ver>.tgz`); relabelling a new package as one already on base hides it | src/lockfiles/npm.ts:57-72, names.ts:70-78 | When the tarball URL has a `/-/` form on a registry, require its name/version to match, else `invalid-entry` (unverified) or report by tarball identity |
+| P2-1 | Security | P2 | MODERATE (0.60) | Same name@version moving registry → git/url is dropped by the diff | src/lockfiles/diff.ts:86 | Treat an origin or registry change as `changed` (or add a flag M3 reads); update AC4.3 |
+| P2-2 | Standards | P2 | MODERATE (0.60) | Lint ban bypass via literal dynamic import and `createRequire` | eslint.config.mjs:36-41 | Ban `ImportExpression` with banned literals and `node:module` `createRequire`; extend lint-bans tests |
+| P2-3 | Correctness | P2 | MODERATE (0.65) | Base-side diagnostics keep `impact: unverified` | src/lockfiles/index.ts:176 | Downgrade base-side diagnostics to `degraded`, or document that M4 must key on `side` |
+| P2-4 | Testing | P2 | HIGH (0.85) | No tests for the P1 cases | test/lockfiles/yarn.test.ts, npm.test.ts | Add tests first, then fix |
+| P2-5 | Testing | P2 | MODERATE (0.70) | Spec-coverage check is title-only; AC tags on `it.each` rows overstate coverage | test/spec-coverage.test.ts:32 | Tag only the rows that assert the AC; consider an explicit AC to test map |
+| P3-1 | Correctness | P3 | LOW (0.5) | Parse/worker failures are labelled `git-error` | src/lockfiles/index.ts:134-136 | Separate the catch for git and parse |
+| P3-2 | Security | P3 | LOW (0.5) | Unbounded per-change log lines | src/main.ts:40 | Cap logged changes (for example 500) with a summary line |
+| P3-3 | Correctness | P3 | LOW (0.5) | `push(...arr)` RangeError risk on huge maps | src/lockfiles/pnpm.ts:102,117 | Use loops |
+| P3-4 | Correctness | P3 | LOW (0.45) | Idle worker `error` event unhandled | src/lockfiles/worker-host.ts:36-42 | Attach a persistent error handler |
+| P3-5 | Standards | P3 | LOW (0.5) | `docs/threat-model.md` missing; pending Python reuse of `unsupported-version` | CLAUDE.md, src/lockfiles/index.ts:150 | Track for M6/M1b |
+
+### Test run
+
+Command: `npm test` (plus `npm run -s typecheck`, `npm run -s lint`).
+Summary: 19 test files, 372 tests, all passed (about 4.7 s); typecheck and lint clean. `npm run bundle` and coverage not run (read-only evaluation). Additional read-only probes were run against `dist/parse-worker.js` and ESLint stdin (no repo files modified).
+
+### Verdict: fail
+
+functionalityDepth is 6 (below 7), and P1-1 is a HIGH-confidence P1 (P1-2 is a MODERATE P1).
+
+### Remediation items (ordered)
+
+1. P1-1: fix the yarn v1 skip rule; add a hostile fixture and tests first.
+2. P1-2: cross-check name/version against the `resolved` tarball for npm, pnpm and yarn; test the mismatch.
+3. P2-1: decide and implement the origin/registry-change policy (amend AC4.3 and DECISIONS.md if kept as is).
+4. P2-3: settle base-side `impact` semantics.
+5. P2-2: close the lint-ban bypasses and extend `lint-bans.test.ts`.
+6. P2-5 / F15: tighten AC-to-test mapping and make AC5.3 YAML assertions non-vacuous.
+7. P3 items.

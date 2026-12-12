@@ -129,7 +129,8 @@ describe('throughput (AC5.5, NFR)', () => {
     const entries: string[] = ['"":{"name":"app"}'];
     let size = 0;
     for (let i = 0; size < bytes; i++) {
-      const e = `"node_modules/package-${i}":{"version":"1.${i % 50}.${i % 7}","resolved":"https://registry.npmjs.org/package-${i}/-/package-${i}-1.0.0.tgz","integrity":"sha512-${'A'.repeat(40)}","dev":${i % 2 === 0}}`;
+      const v = `1.${i % 50}.${i % 7}`;
+      const e = `"node_modules/package-${i}":{"version":"${v}","resolved":"https://registry.npmjs.org/package-${i}/-/package-${i}-${v}.tgz","integrity":"sha512-${'A'.repeat(40)}","dev":${i % 2 === 0}}`;
       entries.push(e);
       size += e.length;
     }

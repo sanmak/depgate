@@ -83,7 +83,8 @@ export function diffLockfile(
   for (const [name, versions] of headSide) {
     const baseVersions: Map<string, ResolvedPackage> | undefined = baseSide.get(name);
     for (const [version, p] of versions) {
-      if (baseVersions?.has(version)) continue;
+      const same = baseVersions?.get(version);
+      if (same && same.origin === p.origin && same.registry === p.registry) continue;
       const change: DependencyChange = {
         pkg: { ecosystem, name, version },
         kind: baseVersions ? 'changed' : 'added',
@@ -93,8 +94,13 @@ export function diffLockfile(
         origin: p.origin,
         registry: p.registry,
       };
-      if (baseVersions)
+      if (same) {
+        // Source swap: same version, different origin/registry (evaluation finding).
+        change.previousVersion = version;
+        change.previousSource = { origin: same.origin, registry: same.registry };
+      } else if (baseVersions) {
         change.previousVersion = pickPreviousVersion([...baseVersions.keys()], version);
+      }
       if (base === 'unavailable') change.baselineUnavailable = true;
       changes.push(change);
     }

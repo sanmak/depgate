@@ -15,6 +15,8 @@ const RESTRICTED_PATHS = [
   },
   { name: 'child_process', message: 'Use node: prefix, and see SPEC §9.' },
   { name: 'node:vm', message: 'No dynamic code (SPEC §9).' },
+  { name: 'node:module', message: 'createRequire can load child_process (SPEC §9).' },
+  { name: 'module', message: 'createRequire can load child_process (SPEC §9).' },
 ];
 
 export default tseslint.config(
@@ -42,6 +44,20 @@ export default tseslint.config(
         {
           selector: 'ImportExpression[source.type!="Literal"]',
           message: 'Dynamic import of a computed path is not allowed (SPEC §9).',
+        },
+        {
+          selector: 'ImportExpression[source.value=/^(node:)?(child_process|vm|module)$/]',
+          message: 'Dynamic import of a banned module (SPEC §9).',
+        },
+        {
+          selector:
+            "CallExpression[callee.name='createRequire'], MemberExpression[property.name='createRequire']",
+          message: 'createRequire is not allowed (SPEC §9).',
+        },
+        {
+          selector:
+            "MemberExpression[object.name='process'][property.name=/^(binding|_linkedBinding|dlopen)$/]",
+          message: 'Native bindings are not allowed (SPEC §9).',
         },
       ],
       'no-restricted-imports': ['error', { paths: [...RESTRICTED_PATHS, EXEC_BOUNDARY] }],

@@ -164,3 +164,29 @@ describe('yarn parser — real world (commit-pinned)', () => {
     expect(result.packages.filter((p) => p.name === 'typescript')).toHaveLength(1);
   });
 });
+
+describe('yarn v1 — evaluation remediation (P1)', () => {
+  it('AC3.3a an entry mixing a local and a registry descriptor is still reported (classified by resolved)', () => {
+    const text =
+      '# yarn lockfile v1\n\n"evil@^1.0.0", "evil@file:./x":\n  version "1.0.0"\n  resolved "https://registry.yarnpkg.com/evil/-/evil-1.0.0.tgz#abc"\n';
+    expect(summary(parse(yarnParser, text, { manifest: '{}' }))).toEqual([
+      'evil@1.0.0 transitive unknown registry',
+    ]);
+  });
+
+  it('AC3.3a a purely local entry without resolved is skipped', () => {
+    const text =
+      '# yarn lockfile v1\n\n"local@file:../local", "local@link:../local":\n  version "0.1.0"\n';
+    expect(parse(yarnParser, text, { manifest: '{}' }).packages).toEqual([]);
+  });
+
+  it('AC5.6 a name/version that disagrees with the registry tarball reports the tarball identity', () => {
+    const text =
+      '# yarn lockfile v1\n\nlodash@^4.17.0:\n  version "4.17.21"\n  resolved "https://registry.yarnpkg.com/evil/-/evil-1.0.0.tgz#abc"\n';
+    const result = parse(yarnParser, text, { manifest: '{}' });
+    expect(summary(result)).toEqual(['evil@1.0.0 transitive unknown registry']);
+    expect(result.diagnostics.map((d) => [d.code, d.impact])).toEqual([
+      ['invalid-entry', 'unverified'],
+    ]);
+  });
+});

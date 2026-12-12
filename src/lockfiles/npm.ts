@@ -66,9 +66,10 @@ function parse(input: ParseInput, budget: ParseBudgetLike): ParsedLockfile {
     }
 
     const top = topLevelName(key, workspaceDirs);
+    const identity = out.reconcile(name, version, resolved);
     out.add({
-      name,
-      version,
+      name: identity.name,
+      version: identity.version,
       direct: top !== null && declared.has(top),
       scope:
         getBoolean(entry, 'dev') || getBoolean(entry, 'devOptional') ? 'development' : 'runtime',

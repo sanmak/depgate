@@ -97,7 +97,7 @@ describe('collectChanges', () => {
       diff: [modified('web/yarn.lock')],
       files: {
         [`${MB}:web/yarn.lock`]: lock,
-        [`${HEAD}:web/yarn.lock`]: lock.replace('4.18.2', '4.19.0'),
+        [`${HEAD}:web/yarn.lock`]: lock.replaceAll('4.18.2', '4.19.0'),
         [`${HEAD}:web/package.json`]: fixture('yarn/v1-basic.package.json'),
       },
     });
