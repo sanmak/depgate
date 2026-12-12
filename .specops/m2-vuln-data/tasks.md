@@ -256,7 +256,7 @@ Tests come first for the HTTP client, schemas, alias join, fix selection and cac
 
 ### Task 8: CVSS scoring
 
-**Status:** In Progress
+**Status:** Completed
 **Estimated Effort:** L
 **Dependencies:** Task 1
 **Priority:** High
@@ -276,13 +276,13 @@ Tests come first for the HTTP client, schemas, alias join, fix selection and cac
 
 **Acceptance Criteria:**
 
-- [ ] M2-AC3.2 (vector scoring and per-list preference), M2-AC3.3 (unparseable vectors)
+- [x] M2-AC3.2 (vector scoring and per-list preference), M2-AC3.3 (unparseable vectors)
 
 **Files to Modify:** `src/sources/cvss.ts`, `src/sources/cvss4-table.ts`, `test/sources/cvss.test.ts`, `DECISIONS.md`
 
 **Tests Required:**
 
-- [ ] `test/sources/cvss.test.ts`
+- [x] `test/sources/cvss.test.ts`
 
 ---
 
