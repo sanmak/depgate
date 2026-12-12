@@ -4,7 +4,7 @@
 import { readFileSync, statSync } from 'node:fs';
 import { MAX_EVENT_BYTES } from './lockfiles/limits.js';
 import { getRecord, getString } from './lockfiles/guards.js';
-import { parseJsonSafe } from './lockfiles/safe-parse.js';
+import { parseJsonSafe } from './lockfiles/safe-json.js';
 
 const SHA = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
 

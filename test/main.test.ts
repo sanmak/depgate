@@ -23,6 +23,8 @@ vi.mock('@actions/core', () => ({
 
 const core = await import('@actions/core');
 const { run } = await import('../src/main.js');
+const { inProcessParse } = await import('../src/lockfiles/registry.js');
+const deps = { parse: inProcessParse() };
 
 const repos: TempRepo[] = [];
 afterEach(() => {
@@ -103,7 +105,7 @@ describe('run', () => {
     r.write('README.md', 'b');
     const head = r.commit('docs');
     const started = performance.now();
-    const result = await run(prEnv(r, base, head));
+    const result = await run(prEnv(r, base, head), deps);
     const elapsed = performance.now() - started;
     expect(result.decision).toBe('allow');
     expect(core.startGroup).not.toHaveBeenCalled();
@@ -127,7 +129,7 @@ describe('run', () => {
     r.write('svc/package-lock.json', packageLock({ ms: '2.1.3' }));
     const head = r.commit('add lockfiles');
 
-    await run(prEnv(r, base, head));
+    await run(prEnv(r, base, head), deps);
 
     expect(core.startGroup).toHaveBeenCalledOnce();
     expect(core.startGroup).toHaveBeenCalledWith('depgate: lockfile changes');

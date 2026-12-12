@@ -66,6 +66,30 @@ describe('parseYamlSafe', () => {
   });
 });
 
+describe('parseYamlSafe nesting guard (DoS found in M1 hostile testing)', () => {
+  it('AC5.3 rejects flow nesting deeper than 64 before the composer runs', () => {
+    const text = `a: ${'{a: '.repeat(20_000)}1${'}'.repeat(20_000)}\n`;
+    const started = performance.now();
+    expect(() => parseYamlSafe(text)).toThrow(/nesting/);
+    expect(performance.now() - started).toBeLessThan(1_000);
+  });
+
+  it('AC5.3 accepts flow nesting of 64', () => {
+    expect(() => parseYamlSafe(`a: ${'['.repeat(64)}${']'.repeat(64)}\n`)).not.toThrow();
+  });
+
+  it('AC5.3 brackets inside quoted scalars and comments do not count', () => {
+    const text = `a: "${'['.repeat(100)}"\nb: '${'{'.repeat(100)}'\n# ${'['.repeat(100)}\n`;
+    expect(() => parseYamlSafe(text)).not.toThrow();
+  });
+
+  it('AC5.3 rejects indentation deeper than 256 columns', () => {
+    let text = '';
+    for (let i = 0; i < 200; i++) text += `${' '.repeat(i * 2)}a:\n`;
+    expect(() => parseYamlSafe(`${text}${' '.repeat(400)}b: 1\n`)).toThrow(/indentation/);
+  });
+});
+
 describe('parseJsonSafe', () => {
   it('parses JSON', () => {
     expect(parseJsonSafe('{"a":1}')).toEqual({ a: 1 });
@@ -91,5 +115,39 @@ describe('parseJsonSafe', () => {
     } catch (error) {
       expect(error).toBeInstanceOf(SafeParseError);
     }
+  });
+});
+
+describe('parseYamlSafe key checks scale linearly (second DoS found in M1 hostile testing)', () => {
+  it('AC5.5 duplicate-key checking scales linearly (quadratic would be ~16x for 4x keys)', () => {
+    const doc = (n: number) => {
+      const lines = ['a:\n'];
+      for (let i = 0; i < n; i++) lines.push(`  k${i}: 1\n`);
+      return lines.join('');
+    };
+    // Best of three, to keep scheduler and GC noise out of the ratio.
+    const time = (text: string) =>
+      Math.min(
+        ...[0, 1, 2].map(() => {
+          const started = performance.now();
+          parseYamlSafe(text);
+          return performance.now() - started;
+        }),
+      );
+    const small = doc(10_000);
+    const large = doc(40_000);
+    const ratio = time(large) / Math.max(1, time(small));
+    expect(ratio).toBeLessThan(10);
+  });
+
+  it('AC5.8 a duplicate key far apart is still rejected', () => {
+    const lines = ['a:\n', '  dup: 1\n'];
+    for (let i = 0; i < 10_000; i++) lines.push(`  k${i}: 1\n`);
+    lines.push('  dup: 2\n');
+    expect(() => parseYamlSafe(lines.join(''))).toThrow(/duplicate YAML key/);
+  });
+
+  it('AC5.1 complex (non-scalar) keys are rejected', () => {
+    expect(() => parseYamlSafe('? [a, b]\n: 1\n')).toThrow(SafeParseError);
   });
 });

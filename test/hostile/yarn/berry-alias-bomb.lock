@@ -1,0 +1,5 @@
+__metadata:
+  version: 8
+base: &b
+  version: 1.0.0
+"ms@npm:^2": *b

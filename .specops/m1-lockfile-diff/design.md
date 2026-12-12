@@ -49,7 +49,10 @@ Paths follow `<sha>:` so they can never be parsed as options; paths containing N
 **Problem with the tip:** if `main` removed `pkg@1.0` after the PR branched, diffing tip→head shows `pkg@1.0` as added by the PR (false block); if `main` added a vulnerable package, the PR looks like it removed it (harmless). The merge base reports exactly what the PR changed (GitHub's own PR diff is three-dot).
 **Decision:** `diffBase = git merge-base base_sha head_sha`. Task 3 (with the code): SPEC.md §9 becomes "Read the base version of files with `git show <merge_base>:<path>`, where `merge_base = git merge-base <base_sha> <head_sha>` …"; CLAUDE.md's non-negotiable line is updated the same way; DECISIONS.md logs it. Merge-base failure → `git-error` (hint `fetch-depth: 0`).
 
-### D4: Budgets — cooperative per-file, aggregate cross-file
+### D4: Budgets — per-file hard limit in a worker thread, aggregate cross-file
+
+> **Revised during implementation (2026-12-12, maintainer decision).** Hostile testing measured `yaml` at ~0.7 s/MiB on key-dense input (worst case ~35 s at 50 MiB) and found two `yaml` DoS shapes (deep flow nesting; quadratic `uniqueKeys`). Option (2) below is now the decision: every parse runs in `src/lockfiles/parse-worker.ts` (bundled to `dist/parse-worker.js`) via `src/lockfiles/worker-host.ts`, which terminates the worker at budget + 1 s and caps its heap at 1 GiB. `safe-parse.ts` adds a linear Lexer pre-pass (flow depth ≤ 64, indentation ≤ 256) and a linear duplicate-key check. The original text is kept below for the record.
+
 
 **Context:** SPEC §9: cap parse time. Synchronous JS can only be interrupted from another thread.
 **Options:** (1) cooperative deadline checked every 1 000 entries in our loops + size caps bounding the one library call; (2) a `worker_threads` Worker per file, `terminate()` on timeout.

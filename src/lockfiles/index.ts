@@ -8,11 +8,11 @@ import type {
   EcosystemId,
   LockfileDiffResult,
   LockfileFamily,
-  LockfileParser,
   LockfileSummary,
+  ParseInput,
   ParsedLockfile,
 } from '../types.js';
-import { diagnostic, runParser } from './collector.js';
+import { diagnostic } from './diagnostics.js';
 import { manifestPathFor, selectLockfiles, type SelectedLockfile } from './detect.js';
 import { diffLockfile } from './diff.js';
 import {
@@ -20,18 +20,22 @@ import {
   MAX_LOCKFILE_BYTES,
   MAX_MANIFEST_BYTES,
   PARSE_BUDGET_MS,
-  ParseBudget,
   type Clock,
 } from './limits.js';
-import { npmParser } from './npm.js';
-import { pnpmParser } from './pnpm.js';
-import { yarnParser } from './yarn.js';
 
-export const PARSERS: Partial<Record<LockfileFamily, LockfileParser>> = {
-  'npm-lock': npmParser,
-  'pnpm-lock': pnpmParser,
-  'yarn-lock': yarnParser,
-};
+/** Families with a parser in this build (kept in sync with registry.ts by a test). */
+export const PARSED_FAMILIES: ReadonlySet<LockfileFamily> = new Set([
+  'npm-lock',
+  'pnpm-lock',
+  'yarn-lock',
+]);
+
+/** Parses one lockfile side. Production: worker thread (worker-host.ts). Tests: in-process. */
+export type ParseFn = (
+  family: LockfileFamily,
+  input: ParseInput,
+  budgetMs: number,
+) => Promise<ParsedLockfile>;
 
 const ECOSYSTEM: Record<LockfileFamily, EcosystemId> = {
   'npm-lock': 'npm',
@@ -43,8 +47,8 @@ const ECOSYSTEM: Record<LockfileFamily, EcosystemId> = {
 };
 
 export interface CollectOptions {
+  parse: ParseFn;
   clock?: Clock;
-  parsers?: Partial<Record<LockfileFamily, LockfileParser>>;
 }
 
 type Side = 'base' | 'head';
@@ -65,10 +69,9 @@ function withSide(diags: Diagnostic[], side: Side): Diagnostic[] {
 export async function collectChanges(
   git: Git,
   pr: { baseSha: string; headSha: string },
-  options: CollectOptions = {},
+  options: CollectOptions,
 ): Promise<LockfileDiffResult> {
   const clock = options.clock ?? Date.now;
-  const parsers = options.parsers ?? PARSERS;
   const result: LockfileDiffResult = { lockfiles: [], changes: [], diagnostics: [] };
 
   let mergeBase: string;
@@ -91,7 +94,7 @@ export async function collectChanges(
   async function readSide(
     sha: string,
     path: string,
-    parser: LockfileParser,
+    family: LockfileFamily,
     side: Side,
   ): Promise<SideResult> {
     const fail = (code: Diagnostic['code'], message: string): SideResult => ({
@@ -108,7 +111,7 @@ export async function collectChanges(
 
       let manifest: string | undefined;
       let manifestProblem: string | undefined;
-      const manifestPath = parser.manifest ? manifestPathFor(path, parser.family) : null;
+      const manifestPath = manifestPathFor(path, family);
       if (manifestPath) {
         const mSize = await git.blobSize(sha, manifestPath);
         if (mSize === null) manifestProblem = `${manifestPath} not found`;
@@ -119,10 +122,10 @@ export async function collectChanges(
       }
 
       const budgetMs = Math.min(PARSE_BUDGET_MS, aggregate.remainingMs());
-      const parsed = runParser(
-        parser,
+      const parsed = await options.parse(
+        family,
         { path, content, manifest, manifestProblem },
-        new ParseBudget(budgetMs, clock),
+        budgetMs,
       );
       return {
         kind: 'parsed',
@@ -140,8 +143,7 @@ export async function collectChanges(
     result.lockfiles.push(summary);
     if (lockfile.status === 'deleted') continue;
 
-    const parser = parsers[lockfile.family];
-    if (!parser) {
+    if (!PARSED_FAMILIES.has(lockfile.family)) {
       result.diagnostics.push(
         diagnostic(
           lockfile.path,
@@ -155,7 +157,7 @@ export async function collectChanges(
 
     try {
       if (aggregate.exhausted()) throw new BudgetExhausted();
-      const head = await readSide(pr.headSha, lockfile.path, parser, 'head');
+      const head = await readSide(pr.headSha, lockfile.path, lockfile.family, 'head');
       if (head.kind === 'failed' || head.parsed.format === null) {
         result.diagnostics.push(
           ...(head.kind === 'failed' ? head.diagnostics : head.parsed.diagnostics),
@@ -166,7 +168,7 @@ export async function collectChanges(
 
       let base: Parameters<typeof diffLockfile>[2] = [];
       if (lockfile.basePath !== null) {
-        const baseSide = await readSide(mergeBase, lockfile.basePath, parser, 'base');
+        const baseSide = await readSide(mergeBase, lockfile.basePath, lockfile.family, 'base');
         if (baseSide.kind === 'failed' || baseSide.parsed.format === null) {
           base = 'unavailable';
           const diags =

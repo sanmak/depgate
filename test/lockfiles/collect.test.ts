@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { GitError, type Git, type RawDiffEntry } from '../../src/git.js';
-import { collectChanges } from '../../src/lockfiles/index.js';
-import type { LockfileParser } from '../../src/types.js';
+import { collectChanges, type ParseFn } from '../../src/lockfiles/index.js';
+import { inProcessParse } from '../../src/lockfiles/registry.js';
+import type { ParsedLockfile } from '../../src/types.js';
 import { fixture } from '../helpers.js';
 import { packageLock } from '../support/git-repo.js';
 
@@ -59,11 +60,13 @@ const added = (path: string): RawDiffEntry => ({
   oldMode: '000000',
 });
 const pr = { baseSha: BASE, headSha: HEAD };
+const local = { parse: inProcessParse() };
+const empty: ParsedLockfile = { format: 'package-lock', packages: [], diagnostics: [] };
 
 describe('collectChanges', () => {
   it('AC6.1 no lockfile changed: two git calls, no blob reads, no changes', async () => {
     const { git, calls } = stubGit({ diff: [modified('src/a.ts')], files: {} });
-    const result = await collectChanges(git, pr);
+    const result = await collectChanges(git, pr, local);
     expect(result).toEqual({ lockfiles: [], changes: [], diagnostics: [] });
     expect(calls).toEqual(['merge-base 1 2', 'diff 3 2']);
   });
@@ -76,7 +79,7 @@ describe('collectChanges', () => {
         [`${HEAD}:package-lock.json`]: packageLock({ lodash: '4.17.15', 'left-pad': '1.1.0' }),
       },
     });
-    const result = await collectChanges(git, pr);
+    const result = await collectChanges(git, pr, local);
     expect(result.changes.map((c) => `${c.kind} ${c.pkg.name}@${c.pkg.version}`)).toEqual([
       'changed left-pad@1.1.0',
     ]);
@@ -98,7 +101,7 @@ describe('collectChanges', () => {
         [`${HEAD}:web/package.json`]: fixture('yarn/v1-basic.package.json'),
       },
     });
-    const result = await collectChanges(git, pr);
+    const result = await collectChanges(git, pr, local);
     expect(calls).toContain('show 2:web/package.json');
     expect(result.changes).toEqual([
       expect.objectContaining({
@@ -118,7 +121,7 @@ describe('collectChanges', () => {
       diff: [added('yarn.lock')],
       files: { [`${HEAD}:yarn.lock`]: lock },
     });
-    const result = await collectChanges(git, pr);
+    const result = await collectChanges(git, pr, local);
     expect(result.changes).toHaveLength(4);
     expect(result.diagnostics).toEqual([
       expect.objectContaining({ code: 'manifest-unavailable', side: 'head', impact: 'degraded' }),
@@ -131,7 +134,7 @@ describe('collectChanges', () => {
       files: { [`${MB}:package-lock.json`]: packageLock({}) },
       sizes: { [`${HEAD}:package-lock.json`]: 50 * 1024 * 1024 + 1 },
     });
-    const result = await collectChanges(git, pr);
+    const result = await collectChanges(git, pr, local);
     expect(result.diagnostics).toEqual([
       expect.objectContaining({
         code: 'too-large',
@@ -152,7 +155,7 @@ describe('collectChanges', () => {
       },
       sizes: { [`${HEAD}:package.json`]: 5 * 1024 * 1024 + 1 },
     });
-    const result = await collectChanges(git, pr);
+    const result = await collectChanges(git, pr, local);
     expect(calls).not.toContain('show 2:package.json');
     expect(result.diagnostics[0]).toMatchObject({
       code: 'manifest-unavailable',
@@ -169,7 +172,7 @@ describe('collectChanges', () => {
         [`${HEAD}:package-lock.json`]: packageLock({ ms: '2.1.3', evil: '1.0.0' }),
       },
     });
-    const result = await collectChanges(git, pr);
+    const result = await collectChanges(git, pr, local);
     expect(result.changes.map((c) => [c.pkg.name, c.kind, c.baselineUnavailable])).toEqual([
       ['evil', 'added', true],
       ['ms', 'added', true],
@@ -186,7 +189,7 @@ describe('collectChanges', () => {
       files: { [`${HEAD}:package-lock.json`]: packageLock({ ms: '2.1.3' }) },
       sizes: { [`${MB}:package-lock.json`]: 60 * 1024 * 1024 },
     });
-    const result = await collectChanges(git, pr);
+    const result = await collectChanges(git, pr, local);
     expect(result.changes[0]).toMatchObject({ baselineUnavailable: true });
     expect(result.diagnostics.map((d) => d.code)).toEqual(['too-large', 'baseline-unavailable']);
   });
@@ -199,7 +202,7 @@ describe('collectChanges', () => {
         [`${HEAD}:package-lock.json`]: '{"lockfileVersion": 3, "packages": ',
       },
     });
-    const result = await collectChanges(git, pr);
+    const result = await collectChanges(git, pr, local);
     expect(result.changes).toEqual([]);
     expect(result.diagnostics).toEqual([
       expect.objectContaining({ code: 'malformed', side: 'head', impact: 'unverified' }),
@@ -218,14 +221,14 @@ describe('collectChanges', () => {
       diff: [added('package-lock.json')],
       files: { [`${HEAD}:package-lock.json`]: head },
     });
-    const result = await collectChanges(git, pr);
+    const result = await collectChanges(git, pr, local);
     expect(result.changes.map((c) => c.pkg.name)).toEqual(['ok']);
     expect(result.diagnostics.map((d) => [d.code, d.side])).toEqual([['invalid-entry', 'head']]);
   });
 
   it('AC2.5 a merge-base failure becomes git-error with a hint', async () => {
     const { git } = stubGit({ diff: [], files: {}, failOn: 'mergeBase' });
-    const result = await collectChanges(git, pr);
+    const result = await collectChanges(git, pr, local);
     expect(result.diagnostics).toEqual([
       expect.objectContaining({
         code: 'git-error',
@@ -243,31 +246,36 @@ describe('collectChanges', () => {
       files: { [`${HEAD}:package-lock.json`]: '{}' },
       failOn: 'show',
     });
-    const result = await collectChanges(git, pr);
+    const result = await collectChanges(git, pr, local);
     expect(result.diagnostics).toEqual([
       expect.objectContaining({ code: 'git-error', side: 'head', lockfile: 'package-lock.json' }),
     ]);
   });
 
   it('AC5.5 a per-file parse timeout is reported and other lockfiles still process', async () => {
-    let now = 0;
-    const clock = () => now;
-    const slow: LockfileParser = {
-      family: 'npm-lock',
-      ecosystem: 'npm',
-      parse(input, budget) {
-        if (input.path === 'a/package-lock.json') {
-          now += 11_000;
-          budget.check();
-        }
-        return { format: 'package-lock', packages: [], diagnostics: [] };
-      },
+    const budgets: number[] = [];
+    const parse: ParseFn = async (_family, input, budgetMs) => {
+      budgets.push(budgetMs);
+      if (input.path !== 'a/package-lock.json') return empty;
+      return {
+        format: null,
+        packages: [],
+        diagnostics: [
+          {
+            lockfile: input.path,
+            side: 'head',
+            code: 'parse-timeout',
+            impact: 'unverified',
+            message: 'x',
+          },
+        ],
+      };
     };
     const { git } = stubGit({
       diff: [added('a/package-lock.json'), added('b/package-lock.json')],
       files: { [`${HEAD}:a/package-lock.json`]: '{}', [`${HEAD}:b/package-lock.json`]: '{}' },
     });
-    const result = await collectChanges(git, pr, { clock, parsers: { 'npm-lock': slow } });
+    const result = await collectChanges(git, pr, { parse });
     expect(result.diagnostics).toEqual([
       expect.objectContaining({
         code: 'parse-timeout',
@@ -279,29 +287,30 @@ describe('collectChanges', () => {
       ['a/package-lock.json', null],
       ['b/package-lock.json', 'package-lock'],
     ]);
+    expect(budgets.every((ms) => ms <= 10_000)).toBe(true);
   });
 
   it('AC5.9 stops after the aggregate time budget and reports the rest', async () => {
     let now = 0;
     const clock = () => now;
-    const parser: LockfileParser = {
-      family: 'npm-lock',
-      ecosystem: 'npm',
-      parse() {
-        now += 9_000;
-        return { format: 'package-lock', packages: [], diagnostics: [] };
-      },
+    const budgets: number[] = [];
+    const parse: ParseFn = async (_family, _input, budgetMs) => {
+      budgets.push(budgetMs);
+      now += 9_000;
+      return empty;
     };
     const paths = ['a', 'b', 'c', 'd', 'e'].map((d) => `${d}/package-lock.json`);
     const { git } = stubGit({
       diff: paths.map(added),
       files: Object.fromEntries(paths.map((p) => [`${HEAD}:${p}`, '{}'])),
     });
-    const result = await collectChanges(git, pr, { clock, parsers: { 'npm-lock': parser } });
+    const result = await collectChanges(git, pr, { parse, clock });
     expect(result.diagnostics).toEqual([
       expect.objectContaining({ code: 'budget-exhausted', side: 'head', impact: 'unverified' }),
     ]);
     expect(result.diagnostics[0]?.message).toMatch(/^1 lockfile/);
+    // Each file gets min(10 s, what is left of the 30 s aggregate).
+    expect(budgets).toEqual([10_000, 10_000, 10_000, 3_000]);
   });
 
   it('AC5.9 stops after the aggregate byte budget', async () => {
@@ -312,7 +321,7 @@ describe('collectChanges', () => {
       sizes: Object.fromEntries(paths.map((p) => [`${HEAD}:${p}`, 45 * 1024 * 1024])),
     });
     // Sizes are faked; contents are tiny, so parsing is instant.
-    const result = await collectChanges(git, pr);
+    const result = await collectChanges(git, pr, local);
     expect(result.diagnostics.map((d) => d.code)).toEqual(['budget-exhausted']);
     expect(result.diagnostics[0]?.message).toMatch(/^1 lockfile/);
   });
@@ -322,14 +331,14 @@ describe('collectChanges', () => {
       diff: [{ ...modified('yarn.lock'), status: 'D', newMode: '000000' }],
       files: {},
     });
-    const result = await collectChanges(git, pr);
+    const result = await collectChanges(git, pr, local);
     expect(result.lockfiles).toEqual([{ path: 'yarn.lock', format: null, status: 'deleted' }]);
     expect(calls.filter((c) => c.startsWith('show'))).toEqual([]);
   });
 
   it('M1a: Python lockfiles are detected and reported as not yet supported (never silently skipped)', async () => {
     const { git } = stubGit({ diff: [modified('poetry.lock')], files: {} });
-    const result = await collectChanges(git, pr);
+    const result = await collectChanges(git, pr, local);
     expect(result.diagnostics).toEqual([
       expect.objectContaining({
         code: 'unsupported-version',

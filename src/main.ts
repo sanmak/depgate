@@ -2,7 +2,8 @@ import * as core from '@actions/core';
 import { readPullRequest } from './context.js';
 import { createGit } from './git.js';
 import { InputError, readInputs } from './inputs.js';
-import { collectChanges } from './lockfiles/index.js';
+import { collectChanges, type ParseFn } from './lockfiles/index.js';
+import { createWorkerParser, type WorkerParser } from './lockfiles/worker-host.js';
 import { sanitizeForLog } from './report/sanitize.js';
 import type { DependencyChange, Diagnostic, LockfileDiffResult, RunResult } from './types.js';
 
@@ -45,8 +46,14 @@ function logDiff(diff: LockfileDiffResult): void {
  * Orchestration only. M1: lockfile diff. Later milestones plug in:
  * data sources (M2) → trust checks (M3) → policy (M4) → reporting (M5).
  */
+export interface RunDeps {
+  /** Lockfile parsing. Default: a worker thread with a hard time limit (dist/parse-worker.js). */
+  parse?: ParseFn;
+}
+
 export async function run(
   env: Record<string, string | undefined> = process.env,
+  deps: RunDeps = {},
 ): Promise<RunResult> {
   try {
     const inputs = readInputs();
@@ -57,7 +64,18 @@ export async function run(
       logLine(pr.reason);
     } else {
       const git = createGit(env.GITHUB_WORKSPACE ?? process.cwd());
-      logDiff(await collectChanges(git, pr));
+      let worker: WorkerParser | null = null;
+      let parse = deps.parse;
+      if (!parse) {
+        const w = createWorkerParser();
+        worker = w;
+        parse = (family, input, ms) => w.parse(family, input, ms);
+      }
+      try {
+        logDiff(await collectChanges(git, pr, { parse }));
+      } finally {
+        await worker?.close();
+      }
     }
 
     // M1 never blocks or warns: decisions arrive with M2–M4 (AC6.4).

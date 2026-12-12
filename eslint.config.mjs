@@ -54,8 +54,11 @@ export default tseslint.config(
     },
   },
   {
-    // Test-only: builds throwaway git repos for integration tests (DECISIONS.md).
-    files: ['test/support/git-repo.ts'],
+    // Test-only: builds throwaway git repos for integration and dist smoke tests (DECISIONS.md).
+    files: ['test/support/git-repo.ts', 'scripts/smoke-dist.mjs'],
+    languageOptions: {
+      globals: { console: 'readonly', performance: 'readonly', clearTimeout: 'readonly' },
+    },
     rules: {
       'no-restricted-imports': [
         'error',

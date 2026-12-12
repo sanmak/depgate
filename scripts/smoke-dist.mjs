@@ -1,0 +1,130 @@
+// Smoke test for the built action (run after `npm run bundle`): proves dist/ works
+// as shipped, which unit tests (run against src/) cannot.
+//   1. node dist/index.js on a throwaway git repo with a real lockfile change.
+//   2. dist/parse-worker.js parses a real pnpm lockfile.
+//   3. A key-dense YAML that outruns its budget is stopped by terminating the worker.
+// Uses node:child_process only to drive git and node (eslint override, DECISIONS.md).
+
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import process from 'node:process';
+import { Worker } from 'node:worker_threads';
+
+const root = join(import.meta.dirname, '..');
+const dist = (f) => join(root, 'dist', f);
+const failures = [];
+const check = (ok, label) => {
+  console.log(`${ok ? 'ok  ' : 'FAIL'} ${label}`);
+  if (!ok) failures.push(label);
+};
+
+// 1. End to end ---------------------------------------------------------------
+const dir = mkdtempSync(join(tmpdir(), 'depgate-smoke-'));
+try {
+  const git = (...args) =>
+    execFileSync(
+      'git',
+      [
+        '-c',
+        'user.name=smoke',
+        '-c',
+        'user.email=smoke@example.invalid',
+        '-c',
+        'commit.gpgsign=false',
+        ...args,
+      ],
+      { cwd: dir, encoding: 'utf8' },
+    ).trim();
+  const before = readFileSync(
+    join(root, 'test/fixtures/real/typescript-action-652e01c.package-lock.json'),
+  );
+  const after = readFileSync(
+    join(root, 'test/fixtures/real/typescript-action-684eb4f.package-lock.json'),
+  );
+  git('init', '-q');
+  writeFileSync(join(dir, 'package-lock.json'), before);
+  git('add', '-A');
+  git('commit', '-q', '-m', 'base');
+  const base = git('rev-parse', 'HEAD');
+  writeFileSync(join(dir, 'package-lock.json'), after);
+  git('commit', '-q', '-am', 'bump lodash');
+  const head = git('rev-parse', 'HEAD');
+
+  const eventPath = join(dir, '.git', 'event.json');
+  const outputPath = join(dir, '.git', 'output.txt');
+  const summaryPath = join(dir, '.git', 'summary.md');
+  writeFileSync(
+    eventPath,
+    JSON.stringify({ pull_request: { base: { sha: base }, head: { sha: head } } }),
+  );
+  writeFileSync(outputPath, '');
+  writeFileSync(summaryPath, '');
+
+  const started = performance.now();
+  const stdout = execFileSync(process.execPath, [dist('index.js')], {
+    cwd: dir,
+    encoding: 'utf8',
+    env: {
+      PATH: process.env.PATH,
+      GITHUB_EVENT_NAME: 'pull_request',
+      GITHUB_EVENT_PATH: eventPath,
+      GITHUB_WORKSPACE: dir,
+      GITHUB_OUTPUT: outputPath,
+      GITHUB_STEP_SUMMARY: summaryPath,
+    },
+  });
+  const elapsed = performance.now() - started;
+  check(
+    stdout.includes('changed lodash@4.17.23 (was 4.17.21)'),
+    'dist/index.js reports the real lodash bump',
+  );
+  check(
+    stdout.split('\n').every((l) => l === '' || l.startsWith('depgate: ') || l.startsWith('::')),
+    'every log line is prefixed',
+  );
+  check(/decision<<.*\nallow/s.test(readFileSync(outputPath, 'utf8')), 'decision output is allow');
+  check(elapsed < 10_000, `end-to-end run under 10 s (${Math.round(elapsed)} ms)`);
+} finally {
+  rmSync(dir, { recursive: true, force: true });
+}
+
+// 2 + 3. The worker bundle ------------------------------------------------------
+function ask(input, family, budgetMs, killAfterMs) {
+  return new Promise((resolve) => {
+    const worker = new Worker(dist('parse-worker.js'));
+    const timer = setTimeout(async () => {
+      await worker.terminate();
+      resolve({ killed: true });
+    }, killAfterMs);
+    worker.once('message', async (result) => {
+      clearTimeout(timer);
+      await worker.terminate();
+      resolve({ killed: false, result });
+    });
+    worker.postMessage({ family, input, budgetMs });
+  });
+}
+
+const defu = readFileSync(join(root, 'test/fixtures/real/defu-82632b6.pnpm-lock.yaml'), 'utf8');
+const parsed = await ask({ path: 'pnpm-lock.yaml', content: defu }, 'pnpm-lock', 10_000, 15_000);
+check(
+  !parsed.killed && parsed.result.packages.length > 200 && parsed.result.diagnostics.length === 0,
+  'worker parses real pnpm lockfile',
+);
+
+const lines = ["lockfileVersion: '9.0'\njunk:\n"];
+for (let i = 0; i < 400_000; i++) lines.push(`  k${i}: 1\n`);
+const started = performance.now();
+const slow = await ask({ path: 'pnpm-lock.yaml', content: lines.join('') }, 'pnpm-lock', 50, 300);
+check(
+  slow.killed && performance.now() - started < 2_000,
+  'key-dense YAML over budget is stopped by terminating the worker',
+);
+
+if (failures.length > 0) {
+  console.error(`smoke-dist: ${failures.length} check(s) failed`);
+  process.exit(1);
+}
+console.log('smoke-dist: all checks passed');

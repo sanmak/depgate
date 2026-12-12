@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { createGit } from '../src/git.js';
 import { collectChanges } from '../src/lockfiles/index.js';
+import { inProcessParse } from '../src/lockfiles/registry.js';
 import { fixture } from './helpers.js';
 import { TempRepo, packageLock } from './support/git-repo.js';
 
@@ -15,7 +16,7 @@ afterEach(() => {
 });
 
 async function collect(r: TempRepo, baseSha: string, headSha: string) {
-  return collectChanges(createGit(r.dir), { baseSha, headSha });
+  return collectChanges(createGit(r.dir), { baseSha, headSha }, { parse: inProcessParse() });
 }
 
 const names = (changes: { kind: string; pkg: { name: string; version: string } }[]) =>

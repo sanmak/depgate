@@ -195,6 +195,30 @@ describe('createGit', () => {
     await expect(git.blobSize(A, 'x')).resolves.toBeNull();
   });
 
+  it('AC2.5 blobSize: other git failures are errors, not "missing"', async () => {
+    const { exec } = stubExec([{ exitCode: 128, stderr: 'fatal: bad object aaaa' }]);
+    await expect(createGit('/repo', exec).blobSize(A, 'x')).rejects.toThrow(GitError);
+  });
+
+  it('AC2.5 blobSize: non-numeric output is an error', async () => {
+    const { exec } = stubExec([{ stdout: 'lots\n' }]);
+    await expect(createGit('/repo', exec).blobSize(A, 'x')).rejects.toThrow(GitError);
+  });
+
+  it('AC2.5 show: a non-zero exit is an error', async () => {
+    const { exec } = stubExec([{ exitCode: 128, stderr: '' }]);
+    const error = await createGit('/repo', exec)
+      .show(A, 'package-lock.json')
+      .catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(GitError);
+    expect((error as GitError).message).toBe('git exited with 128');
+  });
+
+  it('AC2.5 diffRaw: a non-zero exit is an error', async () => {
+    const { exec } = stubExec([{ exitCode: 128, stderr: 'fatal: bad revision' }]);
+    await expect(createGit('/repo', exec).diffRaw(A, B)).rejects.toThrow(GitError);
+  });
+
   it('AC2.2 rejects an invalid SHA before running anything', async () => {
     const { exec } = stubExec([]);
     await expect(createGit('/repo', exec).show('HEAD', 'x')).rejects.toThrow(GitError);

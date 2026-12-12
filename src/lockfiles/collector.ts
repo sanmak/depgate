@@ -21,7 +21,10 @@ import {
   normaliseText,
 } from './limits.js';
 import { isValidNpmName, isValidPypiName, isValidVersion, normalisePypiName } from './names.js';
-import { SafeParseError } from './safe-parse.js';
+import { diagnostic } from './diagnostics.js';
+import { SafeParseError } from './safe-json.js';
+
+export { diagnostic };
 
 /** Thrown by parsers for structural problems; becomes a `malformed` diagnostic. */
 export class MalformedLockfile extends Error {
@@ -31,15 +34,6 @@ export class MalformedLockfile extends Error {
 /** Thrown by parsers for lockfile versions they do not support. */
 export class UnsupportedVersion extends Error {
   override name = 'UnsupportedVersion';
-}
-
-export function diagnostic(
-  lockfile: string,
-  code: DiagnosticCode,
-  impact: Diagnostic['impact'],
-  message: string,
-): Diagnostic {
-  return { lockfile, side: 'head', code, impact, message: message.slice(0, 200) };
 }
 
 export class PackageCollector {

@@ -352,7 +352,7 @@ Revision 2. Tests first for every parser, the diff and the sanitiser: write the 
 
 ### Task 12: Cross-format hostile corpus
 
-**Status:** Pending
+**Status:** Completed
 **Estimated Effort:** M
 **Dependencies:** Tasks 6–11
 **Priority:** High
@@ -464,7 +464,7 @@ Revision 2. Tests first for every parser, the diff and the sanitiser: write the 
 
 ### Task 16: Coverage gates, spec-coverage check, docs, SPEC §3/§11, verification
 
-**Status:** Pending
+**Status:** Completed
 **Estimated Effort:** S
 **Dependencies:** Tasks 1–15
 **Priority:** High
@@ -524,7 +524,7 @@ Each PR runs SpecOps Phase 4 evaluation scoped to its tasks and must pass `npm r
 ## Progress Tracking
 
 - Total Tasks: 16
-- Completed: 0
+- Completed: 13 (M1a; Tasks 12, 13 and 16 have Python halves left for M1b)
 - In Progress: 0
 - Blocked: 0
-- Pending: 16
+- Pending: 3 (Tasks 9, 10, 11 — M1b)

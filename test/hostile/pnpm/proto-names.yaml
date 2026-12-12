@@ -1,0 +1,11 @@
+lockfileVersion: 9.0
+__proto__:
+  polluted: true
+packages:
+  __proto__@1.0.0:
+    resolution: {integrity: sha512-A}
+  constructor@1.0.0:
+    resolution: {integrity: sha512-B}
+snapshots:
+  __proto__@1.0.0: {}
+  constructor@1.0.0: {}

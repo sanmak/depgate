@@ -1,0 +1,7 @@
+# yarn lockfile v1
+
+__proto__@^1:
+  version "1.0.0"
+
+constructor@^1:
+  version "1.0.0"
