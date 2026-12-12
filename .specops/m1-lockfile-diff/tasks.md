@@ -380,7 +380,7 @@ Revision 2. Tests first for every parser, the diff and the sanitiser: write the 
 
 ### Task 13: `collectChanges` + real-git integration
 
-**Status:** Pending
+**Status:** Completed
 **Estimated Effort:** L
 **Dependencies:** Tasks 3, 4, 5, 6–11
 **Priority:** High

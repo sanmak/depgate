@@ -43,4 +43,18 @@ export default tseslint.config(
       'no-restricted-imports': ['error', { paths: RESTRICTED_PATHS }],
     },
   },
+  {
+    // Test-only: builds throwaway git repos for integration tests (DECISIONS.md).
+    files: ['test/support/git-repo.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: RESTRICTED_PATHS.filter((p) => p.name !== 'node:child_process').concat(
+            EXEC_BOUNDARY,
+          ),
+        },
+      ],
+    },
+  },
 );
