@@ -316,7 +316,7 @@ Tests come first for the HTTP client, schemas, alias join, fix selection and cac
 
 ### Task 10: KEV and EPSS sources
 
-**Status:** In Progress
+**Status:** Completed
 **Estimated Effort:** S
 **Dependencies:** Task 2, Task 4, Task 5
 **Priority:** High
@@ -337,13 +337,13 @@ Tests come first for the HTTP client, schemas, alias join, fix selection and cac
 
 **Acceptance Criteria:**
 
-- [ ] M2-AC3.4, M2-AC3.5 (source side)
+- [x] M2-AC3.4, M2-AC3.5 (source side)
 
 **Files to Modify:** `src/sources/kev.ts`, `src/sources/epss.ts`, `test/sources/kev.test.ts`, `test/sources/epss.test.ts`
 
 **Tests Required:**
 
-- [ ] `test/sources/kev.test.ts`, `test/sources/epss.test.ts`
+- [x] `test/sources/kev.test.ts`, `test/sources/epss.test.ts`
 
 ---
 

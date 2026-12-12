@@ -137,3 +137,11 @@ export function validate<S extends z.ZodType>(schema: S, value: unknown): Valida
   const result = schema.safeParse(value);
   return result.success ? { ok: true, value: result.data } : { ok: false, cause: 'schema' };
 }
+
+/** EPSS envelope with rows left raw, so each row can be validated and cached as received. */
+export const epssEnvelopeSchema = epssResponseSchema.extend({
+  data: z.array(z.unknown()).max(10_000),
+});
+
+/** Cached EPSS item: the raw live row, or a marker that a complete batch had no row. */
+export const epssCacheItemSchema = z.union([epssRowSchema, z.object({ none: z.literal(true) })]);
