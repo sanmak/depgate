@@ -1,0 +1,20 @@
+{
+  "id": "m0-scaffold",
+  "type": "feature",
+  "status": "implementing",
+  "version": 1,
+  "created": "2026-12-12T05:39:35Z",
+  "updated": "2026-12-12T05:39:35Z",
+  "specopsCreatedWith": "1.8.0",
+  "specopsUpdatedWith": "1.8.0",
+  "author": {
+    "name": "sanmak"
+  },
+  "reviewers": [],
+  "reviewRounds": 0,
+  "approvals": 0,
+  "requiredApprovals": 1,
+  "depth": "standard",
+  "specDependencies": [],
+  "relatedSpecs": []
+}

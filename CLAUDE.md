@@ -38,4 +38,4 @@ GitHub Action (TypeScript, ESM, node24 runtime — the newest `runs.using` GitHu
 - Conventional Commits (see CONTRIBUTING.md): branch `type/short-desc` (e.g. `feat/m1-lockfile-diff`), commits and PR title `type(scope): summary`. PR title is what lands on main.
 - One branch + PR per milestone. Paste the `npm run all` summary.
 - New runtime dependency? Ask first and justify it in DECISIONS.md.
-- Workflows: actions pinned by SHA with version comment, `actions.lock` updated, `permissions: {}` at top, `persist-credentials: false`.
+- Workflows: actions referenced by full release tag (`@vX.Y.Z`) and pinned by SHA in `actions.lock` (run `gh actions-lock`, then `gh actions-lock --verify`), `permissions: {}` at top, `persist-credentials: false`.

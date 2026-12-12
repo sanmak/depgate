@@ -11,8 +11,14 @@ As the maintainer, I want a secure, buildable action skeleton, so every later mi
 - WHEN `mode` is not `warn` or `enforce` THE SYSTEM SHALL fail with a message naming the input and the bad value.
 - THE SYSTEM SHALL declare `runs.using: node24` and ship a single ESM bundle at `dist/index.js`.
 - THE SYSTEM SHALL reject `eval`, `new Function`, `node:vm`, `child_process` and computed dynamic imports at lint time.
-- WHEN any workflow runs THE SYSTEM SHALL use actions pinned by full commit SHA, `permissions: {}` at the top level, per-job grants, and `persist-credentials: false` on checkout.
+- WHEN any workflow runs THE SYSTEM SHALL use actions referenced by full release tag and pinned by commit SHA in `actions.lock`, `permissions: {}` at the top level, per-job grants, and `persist-credentials: false` on checkout.
 - WHEN a PR changes `dist/` without matching source THE SYSTEM SHALL fail CI.
 - THE SYSTEM SHALL run zizmor and CodeQL (`javascript-typescript`, `actions`) on every PR.
 - THE SYSTEM SHALL configure Dependabot for npm and GitHub Actions with a 7-day cooldown.
 - THE SYSTEM SHALL test on Node 24 and Node 26.
+- THE SYSTEM SHALL commit a workflow lockfile at `.github/workflows/actions.lock`, maintained with `gh actions-lock`, and verify it in CI (SPEC §10).
+- THE SYSTEM SHALL NOT target Node 20 anywhere (SPEC §14).
+
+## Deferred criteria
+- THE SYSTEM SHALL run actionlint on every PR (SPEC §10, §14). *(deferred to M6 — no official pinned action yet; see DECISIONS.md 2026-12-12 "M0 scaffold")*
+- Create the SpecOps v0.1 initiative (SPEC §14 M0). *(deferred — M0 is tracked as a single spec; create the initiative before M1)*

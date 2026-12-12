@@ -2,6 +2,16 @@
 
 Deviations from SPEC.md and facts verified against current sources. Newest first.
 
+## 2026-12-12 — Workflow lockfile verification
+
+- **Workflows use tag refs; SHAs live in `actions.lock` (SPEC §10 changed).** `gh actions-lock` rewrites every external `uses: owner/repo@<sha>` to the release tag on each fix run, and online `--verify` fails when workflows carry SHAs that the lockfile keys by tag. There is no flag to keep SHA refs. Security comes from the lockfile: `--verify` checks provenance before merge, and with "Enforce workflow lockfiles" on, the runner runs only locked commits at job start. The old SPEC rule ("pinned by full SHA with a `# vX.Y.Z` comment, plus a lockfile") was dropped. Rejected alternatives: SHA pins without a lockfile (loses transitive pinning and runner enforcement), and SHA pins with a lockfile (fights the tool on every update).
+- **CI job `actions-lock` ("verify actions.lock")** uses the official `github/gh-actions-lock@verify/v0.5.1` action (locked at `5fa07d1`). It downloads the `gh-actions-lock` v0.5.1 binary, checks it against the action's recorded checksums, and runs `--verify`. This replaced `gh extension install --pin v0.5.1`, which trusted a mutable tag and didn't check the binary. `--verify-local` was rejected because it only checks coverage, not provenance. Make it a required check.
+- **Local `gh` in the Claude Code sandbox** needs `sandbox.enableWeakerNetworkIsolation: true` (macOS, in the gitignored `.claude/settings.local.json`). Without it, Go's TLS verification can't reach `com.apple.trustd` and fails with `x509: OSStatus -26276`. The network allowlist still applies. `excludedCommands` was rejected because it would take `gh` out of the network allowlist.
+- **Lockfile generated** with `gh actions-lock` (lockfile format `v0.0.3`); online `--verify`: all 4 workflows valid. Supersedes the lockfile bullet in "M0 scaffold" below. Pinned SHAs match the ones recorded below, plus `github/gh-actions-lock@verify/v0.5.1` → `5fa07d1` and one transitive: `github/codeql-action@33d7b85` (v4.39.3) via `zizmorcore/zizmor-action@v0.9.2`. The SHA list below is now historical; `actions.lock` is the source of truth.
+- **zizmor reads the lockfile.** zizmor v1.33.1 detects `actions.lock` and reports no `unpinned-uses` findings for tag refs that are locked.
+- **Cooldown warning:** `github/codeql-action` v4.39.6 was released 2 days before pinning, inside the 7-day cooldown. Review the release before merging, or pin to an older tag.
+- **`.claude/settings.json` is now in place** (T6 done). Supersedes the `setup/claude-settings.json` bullet below. The workflow hook now exits 2 with a clear message when `actionlint` is missing, so the failure is reported instead of a bare exit 127.
+
 ## 2026-12-12 — Conventional Commits
 
 - Conventional Commits 1.0 for PR titles, enforced by `.github/workflows/pr-title.yml` (plain bash regex, no third-party action). Squash-merge only, so the PR title is the commit on `main`; release-please can generate changelogs from it in M7.

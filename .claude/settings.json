@@ -54,7 +54,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "f=$(jq -r '.tool_input.file_path // empty'); case \"$f\" in *src/*|*test/*) npm run -s typecheck && npm run -s lint;; *.github/workflows/*) zizmor .github/workflows && actionlint;; esac"
+            "command": "f=$(jq -r '.tool_input.file_path // empty'); case \"$f\" in *src/*|*test/*) { npm run -s typecheck && npm run -s lint; } 1>&2 || exit 2;; *.github/workflows/*) command -v actionlint >/dev/null || { echo 'actionlint is not installed; the workflow hook (SPEC §13) needs it. Install: brew install actionlint' >&2; exit 2; }; { zizmor .github/workflows && actionlint; } 1>&2 || exit 2;; esac"
           }
         ]
       }
