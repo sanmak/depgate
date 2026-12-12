@@ -130,7 +130,7 @@ Tests come first for the HTTP client, schemas, alias join, fix selection and cac
 
 ### Task 4: Transport and HTTP client
 
-**Status:** Pending
+**Status:** Completed
 **Estimated Effort:** L
 **Dependencies:** Task 3
 **Priority:** High
@@ -147,20 +147,20 @@ Tests come first for the HTTP client, schemas, alias join, fix selection and cac
 
 **Acceptance Criteria:**
 
-- [ ] M2-AC1.2 – M2-AC1.11
-- [ ] M2-AC7.4 HTTP and loopback rows of the hostile table
+- [x] M2-AC1.2 – M2-AC1.11
+- [x] M2-AC7.4 HTTP and loopback rows of the hostile table
 
 **Files to Modify:** `src/sources/transport.ts`, `src/sources/http.ts`, `test/support/fake-fetch.ts`, `test/sources/http.test.ts`, `test/sources/transport.loopback.test.ts`
 
 **Tests Required:**
 
-- [ ] `test/sources/http.test.ts`, `test/sources/transport.loopback.test.ts`
+- [x] `test/sources/http.test.ts`, `test/sources/transport.loopback.test.ts`
 
 ---
 
 ### Task 5: Cache layer
 
-**Status:** Pending
+**Status:** In Progress
 **Estimated Effort:** S
 **Dependencies:** Task 3
 **Priority:** High
