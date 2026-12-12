@@ -64,7 +64,7 @@ Tests come first for the HTTP client, schemas, alias join, fix selection and cac
 
 ### Task 2: Recorded real-world fixtures
 
-**Status:** Pending
+**Status:** Blocked
 **Estimated Effort:** S
 **Dependencies:** Task 1
 **Priority:** High
@@ -100,7 +100,7 @@ Tests come first for the HTTP client, schemas, alias join, fix selection and cac
 
 ### Task 3: Schemas
 
-**Status:** Pending
+**Status:** Completed
 **Estimated Effort:** M
 **Dependencies:** Task 1 (synthetic and hostile cases); real-fixture cases are added when Task 2 lands
 **Priority:** High
@@ -116,15 +116,15 @@ Tests come first for the HTTP client, schemas, alias join, fix selection and cac
 
 **Acceptance Criteria:**
 
-- [ ] M2-AC1.8 schema failures are typed and never partial
-- [ ] M2-AC4.3 per-item schemas exported for cache validation
-- [ ] M2-AC7.4 schema rows of the hostile table
+- [x] M2-AC1.8 schema failures are typed and never partial
+- [x] M2-AC4.3 per-item schemas exported for cache validation
+- [x] M2-AC7.4 schema rows of the hostile table
 
 **Files to Modify:** `src/sources/schemas.ts`, `test/sources/schemas.test.ts`, `test/hostile/sources/*.json`
 
 **Tests Required:**
 
-- [ ] `test/sources/schemas.test.ts`
+- [x] `test/sources/schemas.test.ts`
 
 ---
 
@@ -189,7 +189,7 @@ Tests come first for the HTTP client, schemas, alias join, fix selection and cac
 
 ### Task 6: Version ordering (SemVer, PEP 440)
 
-**Status:** Pending
+**Status:** In Progress
 **Estimated Effort:** M
 **Dependencies:** Task 1
 **Priority:** High

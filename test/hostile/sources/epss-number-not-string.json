@@ -1,0 +1,1 @@
+{"status": "OK", "status-code": 200, "version": "1.0", "access": "public", "total": 1, "offset": 0, "limit": 100, "data": [{"cve": "CVE-2021-23337", "epss": 0.13, "percentile": "0.9", "date": "2026-12-11"}]}

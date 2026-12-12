@@ -1,0 +1,1 @@
+{"id": "GHSA-aaaa-bbbb-cccc", "modified": 12345, "aliases": ["CVE-2026-0001"], "affected": [{"package": {"ecosystem": "npm", "name": "x"}, "ranges": [{"type": "SEMVER", "events": [{"introduced": "0"}, {"fixed": "1.0.1"}]}]}]}

@@ -1,0 +1,1 @@
+{"id":"GHSA-aaaa-bbbb-cccc","modified":"2026-01-01T00:00:00Z","__proto__":{"polluted":true},"affected":[{"package":{"ecosystem":"npm","name":"x","__proto__":{"polluted":true}}}]}
