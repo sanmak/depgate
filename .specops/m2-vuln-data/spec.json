@@ -1,0 +1,55 @@
+{
+  "id": "m2-vuln-data",
+  "type": "feature",
+  "status": "implementing",
+  "version": 3,
+  "created": "2026-12-12T11:07:48Z",
+  "updated": "2026-12-12T11:25:03Z",
+  "specopsCreatedWith": "1.8.0",
+  "specopsUpdatedWith": "1.8.0",
+  "author": {
+    "name": "sanmak"
+  },
+  "reviewers": [
+    {
+      "name": "sanmak",
+      "status": "approved",
+      "selfApproval": true,
+      "reviewedAt": "2026-12-12T11:23:54Z",
+      "round": 1
+    }
+  ],
+  "reviewRounds": 1,
+  "approvals": 1,
+  "requiredApprovals": 1,
+  "depth": "deep",
+  "partOf": "depgate-v0.1",
+  "specDependencies": [
+    {
+      "specId": "m1-lockfile-diff",
+      "reason": "LockfileDiffResult / DependencyChange input, sanitiser and log conventions",
+      "required": true
+    }
+  ],
+  "relatedSpecs": [
+    "m1-lockfile-diff",
+    "m3-trust-checks",
+    "m4-policy",
+    "m5-reporting",
+    "m6-hardening"
+  ],
+  "evaluation": {
+    "spec": {
+      "iterations": 2,
+      "passed": true,
+      "scores": {
+        "criteriaTestability": 7,
+        "criteriaCompleteness": 7,
+        "designCoherence": 7,
+        "taskCoverage": 8
+      },
+      "evaluatedAt": "2026-12-12T11:22:14Z",
+      "notes": "Iteration 1 failed 6/5/6/7; iteration 2 passed; its 7 moderate findings folded into revision 3."
+    }
+  }
+}
