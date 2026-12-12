@@ -1,6 +1,6 @@
 # M0 — Scaffold: implementation
 
-Spec: `m0-scaffold` (feature) · Status: `implementing` · Branch: `chore/m0-scaffold`
+Spec: `m0-scaffold` (feature) · Status: `completed` · Branch: `chore/m0-scaffold`
 
 Note: this journal and `design.md` were written after the scaffold was built (retrospective). Entries reflect the repo on 2026-12-12.
 
@@ -20,8 +20,8 @@ Note: this journal and `design.md` were written after the scaffold was built (re
 
 - Requirements: 12 EARS criteria plus 2 deferred. See `requirements.md`.
 - Design: see `design.md`. Rollup bundle, `runs.using: node24`, Node 24 + 26 CI matrix, SHA-pinned workflows, `permissions: {}` default, separate `actions-lock` verification job.
-- Tasks: T1–T7 done. T8–T9 open.
-- Review: required (1 approval). This spec has not been reviewed. The maintainer approves as part of T9.
+- Tasks: T1–T7 and T9 done. T8 deferred (repo settings).
+- Review: required (1 approval). Self-approved by the maintainer on 2026-12-12 (`reviews.md`); `allowSelfApproval` enabled in `.specops.json`.
 
 ## Phase 3 Progress
 
@@ -34,8 +34,8 @@ Note: this journal and `design.md` were written after the scaffold was built (re
 | T5 Security docs           | Done          | `SECURITY.md`, `CONTRIBUTING.md`, `README.md`                                                                                 |
 | T6 Claude settings         | Done          | `.claude/settings.json` tracked; `setup/` removed                                                                             |
 | T7 Generate `actions.lock` | Done | Generated with `gh actions-lock`; online `--verify`: all 4 workflows valid; tag refs in workflows, SHAs in lockfile |
-| T8 Repo settings           | Open          | Maintainer                                                                                                                    |
-| T9 Phase 4 + approval      | Open          | Pre-gate evaluation below; maintainer approval pending                                                                       |
+| T8 Repo settings           | Deferred      | Maintainer, in GitHub settings                                                                                                |
+| T9 Phase 4 + approval      | Done          | Self-approved; `evaluation.md` verdict pass                                                                                   |
 
 ### Session log
 
@@ -50,7 +50,7 @@ Note: this journal and `design.md` were written after the scaffold was built (re
 
 ### Deviations
 
-- Spec written after implementation, and implementation began without the review approval `reviewRequired` asks for.
+- Spec written after implementation, and implementation began before the review approval `reviewRequired` asks for (approved retroactively).
 - SPEC.md §10 changed: tag refs in workflows with SHAs in `actions.lock`, instead of SHA refs plus lockfile (DECISIONS.md).
 
 ### Decision Log
@@ -91,6 +91,7 @@ Overall: 12 of 12 pass.
 | ----------------- | ---------- | -------------------------------------------------------- |
 | `README.md`       | up-to-date | Quickstart stub; no behaviour change                     |
 | `CONTRIBUTING.md` | updated    | Required checks include `verify actions.lock`; lockfile regeneration step |
+| `.specops.json`   | updated    | `team.specReview` with `allowSelfApproval: true`         |
 | `DECISIONS.md`    | updated    | New entry: workflow lockfile verification                |
 | `SPEC.md`         | updated    | §10: tag refs plus lockfile; enforce workflow lockfiles  |
 | `CLAUDE.md`       | updated    | Workflow rule matches SPEC §10                           |
@@ -98,4 +99,4 @@ Overall: 12 of 12 pass.
 
 ## Summary
 
-M0 scaffold builds and passes local `npm run all`. All 12 acceptance criteria pass, including online lockfile verification. Remaining: spec review approval and repo settings (T8, including "Enforce workflow lockfiles"). Status stays `implementing` until the maintainer approves.
+M0 scaffold builds and passes local `npm run all`. 8 of 9 tasks done; T8 (repo settings, including "Enforce workflow lockfiles") deferred to the maintainer. All 12 acceptance criteria pass, including online lockfile verification. Implementation evaluation passed on iteration 1 (Functionality Depth 8, Design Fidelity 7, Code Quality 8, Test Verification 7); multi-persona review found no P0/P1. Key decisions: tag refs plus `actions.lock` (SPEC §10 changed), official verify action, hook exit 2. Follow-ups: assert `warned-count` in tests, a lint-ban fixture test, a Dependabot relock routine, and the `allow` return on the error path.

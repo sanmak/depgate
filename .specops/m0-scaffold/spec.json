@@ -1,20 +1,50 @@
 {
   "id": "m0-scaffold",
   "type": "feature",
-  "status": "implementing",
+  "status": "completed",
   "version": 1,
   "created": "2026-12-12T05:39:35Z",
-  "updated": "2026-12-12T05:39:35Z",
+  "updated": "2026-12-12T06:15:39Z",
   "specopsCreatedWith": "1.8.0",
   "specopsUpdatedWith": "1.8.0",
   "author": {
     "name": "sanmak"
   },
-  "reviewers": [],
-  "reviewRounds": 0,
-  "approvals": 0,
+  "reviewers": [
+    {
+      "name": "sanmak",
+      "status": "approved",
+      "selfApproval": true,
+      "reviewedAt": "2026-12-12T06:13:20Z",
+      "round": 1
+    }
+  ],
+  "reviewRounds": 1,
+  "approvals": 1,
   "requiredApprovals": 1,
   "depth": "standard",
   "specDependencies": [],
-  "relatedSpecs": []
+  "relatedSpecs": [],
+  "evaluation": {
+    "implementation": {
+      "iterations": 1,
+      "passed": true,
+      "scores": {
+        "functionalityDepth": 8,
+        "designFidelity": 7,
+        "codeQuality": 8,
+        "testVerification": 7
+      },
+      "reviewVerdict": "pass"
+    }
+  },
+  "metrics": {
+    "tasksCompleted": 8,
+    "tasksTotal": 9,
+    "acceptanceCriteriaVerified": 12,
+    "acceptanceCriteriaDeferred": 2,
+    "filesChanged": 45,
+    "linesAdded": 34373,
+    "notes": "Diff vs main includes the generated dist/ bundle."
+  }
 }

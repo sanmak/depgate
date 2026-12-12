@@ -1,4 +1,45 @@
 {
   "version": 1,
-  "decisions": []
+  "decisions": [
+    {
+      "specId": "m0-scaffold",
+      "specType": "feature",
+      "number": 1,
+      "decision": "Lockfile check uses --verify, not --verify-local",
+      "rationale": "--verify-local only checks coverage; --verify also checks provenance upstream",
+      "task": "Task 7",
+      "date": "2026-12-12",
+      "completedAt": "2026-12-12T06:13:20Z"
+    },
+    {
+      "specId": "m0-scaffold",
+      "specType": "feature",
+      "number": 2,
+      "decision": "Verify with the official github/gh-actions-lock@verify/v0.5.1 action",
+      "rationale": "Checksum-checked binary, locked by SHA in actions.lock; replaces a tag-pinned gh extension install",
+      "task": "Task 7",
+      "date": "2026-12-12",
+      "completedAt": "2026-12-12T06:13:20Z"
+    },
+    {
+      "specId": "m0-scaffold",
+      "specType": "feature",
+      "number": 3,
+      "decision": "PostToolUse hook exits 2 on failure",
+      "rationale": "Claude Code reports exit-2 stderr to the agent; plain failures only showed 'hook failed'",
+      "task": "Task 6",
+      "date": "2026-12-12",
+      "completedAt": "2026-12-12T06:13:20Z"
+    },
+    {
+      "specId": "m0-scaffold",
+      "specType": "feature",
+      "number": 4,
+      "decision": "Tag refs in workflows, SHAs in actions.lock",
+      "rationale": "gh actions-lock rewrites SHA refs; runner enforcement plus --verify give the same pinning (maintainer decision, SPEC.md §10 updated)",
+      "task": "Task 7",
+      "date": "2026-12-12",
+      "completedAt": "2026-12-12T06:13:20Z"
+    }
+  ]
 }

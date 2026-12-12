@@ -1,6 +1,11 @@
 {
   "specsDir": ".specops",
   "team": {
-    "reviewRequired": true
+    "reviewRequired": true,
+    "specReview": {
+      "enabled": true,
+      "minApprovals": 1,
+      "allowSelfApproval": true
+    }
   }
 }
