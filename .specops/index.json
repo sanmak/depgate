@@ -33,5 +33,14 @@
     "author": "sanmak",
     "updated": "2026-12-13T06:48:51Z",
     "partOf": "depgate-v0.1"
+  },
+  {
+    "id": "m4-policy",
+    "type": "feature",
+    "status": "implementing",
+    "version": 2,
+    "author": "sanmak",
+    "updated": "2026-12-13T13:36:24Z",
+    "partOf": "depgate-v0.1"
   }
 ]
