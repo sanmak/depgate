@@ -13,16 +13,7 @@ import { sourceDiagnostic } from './diagnostics.js';
 /** M2: osvq, osvr, kev, epss. M3 (24 h, SPEC §4): npm packument projection, npm version
  * manifest, npm downloads, PyPI project projection, PyPI release, PyPI provenance. */
 export type CacheSource =
-  | 'osvq'
-  | 'osvr'
-  | 'kev'
-  | 'epss'
-  | 'npm'
-  | 'npmv'
-  | 'npmdl'
-  | 'pypi'
-  | 'pypiv'
-  | 'pypiprov';
+  'osvq' | 'osvr' | 'kev' | 'epss' | 'npm' | 'npmv' | 'npmdl' | 'pypi' | 'pypiv' | 'pypiprov';
 
 const HOUR = 3_600_000;
 export const TTL_MS: Readonly<Record<CacheSource, number>> = Object.freeze({

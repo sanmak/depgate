@@ -2,11 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CATALOGUE, sourceDiagnostic } from '../../src/sources/diagnostics.js';
 import { logVulnerabilities } from '../../src/sources/log.js';
 import { MESSAGES } from '../../src/sources/lookup.js';
-import type {
-  AdvisoryGroup,
-  ChangeVulnerabilities,
-  VulnDiagnosticCode,
-} from '../../src/types.js';
+import type { AdvisoryGroup, ChangeVulnerabilities, VulnDiagnosticCode } from '../../src/types.js';
 
 const change = (name: string): ChangeVulnerabilities['change'] => ({
   pkg: { ecosystem: 'npm', name, version: '1.0.0' },

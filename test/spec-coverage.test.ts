@@ -70,3 +70,27 @@ describe('spec coverage (M2)', () => {
     expect(missing).toEqual([]);
   });
 });
+
+describe('spec coverage (M3)', () => {
+  const m3 = readFileSync(join(root, '.specops/m3-trust-checks/requirements.md'), 'utf8');
+  const ids = [...new Set([...m3.matchAll(/^- (M3-AC\d+\.\d+) /gm)].map((m) => m[1] ?? ''))];
+  const tests = testSources(join(root, 'test'));
+
+  it('M3-AC8.3 the 85 % coverage gate covers src/trust/** and src/sources/**', () => {
+    const config = readFileSync(join(root, 'vitest.config.ts'), 'utf8');
+    expect(config).toContain("'src/trust/**': GATE");
+    expect(config).toContain("'src/sources/**': GATE");
+  });
+
+  it('M3-AC8.6 M3 requirements define more than 50 acceptance criteria', () => {
+    expect(ids.length).toBeGreaterThan(50);
+  });
+
+  it('M3-AC8.6 every M3 acceptance criterion appears in a test title', () => {
+    const missing = ids.filter(
+      (id) =>
+        !new RegExp(`(['\x60])[^'\x60\\n]*${id.replace('.', '\\.')}\\b[^'\x60\\n]*\\1`).test(tests),
+    );
+    expect(missing).toEqual([]);
+  });
+});

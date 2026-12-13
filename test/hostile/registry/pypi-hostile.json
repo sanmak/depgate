@@ -1,0 +1,11 @@
+{
+  "info": { "name": "Hostile_Pkg", "version": "2.0" },
+  "releases": {
+    "1.0": [{ "filename": "hostile_pkg-1.0.tar.gz", "upload_time_iso_8601": "2020-01-01T00:00:00.000000Z", "yanked": false }],
+    "2.0": [
+      { "filename": "../../../etc/passwd", "upload_time_iso_8601": "2026-12-12T00:00:00.000000Z", "yanked": false },
+      { "filename": "hostile_pkg-2.0.tar.gz‮", "upload_time_iso_8601": "2026-12-12T00:00:00.000000Z", "yanked": false }
+    ],
+    "__proto__": [{ "filename": "x.tar.gz", "upload_time_iso_8601": "1999-01-01T00:00:00.000000Z" }]
+  }
+}

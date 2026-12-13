@@ -176,12 +176,12 @@ Tests come first for the HTTP client change, registry schemas, distance and ever
 
 ### Task 7: Popular lists and `update-popular`
 
-**Status:** Pending
+**Status:** Blocked
 **Estimated Effort:** M
 **Dependencies:** Task 1, Task 2
 **Priority:** Medium
 **IssueID:** #43
-**Blocker:** The maintainer runs `npm run update-popular` (no sandbox network).
+**Blocker:** Step (b): the maintainer runs `npm run update-popular`; steps (a) script and offline tests done
 
 **Implementation Steps:**
 
@@ -198,7 +198,7 @@ Tests come first for the HTTP client change, registry schemas, distance and ever
 
 ### Task 8: Distance, typosquat and did-you-mean
 
-**Status:** Pending
+**Status:** Completed
 **Estimated Effort:** M
 **Dependencies:** Task 7
 **Priority:** High
@@ -212,7 +212,7 @@ Tests come first for the HTTP client change, registry schemas, distance and ever
 
 **Acceptance Criteria:**
 
-- [ ] M3-AC5.3, M3-AC6.3, M3-AC6.4, M3-AC6.5, M3-AC6.9, M3-AC4.3 (typosquat half)
+- [x] M3-AC5.3, M3-AC6.3, M3-AC6.4, M3-AC6.5, M3-AC6.9, M3-AC4.3 (typosquat half)
 
 **Files to Modify:** `src/trust/distance.ts`, `src/trust/typosquat.ts`, `test/trust/distance.test.ts`, `test/trust/typosquat.test.ts`
 
@@ -220,7 +220,7 @@ Tests come first for the HTTP client change, registry schemas, distance and ever
 
 ### Task 9: The other eight rules
 
-**Status:** Pending
+**Status:** Completed
 **Estimated Effort:** L
 **Dependencies:** Task 1, Task 8 (`notFound` uses `suggest`)
 **Priority:** High
@@ -234,7 +234,7 @@ Tests come first for the HTTP client change, registry schemas, distance and ever
 
 **Acceptance Criteria:**
 
-- [ ] M3-AC5.1, M3-AC5.2, M3-AC5.4 – M3-AC5.14, M3-AC3.6
+- [x] M3-AC5.1, M3-AC5.2, M3-AC5.4 – M3-AC5.14, M3-AC3.6
 
 **Files to Modify:** `src/trust/{notFound,malicious,age,freshVersion,provenance,installScripts,adoption,deprecated}.ts`, `test/trust/*.test.ts`
 
@@ -242,12 +242,12 @@ Tests come first for the HTTP client change, registry schemas, distance and ever
 
 ### Task 10: Orchestration, logging and `main.ts`
 
-**Status:** Pending
+**Status:** Blocked
 **Estimated Effort:** M
 **Dependencies:** Task 5, Task 6, Task 8, Task 9
 **Priority:** High
 **IssueID:** #46
-**Blocker:** None
+**Blocker:** `main.ts` wiring needs the bundled data files (Task 7 step b); `fetchRegistryFacts`, `evaluateTrust`, `logTrust` and their tests done
 
 **Implementation Steps:**
 
@@ -264,7 +264,7 @@ Tests come first for the HTTP client change, registry schemas, distance and ever
 
 ### Task 11: Hostile registry fixtures
 
-**Status:** Pending
+**Status:** Completed
 **Estimated Effort:** M
 **Dependencies:** Task 10
 **Priority:** High
@@ -277,7 +277,7 @@ Tests come first for the HTTP client change, registry schemas, distance and ever
 
 **Acceptance Criteria:**
 
-- [ ] M3-AC8.1
+- [x] M3-AC8.1
 
 **Files to Modify:** `test/hostile/registry/*`, `test/trust/hostile.test.ts`
 
@@ -285,12 +285,12 @@ Tests come first for the HTTP client change, registry schemas, distance and ever
 
 ### Task 12: Dist smoke and live tests
 
-**Status:** Pending
+**Status:** Blocked
 **Estimated Effort:** S
 **Dependencies:** Task 10, Task 2
 **Priority:** Medium
 **IssueID:** #48
-**Blocker:** The maintainer runs `npm run test:live`.
+**Blocker:** Needs Task 2 recordings and `main.ts` wiring
 
 **Implementation Steps:**
 
@@ -307,7 +307,7 @@ Tests come first for the HTTP client change, registry schemas, distance and ever
 
 ### Task 13: Coverage gate and spec coverage
 
-**Status:** Pending
+**Status:** Completed
 **Estimated Effort:** S
 **Dependencies:** Task 10
 **Priority:** Medium
@@ -321,7 +321,7 @@ Tests come first for the HTTP client change, registry schemas, distance and ever
 
 **Acceptance Criteria:**
 
-- [ ] M3-AC8.3, M3-AC8.6
+- [x] M3-AC8.3, M3-AC8.6
 
 **Files to Modify:** `vitest.config.ts`, `test/spec-coverage.test.ts`
 
@@ -329,7 +329,7 @@ Tests come first for the HTTP client change, registry schemas, distance and ever
 
 ### Task 14: README and documentation
 
-**Status:** Pending
+**Status:** In Progress
 **Estimated Effort:** S
 **Dependencies:** Task 10
 **Priority:** Medium
