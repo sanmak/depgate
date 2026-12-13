@@ -98,3 +98,24 @@ describe('spec coverage (M3)', () => {
     expect(missing).toEqual([]);
   });
 });
+
+describe('spec coverage (M4)', () => {
+  const m4 = readFileSync(join(root, '.specops/m4-policy/requirements.md'), 'utf8');
+  const ids = [...new Set([...m4.matchAll(/^- (M4-AC\d+\.\d+) /gm)].map((m) => m[1] ?? ''))];
+  const tests = testSources(join(root, 'test'));
+
+  it('M4-AC8.8 the 85 % coverage gate covers src/policy/**', () => {
+    expect(readFileSync(join(root, 'vitest.config.ts'), 'utf8')).toContain("'src/policy/**': GATE");
+  });
+
+  it('M4-AC8.8 every M4 acceptance criterion appears in a test title', () => {
+    expect(ids.length).toBeGreaterThan(60);
+    const missing = ids.filter(
+      (id) =>
+        !new RegExp(`(['\x60])[^'\x60\\n]*${id.replaceAll('.', '\\.')}\\b[^'\x60\\n]*\\1`).test(
+          tests,
+        ),
+    );
+    expect(missing).toEqual([]);
+  });
+});

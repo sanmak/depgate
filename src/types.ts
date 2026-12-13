@@ -46,16 +46,19 @@ export interface DependencyChange {
 export type FindingSource = 'vulnerability' | 'trust' | 'infra';
 
 export interface Finding {
-  change: DependencyChange;
+  /** null for run-level findings (a source outage, an expired ignore). */
+  change: DependencyChange | null;
   source: FindingSource;
   /** Stable rule id, e.g. "kev", "not-found", "fresh-version". Shown to users. */
   rule: string;
   severity: Decision;
   /** One-line, plain-text reason. Rendered only after sanitisation. */
   reason: string;
-  /** Exact fix suggestion, e.g. "npm i lodash@4.17.21". */
+  /** Vulnerabilities: the fixed version. Others: a short instruction. Raw; M5 builds the command. */
   fix?: string;
   advisoryIds?: string[];
+  /** Why a block became a warning. */
+  downgraded?: 'dev-dependency' | 'baseline-unavailable' | 'accept-risk';
   /** Reserved for v0.2. Not populated in v0.1. */
   reachability?: 'reachable' | 'unreachable' | 'unknown';
 }
@@ -361,7 +364,7 @@ export type TrustCheck =
   | { rule: TrustRule; status: 'flagged'; evidence: TrustEvidence }
   | { rule: TrustRule; status: 'passed' }
   | { rule: TrustRule; status: 'unknown'; cause: SourceCause }
-  | { rule: TrustRule; status: 'skipped'; reason: 'allow-scope' | 'not-found' }
+  | { rule: TrustRule; status: 'skipped'; reason: 'allow-scope' | 'allow-package' | 'not-found' }
   | { rule: TrustRule; status: 'not-applicable' };
 
 export interface ChangeTrust {
@@ -386,9 +389,36 @@ export interface TrustOptions {
   lowAdoptionWeekly: number;
   /** npm scopes (`@org`) that skip typosquat and low-adoption. */
   allowScopes: readonly string[];
+  /** npm (exact) and PyPI (PEP 503) names that skip typosquat and low-adoption. */
+  allowPackages: readonly string[];
 }
 
-export interface RunResult {
+// ---------------------------------------------------------------------------
+// Policy (M4)
+
+export interface IgnoreEntry {
+  id: string;
+  reason: string;
+  /** YYYY-MM-DD; applies through the end of that day in UTC. */
+  expires: string;
+}
+
+/** Effective policy: action inputs > base-branch config > defaults. */
+export interface Policy {
+  mode: Mode;
+  failClosed: boolean;
+  devDepsWarnOnly: boolean;
+  thresholds: { cvssBlock: number; epssBlock: number; epssCvssFloor: number };
+  trust: TrustOptions;
+  ignore: readonly IgnoreEntry[];
+  source: 'default' | 'base';
+}
+
+export interface PolicyResult {
   decision: Decision;
+  /** Blocks first, then warnings; deterministic order. */
   findings: Finding[];
+  ignored: { finding: Finding; reason: string; expires: string }[];
+  /** Who applied `depgate:accept-risk`, when it was used. */
+  override: { actor: string; at: string } | null;
 }

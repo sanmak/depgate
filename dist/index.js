@@ -34,6 +34,8 @@ import require$$5$3, { StringDecoder } from 'string_decoder';
 import * as child from 'child_process';
 import { setTimeout as setTimeout$1 } from 'timers';
 import { readFileSync, statSync } from 'node:fs';
+import require$$0$6 from 'process';
+import require$$0$7 from 'buffer';
 import { createHash } from 'node:crypto';
 
 // We use any as a valid input type
@@ -552,12 +554,12 @@ function requireSymbols$4 () {
 	return symbols$4;
 }
 
-var errors;
-var hasRequiredErrors;
+var errors$1;
+var hasRequiredErrors$1;
 
-function requireErrors () {
-	if (hasRequiredErrors) return errors;
-	hasRequiredErrors = 1;
+function requireErrors$1 () {
+	if (hasRequiredErrors$1) return errors$1;
+	hasRequiredErrors$1 = 1;
 
 	const kUndiciError = Symbol.for('undici.error.UND_ERR');
 	class UndiciError extends Error {
@@ -956,7 +958,7 @@ function requireErrors () {
 	  }
 	}
 
-	errors = {
+	errors$1 = {
 	  AbortError,
 	  HTTPParserError,
 	  UndiciError,
@@ -982,7 +984,7 @@ function requireErrors () {
 	  SecureProxyConnectionError,
 	  MessageSizeExceededError
 	};
-	return errors;
+	return errors$1;
 }
 
 var constants$4;
@@ -1287,7 +1289,7 @@ function requireUtil$7 () {
 	const nodeUtil = require$$0$4;
 	const { stringify } = require$$7;
 	const { EventEmitter: EE } = require$$8;
-	const { InvalidArgumentError } = requireErrors();
+	const { InvalidArgumentError } = requireErrors$1();
 	const { headerNameLowerCasedRecord } = requireConstants$4();
 	const { tree } = requireTree();
 
@@ -2218,7 +2220,7 @@ function requireRequest$1 () {
 	const {
 	  InvalidArgumentError,
 	  NotSupportedError
-	} = requireErrors();
+	} = requireErrors$1();
 	const assert = require$$0$1;
 	const {
 	  isValidHTTPToken,
@@ -2784,7 +2786,7 @@ function requireDispatcherBase () {
 	  ClientDestroyedError,
 	  ClientClosedError,
 	  InvalidArgumentError
-	} = requireErrors();
+	} = requireErrors$1();
 	const { kDestroy, kClose, kClosed, kDestroyed, kDispatch, kInterceptors } = requireSymbols$4();
 
 	const kOnDestroyed = Symbol('onDestroyed');
@@ -3428,7 +3430,7 @@ function requireConnect () {
 	const net = require$$0$3;
 	const assert = require$$0$1;
 	const util = requireUtil$7();
-	const { InvalidArgumentError, ConnectTimeoutError } = requireErrors();
+	const { InvalidArgumentError, ConnectTimeoutError } = requireErrors$1();
 	const timers = requireTimers();
 
 	function noop () {}
@@ -8726,7 +8728,7 @@ function requireClientH1 () {
 	  BodyTimeoutError,
 	  HTTPParserError,
 	  ResponseExceededMaxSizeError
-	} = requireErrors();
+	} = requireErrors$1();
 	const {
 	  kUrl,
 	  kReset,
@@ -10260,7 +10262,7 @@ function requireClientH2 () {
 	  RequestAbortedError,
 	  SocketError,
 	  InformationalError
-	} = requireErrors();
+	} = requireErrors$1();
 	const {
 	  kUrl,
 	  kReset,
@@ -11054,7 +11056,7 @@ function requireRedirectHandler () {
 	const util = requireUtil$7();
 	const { kBodyUsed } = requireSymbols$4();
 	const assert = require$$0$1;
-	const { InvalidArgumentError } = requireErrors();
+	const { InvalidArgumentError } = requireErrors$1();
 	const EE = require$$8;
 
 	const redirectableStatusCodes = [300, 301, 302, 303, 307, 308];
@@ -11322,7 +11324,7 @@ function requireClient () {
 	  InvalidArgumentError,
 	  InformationalError,
 	  ClientDestroyedError
-	} = requireErrors();
+	} = requireErrors$1();
 	const buildConnector = requireConnect();
 	const {
 	  kUrl,
@@ -12319,7 +12321,7 @@ function requirePool () {
 	const Client = requireClient();
 	const {
 	  InvalidArgumentError
-	} = requireErrors();
+	} = requireErrors$1();
 	const util = requireUtil$7();
 	const { kUrl, kInterceptors } = requireSymbols$4();
 	const buildConnector = requireConnect();
@@ -12427,7 +12429,7 @@ function requireBalancedPool () {
 	const {
 	  BalancedPoolMissingUpstreamError,
 	  InvalidArgumentError
-	} = requireErrors();
+	} = requireErrors$1();
 	const {
 	  PoolBase,
 	  kClients,
@@ -12641,7 +12643,7 @@ function requireAgent () {
 	if (hasRequiredAgent) return agent;
 	hasRequiredAgent = 1;
 
-	const { InvalidArgumentError } = requireErrors();
+	const { InvalidArgumentError } = requireErrors$1();
 	const { kClients, kRunning, kClose, kDestroy, kDispatch, kInterceptors } = requireSymbols$4();
 	const DispatcherBase = requireDispatcherBase();
 	const Pool = requirePool();
@@ -12787,7 +12789,7 @@ function requireProxyAgent () {
 	const Agent = requireAgent();
 	const Pool = requirePool();
 	const DispatcherBase = requireDispatcherBase();
-	const { InvalidArgumentError, RequestAbortedError, SecureProxyConnectionError } = requireErrors();
+	const { InvalidArgumentError, RequestAbortedError, SecureProxyConnectionError } = requireErrors$1();
 	const buildConnector = requireConnect();
 	const Client = requireClient();
 
@@ -13255,7 +13257,7 @@ function requireRetryHandler () {
 	const assert = require$$0$1;
 
 	const { kRetryHandlerDefaultRetry } = requireSymbols$4();
-	const { RequestRetryError } = requireErrors();
+	const { RequestRetryError } = requireErrors$1();
 	const {
 	  isDisturbed,
 	  parseHeaders,
@@ -13747,7 +13749,7 @@ function requireReadable () {
 
 	const assert = require$$0$1;
 	const { Readable } = require$$0$2;
-	const { RequestAbortedError, NotSupportedError, InvalidArgumentError, AbortError } = requireErrors();
+	const { RequestAbortedError, NotSupportedError, InvalidArgumentError, AbortError } = requireErrors$1();
 	const util = requireUtil$7();
 	const { ReadableStreamFrom } = requireUtil$7();
 
@@ -14138,7 +14140,7 @@ function requireUtil$5 () {
 	const assert = require$$0$1;
 	const {
 	  ResponseStatusCodeError
-	} = requireErrors();
+	} = requireErrors$1();
 
 	const { chunksDecode } = requireReadable();
 	const CHUNK_LIMIT = 128 * 1024;
@@ -14239,7 +14241,7 @@ function requireApiRequest () {
 
 	const assert = require$$0$1;
 	const { Readable } = requireReadable();
-	const { InvalidArgumentError, RequestAbortedError } = requireErrors();
+	const { InvalidArgumentError, RequestAbortedError } = requireErrors$1();
 	const util = requireUtil$7();
 	const { getResolveErrorBodyCallback } = requireUtil$5();
 	const { AsyncResource } = require$$5$2;
@@ -14459,7 +14461,7 @@ function requireAbortSignal () {
 	if (hasRequiredAbortSignal) return abortSignal;
 	hasRequiredAbortSignal = 1;
 	const { addAbortListener } = requireUtil$7();
-	const { RequestAbortedError } = requireErrors();
+	const { RequestAbortedError } = requireErrors$1();
 
 	const kListener = Symbol('kListener');
 	const kSignal = Symbol('kSignal');
@@ -14527,7 +14529,7 @@ function requireApiStream () {
 
 	const assert = require$$0$1;
 	const { finished, PassThrough } = require$$0$2;
-	const { InvalidArgumentError, InvalidReturnValueError } = requireErrors();
+	const { InvalidArgumentError, InvalidReturnValueError } = requireErrors$1();
 	const util = requireUtil$7();
 	const { getResolveErrorBodyCallback } = requireUtil$5();
 	const { AsyncResource } = require$$5$2;
@@ -14769,7 +14771,7 @@ function requireApiPipeline () {
 	  InvalidArgumentError,
 	  InvalidReturnValueError,
 	  RequestAbortedError
-	} = requireErrors();
+	} = requireErrors$1();
 	const util = requireUtil$7();
 	const { AsyncResource } = require$$5$2;
 	const { addSignal, removeSignal } = requireAbortSignal();
@@ -15019,7 +15021,7 @@ function requireApiUpgrade () {
 	if (hasRequiredApiUpgrade) return apiUpgrade;
 	hasRequiredApiUpgrade = 1;
 
-	const { InvalidArgumentError, SocketError } = requireErrors();
+	const { InvalidArgumentError, SocketError } = requireErrors$1();
 	const { AsyncResource } = require$$5$2;
 	const util = requireUtil$7();
 	const { addSignal, removeSignal } = requireAbortSignal();
@@ -15137,7 +15139,7 @@ function requireApiConnect () {
 
 	const assert = require$$0$1;
 	const { AsyncResource } = require$$5$2;
-	const { InvalidArgumentError, SocketError } = requireErrors();
+	const { InvalidArgumentError, SocketError } = requireErrors$1();
 	const util = requireUtil$7();
 	const { addSignal, removeSignal } = requireAbortSignal();
 
@@ -15265,7 +15267,7 @@ function requireMockErrors () {
 	if (hasRequiredMockErrors) return mockErrors;
 	hasRequiredMockErrors = 1;
 
-	const { UndiciError } = requireErrors();
+	const { UndiciError } = requireErrors$1();
 
 	const kMockNotMatchedError = Symbol.for('undici.error.UND_MOCK_ERR_MOCK_NOT_MATCHED');
 
@@ -15717,7 +15719,7 @@ function requireMockInterceptor () {
 	  kContentLength,
 	  kMockDispatch
 	} = requireMockSymbols();
-	const { InvalidArgumentError } = requireErrors();
+	const { InvalidArgumentError } = requireErrors$1();
 	const { buildURL } = requireUtil$7();
 
 	/**
@@ -15937,7 +15939,7 @@ function requireMockClient () {
 	} = requireMockSymbols();
 	const { MockInterceptor } = requireMockInterceptor();
 	const Symbols = requireSymbols$4();
-	const { InvalidArgumentError } = requireErrors();
+	const { InvalidArgumentError } = requireErrors$1();
 
 	/**
 	 * MockClient provides an API that extends the Client to influence the mockDispatches.
@@ -16004,7 +16006,7 @@ function requireMockPool () {
 	} = requireMockSymbols();
 	const { MockInterceptor } = requireMockInterceptor();
 	const Symbols = requireSymbols$4();
-	const { InvalidArgumentError } = requireErrors();
+	const { InvalidArgumentError } = requireErrors$1();
 
 	/**
 	 * MockPool provides an API that extends the Pool to influence the mockDispatches.
@@ -16161,7 +16163,7 @@ function requireMockAgent () {
 	const MockClient = requireMockClient();
 	const MockPool = requireMockPool();
 	const { matchValue, buildMockOptions } = requireMockUtils();
-	const { InvalidArgumentError, UndiciError } = requireErrors();
+	const { InvalidArgumentError, UndiciError } = requireErrors$1();
 	const Dispatcher = requireDispatcher();
 	const Pluralizer = requirePluralizer();
 	const PendingInterceptorsFormatter = requirePendingInterceptorsFormatter();
@@ -16316,7 +16318,7 @@ function requireGlobal () {
 	// We include a version number for the Dispatcher API. In case of breaking changes,
 	// this version number must be increased to avoid conflicts.
 	const globalDispatcher = Symbol.for('undici.globalDispatcher.1');
-	const { InvalidArgumentError } = requireErrors();
+	const { InvalidArgumentError } = requireErrors$1();
 	const Agent = requireAgent();
 
 	// Fallback storage for when globalThis is not extensible (e.g. frozen)
@@ -16479,7 +16481,7 @@ function requireDump () {
 	hasRequiredDump = 1;
 
 	const util = requireUtil$7();
-	const { InvalidArgumentError, RequestAbortedError } = requireErrors();
+	const { InvalidArgumentError, RequestAbortedError } = requireErrors$1();
 	const DecoratorHandler = requireDecoratorHandler();
 
 	class DumpHandler extends DecoratorHandler {
@@ -16611,7 +16613,7 @@ function requireDns () {
 	const { isIP } = require$$0$3;
 	const { lookup } = require$$1$5;
 	const DecoratorHandler = requireDecoratorHandler();
-	const { InvalidArgumentError, InformationalError } = requireErrors();
+	const { InvalidArgumentError, InformationalError } = requireErrors$1();
 	const maxInt = Math.pow(2, 31) - 1;
 
 	class DNSInstance {
@@ -26001,7 +26003,7 @@ function requirePermessageDeflate () {
 
 	const { createInflateRaw, Z_DEFAULT_WINDOWBITS } = require$$1$2;
 	const { isValidClientWindowBits } = requireUtil$1();
-	const { MessageSizeExceededError } = requireErrors();
+	const { MessageSizeExceededError } = requireErrors$1();
 
 	const tail = Buffer.from([0x00, 0x00, 0xff, 0xff]);
 	const kBuffer = Symbol('kBuffer');
@@ -26130,7 +26132,7 @@ function requireReceiver () {
 	const { WebsocketFrameSend } = requireFrame();
 	const { closeWebSocketConnection } = requireConnection();
 	const { PerMessageDeflate } = requirePermessageDeflate();
-	const { MessageSizeExceededError } = requireErrors();
+	const { MessageSizeExceededError } = requireErrors$1();
 
 	function failWebsocketConnectionWithCode (ws, code, reason) {
 	  closeWebSocketConnection(ws, code, reason, Buffer.byteLength(reason));
@@ -28487,7 +28489,7 @@ function requireUndici () {
 	const ProxyAgent = requireProxyAgent();
 	const EnvHttpProxyAgent = requireEnvHttpProxyAgent();
 	const RetryAgent = requireRetryAgent();
-	const errors = requireErrors();
+	const errors = requireErrors$1();
 	const util = requireUtil$7();
 	const { InvalidArgumentError } = errors;
 	const api = requireApi();
@@ -30104,6 +30106,8 @@ function parseJsonSafe(text) {
 
 // Reads the pull request's base and head SHAs from the event payload.
 // No git, no network, no @actions/github: just a size-capped JSON read.
+/** Two path segments, neither `.` nor `..`: the value becomes part of an API path (M4 D11). */
+const REPOSITORY = /^[A-Za-z0-9_.-]{1,100}\/(?!\.{1,2}$)[A-Za-z0-9_.-]{1,100}$/;
 const SHA$1 = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
 const nodeFiles = {
     size: (path) => statSync(path).size,
@@ -30125,23 +30129,31 @@ function readPullRequest(env, files = nodeFiles) {
     }
     const path = env.GITHUB_EVENT_PATH;
     if (!path)
-        return { kind: 'skip', reason: 'GITHUB_EVENT_PATH is not set.' };
+        return { kind: 'unreadable', reason: 'GITHUB_EVENT_PATH is not set.' };
     let payload;
     try {
         if (files.size(path) > MAX_EVENT_BYTES)
-            return { kind: 'skip', reason: 'event payload is too large.' };
+            return { kind: 'unreadable', reason: 'event payload is too large.' };
         payload = parseJsonSafe(files.read(path));
     }
     catch {
-        return { kind: 'skip', reason: 'event payload could not be read.' };
+        return { kind: 'unreadable', reason: 'event payload could not be read.' };
     }
     const pr = getRecord(payload, 'pull_request');
     const baseSha = getString(getRecord(pr, 'base'), 'sha') ?? '';
     const headSha = getString(getRecord(pr, 'head'), 'sha') ?? '';
     if (!SHA$1.test(baseSha) || !SHA$1.test(headSha)) {
-        return { kind: 'skip', reason: 'event payload has no valid base/head commit SHA.' };
+        return { kind: 'unreadable', reason: 'event payload has no valid base/head commit SHA.' };
     }
-    return { kind: 'pr', baseSha, headSha };
+    const repository = env.GITHUB_REPOSITORY ?? '';
+    const number = own$2(pr, 'number');
+    return {
+        kind: 'pr',
+        baseSha,
+        headSha,
+        repository: REPOSITORY.test(repository) && !/^\.{1,2}\//.test(repository) ? repository : null,
+        number: typeof number === 'number' && Number.isSafeInteger(number) && number > 0 ? number : null,
+    };
 }
 
 // The only process boundary in depgate (design D1). Runs a fixed set of read-only
@@ -30226,6 +30238,12 @@ function createGit(cwd, exec = getExecOutput) {
             assertSha(sha);
             return sha;
         },
+        async assertCommit(sha) {
+            assertSha(sha);
+            const out = await run(['cat-file', '-e', `${sha}^{commit}`]);
+            if (out.exitCode !== 0)
+                throw new GitError(`commit ${sha} is not available`, 'The base or head commit is missing. Use actions/checkout with fetch-depth: 0.');
+        },
         async diffRaw(from, to) {
             assertSha(from);
             assertSha(to);
@@ -30281,15 +30299,19 @@ class InputError extends Error {
     name = 'InputError';
 }
 function readInputs() {
-    const rawMode = getInput('mode').trim().toLowerCase() || 'warn';
-    if (rawMode !== 'warn' && rawMode !== 'enforce') {
-        throw new InputError(`Input "mode" must be "warn" or "enforce", got "${rawMode}".`);
+    const mode = getInput('mode').trim().toLowerCase();
+    if (mode !== '' && mode !== 'warn' && mode !== 'enforce') {
+        throw new InputError(`Input "mode" must be "warn" or "enforce", got "${mode}".`);
     }
-    const rawFailClosed = getInput('fail-closed').trim().toLowerCase() || 'false';
-    if (rawFailClosed !== 'true' && rawFailClosed !== 'false') {
-        throw new InputError(`Input "fail-closed" must be "true" or "false", got "${rawFailClosed}".`);
+    const failClosed = getInput('fail-closed').trim().toLowerCase();
+    if (failClosed !== '' && failClosed !== 'true' && failClosed !== 'false') {
+        throw new InputError(`Input "fail-closed" must be "true" or "false", got "${failClosed}".`);
     }
-    return { mode: rawMode, failClosed: rawFailClosed === 'true' };
+    return {
+        mode: mode === '' ? undefined : mode,
+        failClosed: failClosed === '' ? undefined : failClosed === 'true',
+        githubToken: getInput('github-token').trim(),
+    };
 }
 
 // Diagnostic constructor with no dependencies, shared by the main thread and the
@@ -30740,274 +30762,6 @@ function sanitizeForLog(value) {
     return /^(?:::|##\[)/.test(truncated) ? ` ${truncated}` : truncated;
 }
 
-// Logs the vulnerability report (M2-AC6.4). Every line starts with the fixed
-// prefix `depgate: `; every PR- or source-derived string goes through
-// sanitizeForLog; advisory summary/details text is never logged.
-const MAX_LINES$1 = 500;
-function describeGroup(c, g) {
-    const parts = [];
-    if (g.malicious)
-        parts.push('MALICIOUS');
-    if (!g.details)
-        parts.push('details unavailable');
-    parts.push(g.cvss
-        ? `CVSS ${String(g.cvss.score)} (v${g.cvss.version})`
-        : `CVSS n/a${g.severityLabel ? ` (${g.severityLabel})` : ''}`);
-    parts.push(g.kev.status === 'listed' ? `KEV listed (${sanitizeForLog(g.kev.cve)})` : `KEV ${g.kev.status}`);
-    parts.push(g.epss.status === 'scored' ? `EPSS ${g.epss.score.toFixed(3)}` : `EPSS ${g.epss.status}`);
-    parts.push(g.fixed ? `fix ${sanitizeForLog(g.fixed)}` : 'no fix known');
-    return `${sanitizeForLog(g.primaryId)} ${sanitizeForLog(c.change.pkg.name)}@${sanitizeForLog(c.change.pkg.version)} in ${sanitizeForLog(c.change.lockfile)}: ${parts.join(', ')}`;
-}
-function describeDiagnostic$1(d) {
-    return `${d.code} (${d.source}, ${d.impact}, ${sanitizeForLog(d.cause)}): ${sanitizeForLog(d.message)}`;
-}
-function logVulnerabilities(report, logLine, group) {
-    if (report.changes.length === 0)
-        return;
-    const groups = report.changes.flatMap((c) => c.advisories);
-    const unknown = report.changes.filter((c) => c.status === 'unknown').length;
-    group.start('depgate: vulnerability data');
-    logLine(`${String(report.changes.length - unknown)} package(s) checked, ${String(unknown)} unknown, ${String(groups.length)} advisory group(s), ${String(groups.filter((g) => g.malicious).length)} malicious, ${String(groups.filter((g) => g.kev.status === 'listed').length)} KEV-listed, ${String(report.diagnostics.length)} diagnostic(s)`);
-    const lines = [];
-    for (const c of report.changes) {
-        for (const g of c.advisories)
-            lines.push(describeGroup(c, g));
-        if (c.advisories.length > 0 && c.fixAll !== null) {
-            lines.push(`${sanitizeForLog(c.change.pkg.name)}@${sanitizeForLog(c.change.pkg.version)} in ${sanitizeForLog(c.change.lockfile)}: every known advisory fixed in ${sanitizeForLog(c.fixAll)}`);
-        }
-    }
-    for (const line of lines.slice(0, MAX_LINES$1))
-        logLine(line);
-    if (lines.length > MAX_LINES$1)
-        logLine(`… ${String(lines.length - MAX_LINES$1)} more advisory line(s) not shown`);
-    for (const d of report.diagnostics)
-        logLine(describeDiagnostic$1(d));
-    group.end();
-}
-
-// Source diagnostic catalogue (M2 and M3 requirements.md → "Source diagnostic catalogue").
-// Every failure in src/sources becomes one of these; nothing is dropped silently.
-const MAX_SUBJECTS = 50;
-const MAX_MESSAGE_CHARS = 200;
-/** Causes produced by the HTTP client for any failed request. `http-<n>` is matched by prefix. */
-const REQUEST_CAUSES = [
-    'network',
-    'timeout',
-    'too-large',
-    'invalid-json',
-    'schema',
-    'content-type',
-    'redirect-refused',
-    'not-https',
-    'host-refused',
-    'circuit-open',
-    'deadline',
-    'internal',
-];
-const request = (impact, source) => ({
-    impact,
-    source,
-    causes: REQUEST_CAUSES,
-    http: true,
-});
-const CATALOGUE = {
-    'osv-unavailable': request('unverified', 'osv'),
-    'osv-incomplete': {
-        impact: 'unverified',
-        source: 'osv',
-        causes: ['limit', 'schema'],
-        http: false,
-    },
-    'osv-record-unavailable': {
-        ...request('degraded', 'osv'),
-        causes: [...REQUEST_CAUSES, 'invalid-id'],
-    },
-    'osv-record-mismatch': { impact: 'degraded', source: 'osv', causes: ['schema'], http: false },
-    'too-many-packages': { impact: 'unverified', source: 'osv', causes: ['limit'], http: false },
-    'too-many-advisories': { impact: 'degraded', source: 'osv', causes: ['limit'], http: false },
-    'kev-unavailable': request('degraded', 'kev'),
-    'epss-unavailable': request('degraded', 'epss'),
-    'epss-incomplete': { impact: 'degraded', source: 'epss', causes: ['limit'], http: false },
-    'cvss-unparseable': { impact: 'degraded', source: 'osv', causes: ['unparseable'], http: false },
-    'version-unorderable': {
-        impact: 'degraded',
-        source: 'osv',
-        causes: ['unorderable'],
-        http: false,
-    },
-    'cache-rejected': {
-        impact: 'info',
-        source: 'cache',
-        causes: ['schema', 'stale', 'key-mismatch'],
-        http: false,
-    },
-    // M3 (registry data and trust checks)
-    'npm-unavailable': request('unverified', 'npm'),
-    'npm-version-unavailable': request('degraded', 'npm'),
-    'npm-downloads-unavailable': request('degraded', 'npm'),
-    'pypi-unavailable': request('unverified', 'pypi'),
-    'pypi-version-unavailable': request('degraded', 'pypi'),
-    'pypi-provenance-unavailable': {
-        ...request('degraded', 'pypi'),
-        causes: [...REQUEST_CAUSES, 'limit'],
-    },
-    'too-many-registry-lookups': {
-        impact: 'unverified',
-        source: 'registry',
-        causes: ['limit'],
-        http: false,
-    },
-    'not-looked-up': {
-        impact: 'unverified',
-        source: 'registry',
-        causes: ['private-source'],
-        http: false,
-    },
-    'publish-time-invalid': {
-        impact: 'degraded',
-        source: 'registry',
-        causes: ['clock-skew', 'schema'],
-        http: false,
-    },
-    'popular-list-invalid': {
-        impact: 'degraded',
-        source: 'popular',
-        causes: ['schema'],
-        http: false,
-    },
-};
-function isAllowedCause(code, cause) {
-    const row = CATALOGUE[code];
-    return row.causes.includes(cause) || (row.http && /^http-\d{3}$/.test(cause));
-}
-function truncate$1(text) {
-    const chars = Array.from(text);
-    return chars.length > MAX_MESSAGE_CHARS
-        ? `${chars.slice(0, MAX_MESSAGE_CHARS - 1).join('')}…`
-        : text;
-}
-/** Builds a diagnostic; throws on a cause outside the catalogue row (a programming error). */
-function sourceDiagnostic(code, cause, subjects, message) {
-    if (!isAllowedCause(code, cause)) {
-        throw new Error(`cause "${cause}" is not allowed for ${code}`);
-    }
-    const row = CATALOGUE[code];
-    return {
-        code,
-        impact: row.impact,
-        source: row.source,
-        cause,
-        subjects: subjects.slice(0, MAX_SUBJECTS),
-        subjectCount: subjects.length,
-        message: truncate$1(message),
-    };
-}
-/** Stable identity of one DependencyChange: `lockfile\0name\0version`. */
-function changeKey(change) {
-    return `${change.lockfile}\u0000${change.pkg.name}\u0000${change.pkg.version}`;
-}
-
-// Cache for public API responses (SPEC §4 TTLs, §9 cache integrity; design D3).
-// Entries are keyed per source, UTC date and the SHA-256 of a canonical request
-// identity, and every read is revalidated with the same zod schema as the live
-// response. M2 ships only an in-run memory store: a persistent store needs its
-// own trust boundary (M6), because other steps in a PR workflow run PR code and
-// could write a well-formed lie that validation cannot detect.
-const HOUR = 3_600_000;
-const TTL_MS = Object.freeze({
-    osvq: 6 * HOUR,
-    osvr: 6 * HOUR,
-    kev: 24 * HOUR,
-    epss: 24 * HOUR,
-    npm: 24 * HOUR,
-    npmv: 24 * HOUR,
-    npmdl: 24 * HOUR,
-    pypi: 24 * HOUR,
-    pypiv: 24 * HOUR,
-    pypiprov: 24 * HOUR,
-});
-class MemoryStore {
-    map = new Map();
-    get(key) {
-        return Promise.resolve(this.map.get(key) ?? null);
-    }
-    set(key, text) {
-        this.map.set(key, text);
-        return Promise.resolve();
-    }
-    delete(key) {
-        this.map.delete(key);
-        return Promise.resolve();
-    }
-}
-/** `<source>-<YYYY-MM-DD UTC>-<sha256 hex>`; never contains request text (M2-AC4.2). */
-function cacheKey(source, identity, now) {
-    const day = new Date(now).toISOString().slice(0, 10);
-    const hash = createHash('sha256').update(`${source}\u0000${identity}`).digest('hex');
-    return `${source}-${day}-${hash}`;
-}
-const ENVELOPE_VERSION = 1;
-class Cache {
-    store;
-    now;
-    onRejected;
-    debug;
-    constructor(store, now, onRejected, 
-    /** Debug line sink (M2-AC1.10); null disables. Lines never carry the identity. */
-    debug = null) {
-        this.store = store;
-        this.now = now;
-        this.onRejected = onRejected;
-        this.debug = debug;
-    }
-    /** The validated payload, or null on a miss or a rejected entry (M2-AC4.3). */
-    async get(source, identity, schema) {
-        const now = this.now();
-        const key = cacheKey(source, identity, now);
-        const text = await this.store.get(key);
-        if (text === null) {
-            this.debug?.(`depgate: cache miss ${source}`);
-            return null;
-        }
-        const reject = async (cause) => {
-            this.debug?.(`depgate: cache miss ${source} (rejected: ${cause})`);
-            await this.store.delete(key);
-            this.onRejected(sourceDiagnostic('cache-rejected', cause, [], `cached ${source} entry rejected (${cause}); refetched`));
-            return null;
-        };
-        let envelope;
-        try {
-            envelope = JSON.parse(text);
-        }
-        catch {
-            return reject('schema');
-        }
-        if (typeof envelope !== 'object' || envelope === null)
-            return reject('schema');
-        const e = envelope;
-        if (e.v !== ENVELOPE_VERSION || typeof e.storedAt !== 'number' || typeof e.key !== 'string') {
-            return reject('schema');
-        }
-        if (e.key !== key)
-            return reject('key-mismatch');
-        if (e.storedAt > now || now - e.storedAt > TTL_MS[source])
-            return reject('stale');
-        const checked = schema.safeParse(e.payload);
-        if (!checked.success)
-            return reject('schema');
-        this.debug?.(`depgate: cache hit ${source}`);
-        return checked.data;
-    }
-    /** Stores the raw live payload, only if it passes the same schema (M2-AC4.5). */
-    async set(source, identity, schema, payload) {
-        if (!schema.safeParse(payload).success)
-            return;
-        const now = this.now();
-        const key = cacheKey(source, identity, now);
-        await this.store.set(key, JSON.stringify({ v: ENVELOPE_VERSION, key, storedAt: now, payload }));
-    }
-}
-
 function getEnumValues(entries) {
     const numericValues = Object.values(entries).filter((v) => typeof v === "number");
     const values = Object.entries(entries)
@@ -31320,7 +31074,7 @@ function safeExtend(schema, shape) {
     }
     return clone(schema, mergeDefs(schema._zod.def, { shape: extended(schema, shape) }));
 }
-function merge(a, b) {
+function merge$1(a, b) {
     if (!b?._zod?.def) {
         throw new Error("Invalid input to merge: expected an object schema. To merge a plain shape, use `.extend()`.");
     }
@@ -32158,7 +31912,7 @@ function time(args) {
     return new RegExp(`^${timeSource(args)}$`);
 }
 // Adapted from https://stackoverflow.com/a/3143231
-function datetime(args) {
+function datetime$1(args) {
     const opts = ["Z"];
     // if (args.offset) opts.push(`([+-]\\d{2}:\\d{2})`);
     if (args.offset)
@@ -32932,7 +32686,7 @@ const $ZodKSUID = /*@__PURE__*/ $constructor("$ZodKSUID", (inst, def) => {
     $ZodStringFormat.init(inst, def);
 });
 const $ZodISODateTime = /*@__PURE__*/ $constructor("$ZodISODateTime", (inst, def) => {
-    def.pattern ?? (def.pattern = datetime(def));
+    def.pattern ?? (def.pattern = datetime$1(def));
     $ZodStringFormat.init(inst, def);
 });
 const $ZodISODate = /*@__PURE__*/ $constructor("$ZodISODate", (inst, def) => {
@@ -36612,7 +36366,7 @@ const ZodString = /*@__PURE__*/ $constructor("ZodString", (inst, def) => {
         return this.check(_isoDuration(ZodISODuration, params));
     },
 });
-function string(params) {
+function string$1(params) {
     return _string(ZodString, params);
 }
 const ZodStringFormat = /*@__PURE__*/ $constructor("ZodStringFormat", (inst, def) => {
@@ -36773,10 +36527,10 @@ const ZodNumber = /*@__PURE__*/ $constructor("ZodNumber", (inst, def) => {
         return this.check(_lte(value, params));
     },
     int(params) {
-        return this.check(int(params));
+        return this.check(int$2(params));
     },
     safe(params) {
-        return this.check(int(params));
+        return this.check(int$2(params));
     },
     positive(params) {
         return this.check(_gt(0, params));
@@ -36807,7 +36561,7 @@ const ZodNumberFormat = /*@__PURE__*/ $constructor("ZodNumberFormat", (inst, def
     $ZodNumberFormat.init(inst, def);
     ZodNumber.init(inst, def);
 });
-function int(params) {
+function int$2(params) {
     return _int(ZodNumberFormat, params);
 }
 const ZodBoolean = /*@__PURE__*/ $constructor("ZodBoolean", (inst, def) => {
@@ -36893,7 +36647,7 @@ const ZodObject = /*@__PURE__*/ $constructor("ZodObject", (inst, def) => {
         return safeExtend(this, incoming);
     },
     merge(other) {
-        return merge(this, other);
+        return merge$1(this, other);
     },
     pick(mask) {
         return pick(this, mask);
@@ -36918,6 +36672,24 @@ function object(shape, params) {
         ...normalizeParams(params),
     };
     return new ZodObject(def);
+}
+// strictObject
+function strictObject(shape, params) {
+    return new ZodObject({
+        type: "object",
+        shape,
+        catchall: never(),
+        ...normalizeParams(params),
+    });
+}
+// looseObject
+function looseObject(shape, params) {
+    return new ZodObject({
+        type: "object",
+        shape,
+        catchall: unknown$1(),
+        ...normalizeParams(params),
+    });
 }
 const ZodUnion = /*@__PURE__*/ $constructor("ZodUnion", (inst, def) => {
     $ZodUnion.init(inst, def);
@@ -37194,188 +36966,9029 @@ function superRefine(fn, params) {
     return _superRefine(fn, params);
 }
 
-// zod schemas for every response M2 reads (design D2). They validate each field
-// M2 uses, with types and bounds; unknown keys are stripped so new upstream fields
-// don't break depgate, but a known field of the wrong type rejects the whole
-// response (SPEC §4: reject rather than guess). The cache stores raw live items and
-// revalidates them with these same item schemas (M2-AC4.3).
-const MAX_TEXT = 1024 * 1024;
-const MAX_FIELD$1 = 64 * 1024;
-const MAX_ITEMS = 100_000;
-/** Advisory ids and aliases (M2-AC2.5, M2-AC3.1). */
-const ADVISORY_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
-const CVE_ID = /^CVE-\d{4}-\d{4,19}$/;
-const TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/;
-const DATE$1 = /^\d{4}-\d{2}-\d{2}$/;
-const PROBABILITY = /^(0(\.\d+)?|1(\.0+)?)$/;
-const text = (max = MAX_FIELD$1) => string().max(max);
-const id = string().regex(ADVISORY_ID);
-const timestamp = string().max(64).regex(TIMESTAMP);
-// --- OSV -------------------------------------------------------------------
-const osvEventSchema = object({
-    introduced: text(256).optional(),
-    fixed: text(256).optional(),
-    last_affected: text(256).optional(),
-    limit: text(256).optional(),
-})
-    .refine((e) => [e.introduced, e.fixed, e.last_affected, e.limit].filter((v) => v !== undefined).length === 1, { message: 'an event has exactly one of introduced, fixed, last_affected, limit' });
-const osvRangeSchema = object({
-    type: text(64),
-    repo: text(2048).optional(),
-    events: array(osvEventSchema).min(1).max(MAX_ITEMS),
-});
-const osvSeveritySchema = object({ type: text(64), score: text(512) });
-const osvAffectedSchema = object({
-    package: object({ ecosystem: text(256), name: text(1024), purl: text(2048).optional() })
-        .optional(),
-    severity: array(osvSeveritySchema).max(100).optional(),
-    ranges: array(osvRangeSchema).max(10_000).optional(),
-    versions: array(text(1024)).max(MAX_ITEMS).optional(),
-});
-const osvRecordSchema = object({
-    id,
-    modified: timestamp,
-    published: timestamp.optional(),
-    withdrawn: timestamp.optional(),
-    aliases: array(id).max(1000).optional(),
-    summary: text(MAX_TEXT).optional(),
-    severity: array(osvSeveritySchema).max(100).optional(),
-    affected: array(osvAffectedSchema).max(10_000).optional(),
-    database_specific: object({ severity: unknown$1().optional() }).optional(),
-});
-/** One querybatch result. Ids are pattern-checked by the caller, so a bad id is kept, not lost. */
-const osvQueryResultSchema = object({
-    vulns: array(object({ id: text(256), modified: timestamp }))
-        .max(MAX_ITEMS)
-        .optional(),
-    next_page_token: text(4096).optional(),
-});
-const osvQueryBatchSchema = object({
-    results: array(osvQueryResultSchema).max(1000),
-});
-// --- EPSS ------------------------------------------------------------------
-const epssRowSchema = object({
-    cve: string().regex(CVE_ID),
-    epss: string().max(32).regex(PROBABILITY).transform(Number),
-    percentile: string().max(32).regex(PROBABILITY).transform(Number),
-    date: string().regex(DATE$1),
-});
-const epssResponseSchema = object({
-    status: literal('OK'),
-    total: number().int().nonnegative(),
-    offset: number().int().nonnegative(),
-    limit: number().int().nonnegative(),
-    data: array(epssRowSchema).max(10_000),
-});
-// --- KEV -------------------------------------------------------------------
-const kevItemSchema = object({
-    cveID: string().regex(CVE_ID),
-    vendorProject: text(),
-    product: text(),
-    vulnerabilityName: text(),
-    dateAdded: string().regex(DATE$1),
-    shortDescription: text(),
-    requiredAction: text(),
-    dueDate: string().regex(DATE$1),
-    knownRansomwareCampaignUse: text(64).optional(),
-});
-const kevFeedSchema = object({
-    catalogVersion: text(64),
-    dateReleased: text(64),
-    count: number().int().nonnegative(),
-    vulnerabilities: array(kevItemSchema).max(MAX_ITEMS),
-})
-    .refine((f) => f.count === f.vulnerabilities.length, {
-    message: 'count must equal vulnerabilities.length',
-});
-/** Never throws; a failure carries only the cause (no response text reaches diagnostics). */
-function validate(schema, value) {
-    const result = schema.safeParse(value);
-    return result.success ? { ok: true, value: result.data } : { ok: false, cause: 'schema' };
+function datetime(params) {
+    return _isoDateTime(ZodISODateTime, params);
 }
-/** EPSS envelope with rows left raw, so each row can be validated and cached as received. */
-const epssEnvelopeSchema = epssResponseSchema.extend({
-    data: array(unknown$1()).max(10_000),
-});
-/** Cached EPSS item: the raw live row, or a marker that a complete batch had no row. */
-const epssCacheItemSchema = union([epssRowSchema, object({ none: literal(true) })]);
 
-// FIRST EPSS (SPEC §4; M2-AC3.5). Only CVE ids are sent, in batches of at most
-// 100 CVEs and 2 000 characters (the documented `cve` limit). A response whose
-// `total` exceeds its rows is truncated: the missing CVEs are unknown, never "none".
-const EPSS_URL = 'https://api.first.org/data/v1/epss?cve=';
-const MAX_BATCH = 100;
-const MAX_PARAM_CHARS = 2000;
-/** Splits sorted CVEs into batches of ≤ 100 ids and ≤ 2 000 characters. */
-function batchCves(cves) {
-    const batches = [];
-    let current = [];
-    let length = 0;
-    for (const cve of cves) {
-        const extra = (current.length === 0 ? 0 : 1) + cve.length;
-        if (current.length > 0 && (current.length >= MAX_BATCH || length + extra > MAX_PARAM_CHARS)) {
-            batches.push(current);
-            current = [];
-            length = 0;
-        }
-        length += (current.length === 0 ? 0 : 1) + cve.length;
-        current.push(cve);
-    }
-    if (current.length > 0)
-        batches.push(current);
-    return batches;
+var dist = {};
+
+var composer = {};
+
+var directives = {};
+
+var identity = {};
+
+var hasRequiredIdentity;
+
+function requireIdentity () {
+	if (hasRequiredIdentity) return identity;
+	hasRequiredIdentity = 1;
+
+	const ALIAS = Symbol.for('yaml.alias');
+	const DOC = Symbol.for('yaml.document');
+	const MAP = Symbol.for('yaml.map');
+	const PAIR = Symbol.for('yaml.pair');
+	const SCALAR = Symbol.for('yaml.scalar');
+	const SEQ = Symbol.for('yaml.seq');
+	const NODE_TYPE = Symbol.for('yaml.node.type');
+	const isAlias = (node) => !!node && typeof node === 'object' && node[NODE_TYPE] === ALIAS;
+	const isDocument = (node) => !!node && typeof node === 'object' && node[NODE_TYPE] === DOC;
+	const isMap = (node) => !!node && typeof node === 'object' && node[NODE_TYPE] === MAP;
+	const isPair = (node) => !!node && typeof node === 'object' && node[NODE_TYPE] === PAIR;
+	const isScalar = (node) => !!node && typeof node === 'object' && node[NODE_TYPE] === SCALAR;
+	const isSeq = (node) => !!node && typeof node === 'object' && node[NODE_TYPE] === SEQ;
+	function isCollection(node) {
+	    if (node && typeof node === 'object')
+	        switch (node[NODE_TYPE]) {
+	            case MAP:
+	            case SEQ:
+	                return true;
+	        }
+	    return false;
+	}
+	function isNode(node) {
+	    if (node && typeof node === 'object')
+	        switch (node[NODE_TYPE]) {
+	            case ALIAS:
+	            case MAP:
+	            case SCALAR:
+	            case SEQ:
+	                return true;
+	        }
+	    return false;
+	}
+	const hasAnchor = (node) => (isScalar(node) || isCollection(node)) && !!node.anchor;
+
+	identity.ALIAS = ALIAS;
+	identity.DOC = DOC;
+	identity.MAP = MAP;
+	identity.NODE_TYPE = NODE_TYPE;
+	identity.PAIR = PAIR;
+	identity.SCALAR = SCALAR;
+	identity.SEQ = SEQ;
+	identity.hasAnchor = hasAnchor;
+	identity.isAlias = isAlias;
+	identity.isCollection = isCollection;
+	identity.isDocument = isDocument;
+	identity.isMap = isMap;
+	identity.isNode = isNode;
+	identity.isPair = isPair;
+	identity.isScalar = isScalar;
+	identity.isSeq = isSeq;
+	return identity;
 }
-async function loadEpss(http, cache, cves) {
-    const results = new Map();
-    let date = null;
-    const misses = [];
-    for (const cve of [...new Set(cves)].sort()) {
-        const cached = await cache.get('epss', cve, epssCacheItemSchema);
-        if (cached === null)
-            misses.push(cve);
-        else if ('none' in cached)
-            results.set(cve, { status: 'none' });
-        else {
-            results.set(cve, { status: 'scored', row: cached });
-            date ??= cached.date;
+
+var visit = {};
+
+var hasRequiredVisit;
+
+function requireVisit () {
+	if (hasRequiredVisit) return visit;
+	hasRequiredVisit = 1;
+
+	var identity = requireIdentity();
+
+	const BREAK = Symbol('break visit');
+	const SKIP = Symbol('skip children');
+	const REMOVE = Symbol('remove node');
+	/**
+	 * Apply a visitor to an AST node or document.
+	 *
+	 * Walks through the tree (depth-first) starting from `node`, calling a
+	 * `visitor` function with three arguments:
+	 *   - `key`: For sequence values and map `Pair`, the node's index in the
+	 *     collection. Within a `Pair`, `'key'` or `'value'`, correspondingly.
+	 *     `null` for the root node.
+	 *   - `node`: The current node.
+	 *   - `path`: The ancestry of the current node.
+	 *
+	 * The return value of the visitor may be used to control the traversal:
+	 *   - `undefined` (default): Do nothing and continue
+	 *   - `visit.SKIP`: Do not visit the children of this node, continue with next
+	 *     sibling
+	 *   - `visit.BREAK`: Terminate traversal completely
+	 *   - `visit.REMOVE`: Remove the current node, then continue with the next one
+	 *   - `Node`: Replace the current node, then continue by visiting it
+	 *   - `number`: While iterating the items of a sequence or map, set the index
+	 *     of the next step. This is useful especially if the index of the current
+	 *     node has changed.
+	 *
+	 * If `visitor` is a single function, it will be called with all values
+	 * encountered in the tree, including e.g. `null` values. Alternatively,
+	 * separate visitor functions may be defined for each `Map`, `Pair`, `Seq`,
+	 * `Alias` and `Scalar` node. To define the same visitor function for more than
+	 * one node type, use the `Collection` (map and seq), `Value` (map, seq & scalar)
+	 * and `Node` (alias, map, seq & scalar) targets. Of all these, only the most
+	 * specific defined one will be used for each node.
+	 */
+	function visit$1(node, visitor) {
+	    const visitor_ = initVisitor(visitor);
+	    if (identity.isDocument(node)) {
+	        const cd = visit_(null, node.contents, visitor_, Object.freeze([node]));
+	        if (cd === REMOVE)
+	            node.contents = null;
+	    }
+	    else
+	        visit_(null, node, visitor_, Object.freeze([]));
+	}
+	// Without the `as symbol` casts, TS declares these in the `visit`
+	// namespace using `var`, but then complains about that because
+	// `unique symbol` must be `const`.
+	/** Terminate visit traversal completely */
+	visit$1.BREAK = BREAK;
+	/** Do not visit the children of the current node */
+	visit$1.SKIP = SKIP;
+	/** Remove the current node */
+	visit$1.REMOVE = REMOVE;
+	function visit_(key, node, visitor, path) {
+	    const ctrl = callVisitor(key, node, visitor, path);
+	    if (identity.isNode(ctrl) || identity.isPair(ctrl)) {
+	        replaceNode(key, path, ctrl);
+	        return visit_(key, ctrl, visitor, path);
+	    }
+	    if (typeof ctrl !== 'symbol') {
+	        if (identity.isCollection(node)) {
+	            path = Object.freeze(path.concat(node));
+	            for (let i = 0; i < node.items.length; ++i) {
+	                const ci = visit_(i, node.items[i], visitor, path);
+	                if (typeof ci === 'number')
+	                    i = ci - 1;
+	                else if (ci === BREAK)
+	                    return BREAK;
+	                else if (ci === REMOVE) {
+	                    node.items.splice(i, 1);
+	                    i -= 1;
+	                }
+	            }
+	        }
+	        else if (identity.isPair(node)) {
+	            path = Object.freeze(path.concat(node));
+	            const ck = visit_('key', node.key, visitor, path);
+	            if (ck === BREAK)
+	                return BREAK;
+	            else if (ck === REMOVE)
+	                node.key = null;
+	            const cv = visit_('value', node.value, visitor, path);
+	            if (cv === BREAK)
+	                return BREAK;
+	            else if (cv === REMOVE)
+	                node.value = null;
+	        }
+	    }
+	    return ctrl;
+	}
+	/**
+	 * Apply an async visitor to an AST node or document.
+	 *
+	 * Walks through the tree (depth-first) starting from `node`, calling a
+	 * `visitor` function with three arguments:
+	 *   - `key`: For sequence values and map `Pair`, the node's index in the
+	 *     collection. Within a `Pair`, `'key'` or `'value'`, correspondingly.
+	 *     `null` for the root node.
+	 *   - `node`: The current node.
+	 *   - `path`: The ancestry of the current node.
+	 *
+	 * The return value of the visitor may be used to control the traversal:
+	 *   - `Promise`: Must resolve to one of the following values
+	 *   - `undefined` (default): Do nothing and continue
+	 *   - `visit.SKIP`: Do not visit the children of this node, continue with next
+	 *     sibling
+	 *   - `visit.BREAK`: Terminate traversal completely
+	 *   - `visit.REMOVE`: Remove the current node, then continue with the next one
+	 *   - `Node`: Replace the current node, then continue by visiting it
+	 *   - `number`: While iterating the items of a sequence or map, set the index
+	 *     of the next step. This is useful especially if the index of the current
+	 *     node has changed.
+	 *
+	 * If `visitor` is a single function, it will be called with all values
+	 * encountered in the tree, including e.g. `null` values. Alternatively,
+	 * separate visitor functions may be defined for each `Map`, `Pair`, `Seq`,
+	 * `Alias` and `Scalar` node. To define the same visitor function for more than
+	 * one node type, use the `Collection` (map and seq), `Value` (map, seq & scalar)
+	 * and `Node` (alias, map, seq & scalar) targets. Of all these, only the most
+	 * specific defined one will be used for each node.
+	 */
+	async function visitAsync(node, visitor) {
+	    const visitor_ = initVisitor(visitor);
+	    if (identity.isDocument(node)) {
+	        const cd = await visitAsync_(null, node.contents, visitor_, Object.freeze([node]));
+	        if (cd === REMOVE)
+	            node.contents = null;
+	    }
+	    else
+	        await visitAsync_(null, node, visitor_, Object.freeze([]));
+	}
+	// Without the `as symbol` casts, TS declares these in the `visit`
+	// namespace using `var`, but then complains about that because
+	// `unique symbol` must be `const`.
+	/** Terminate visit traversal completely */
+	visitAsync.BREAK = BREAK;
+	/** Do not visit the children of the current node */
+	visitAsync.SKIP = SKIP;
+	/** Remove the current node */
+	visitAsync.REMOVE = REMOVE;
+	async function visitAsync_(key, node, visitor, path) {
+	    const ctrl = await callVisitor(key, node, visitor, path);
+	    if (identity.isNode(ctrl) || identity.isPair(ctrl)) {
+	        replaceNode(key, path, ctrl);
+	        return visitAsync_(key, ctrl, visitor, path);
+	    }
+	    if (typeof ctrl !== 'symbol') {
+	        if (identity.isCollection(node)) {
+	            path = Object.freeze(path.concat(node));
+	            for (let i = 0; i < node.items.length; ++i) {
+	                const ci = await visitAsync_(i, node.items[i], visitor, path);
+	                if (typeof ci === 'number')
+	                    i = ci - 1;
+	                else if (ci === BREAK)
+	                    return BREAK;
+	                else if (ci === REMOVE) {
+	                    node.items.splice(i, 1);
+	                    i -= 1;
+	                }
+	            }
+	        }
+	        else if (identity.isPair(node)) {
+	            path = Object.freeze(path.concat(node));
+	            const ck = await visitAsync_('key', node.key, visitor, path);
+	            if (ck === BREAK)
+	                return BREAK;
+	            else if (ck === REMOVE)
+	                node.key = null;
+	            const cv = await visitAsync_('value', node.value, visitor, path);
+	            if (cv === BREAK)
+	                return BREAK;
+	            else if (cv === REMOVE)
+	                node.value = null;
+	        }
+	    }
+	    return ctrl;
+	}
+	function initVisitor(visitor) {
+	    if (typeof visitor === 'object' &&
+	        (visitor.Collection || visitor.Node || visitor.Value)) {
+	        return Object.assign({
+	            Alias: visitor.Node,
+	            Map: visitor.Node,
+	            Scalar: visitor.Node,
+	            Seq: visitor.Node
+	        }, visitor.Value && {
+	            Map: visitor.Value,
+	            Scalar: visitor.Value,
+	            Seq: visitor.Value
+	        }, visitor.Collection && {
+	            Map: visitor.Collection,
+	            Seq: visitor.Collection
+	        }, visitor);
+	    }
+	    return visitor;
+	}
+	function callVisitor(key, node, visitor, path) {
+	    if (typeof visitor === 'function')
+	        return visitor(key, node, path);
+	    if (identity.isMap(node))
+	        return visitor.Map?.(key, node, path);
+	    if (identity.isSeq(node))
+	        return visitor.Seq?.(key, node, path);
+	    if (identity.isPair(node))
+	        return visitor.Pair?.(key, node, path);
+	    if (identity.isScalar(node))
+	        return visitor.Scalar?.(key, node, path);
+	    if (identity.isAlias(node))
+	        return visitor.Alias?.(key, node, path);
+	    return undefined;
+	}
+	function replaceNode(key, path, node) {
+	    const parent = path[path.length - 1];
+	    if (identity.isCollection(parent)) {
+	        parent.items[key] = node;
+	    }
+	    else if (identity.isPair(parent)) {
+	        if (key === 'key')
+	            parent.key = node;
+	        else
+	            parent.value = node;
+	    }
+	    else if (identity.isDocument(parent)) {
+	        parent.contents = node;
+	    }
+	    else {
+	        const pt = identity.isAlias(parent) ? 'alias' : 'scalar';
+	        throw new Error(`Cannot replace node with ${pt} parent`);
+	    }
+	}
+
+	visit.visit = visit$1;
+	visit.visitAsync = visitAsync;
+	return visit;
+}
+
+var hasRequiredDirectives;
+
+function requireDirectives () {
+	if (hasRequiredDirectives) return directives;
+	hasRequiredDirectives = 1;
+
+	var identity = requireIdentity();
+	var visit = requireVisit();
+
+	const escapeChars = {
+	    '!': '%21',
+	    ',': '%2C',
+	    '[': '%5B',
+	    ']': '%5D',
+	    '{': '%7B',
+	    '}': '%7D'
+	};
+	const escapeTagName = (tn) => tn.replace(/[!,[\]{}]/g, ch => escapeChars[ch]);
+	class Directives {
+	    constructor(yaml, tags) {
+	        /**
+	         * The directives-end/doc-start marker `---`. If `null`, a marker may still be
+	         * included in the document's stringified representation.
+	         */
+	        this.docStart = null;
+	        /** The doc-end marker `...`.  */
+	        this.docEnd = false;
+	        this.yaml = Object.assign({}, Directives.defaultYaml, yaml);
+	        this.tags = Object.assign({}, Directives.defaultTags, tags);
+	    }
+	    clone() {
+	        const copy = new Directives(this.yaml, this.tags);
+	        copy.docStart = this.docStart;
+	        return copy;
+	    }
+	    /**
+	     * During parsing, get a Directives instance for the current document and
+	     * update the stream state according to the current version's spec.
+	     */
+	    atDocument() {
+	        const res = new Directives(this.yaml, this.tags);
+	        switch (this.yaml.version) {
+	            case '1.1':
+	                this.atNextDocument = true;
+	                break;
+	            case '1.2':
+	                this.atNextDocument = false;
+	                this.yaml = {
+	                    explicit: Directives.defaultYaml.explicit,
+	                    version: '1.2'
+	                };
+	                this.tags = Object.assign({}, Directives.defaultTags);
+	                break;
+	        }
+	        return res;
+	    }
+	    /**
+	     * @param onError - May be called even if the action was successful
+	     * @returns `true` on success
+	     */
+	    add(line, onError) {
+	        if (this.atNextDocument) {
+	            this.yaml = { explicit: Directives.defaultYaml.explicit, version: '1.1' };
+	            this.tags = Object.assign({}, Directives.defaultTags);
+	            this.atNextDocument = false;
+	        }
+	        const parts = line.trim().split(/[ \t]+/);
+	        const name = parts.shift();
+	        switch (name) {
+	            case '%TAG': {
+	                if (parts.length !== 2) {
+	                    onError(0, '%TAG directive should contain exactly two parts');
+	                    if (parts.length < 2)
+	                        return false;
+	                }
+	                const [handle, prefix] = parts;
+	                this.tags[handle] = prefix;
+	                return true;
+	            }
+	            case '%YAML': {
+	                this.yaml.explicit = true;
+	                if (parts.length !== 1) {
+	                    onError(0, '%YAML directive should contain exactly one part');
+	                    return false;
+	                }
+	                const [version] = parts;
+	                if (version === '1.1' || version === '1.2') {
+	                    this.yaml.version = version;
+	                    return true;
+	                }
+	                else {
+	                    const isValid = /^\d+\.\d+$/.test(version);
+	                    onError(6, `Unsupported YAML version ${version}`, isValid);
+	                    return false;
+	                }
+	            }
+	            default:
+	                onError(0, `Unknown directive ${name}`, true);
+	                return false;
+	        }
+	    }
+	    /**
+	     * Resolves a tag, matching handles to those defined in %TAG directives.
+	     *
+	     * @returns Resolved tag, which may also be the non-specific tag `'!'` or a
+	     *   `'!local'` tag, or `null` if unresolvable.
+	     */
+	    tagName(source, onError) {
+	        if (source === '!')
+	            return '!'; // non-specific tag
+	        if (source[0] !== '!') {
+	            onError(`Not a valid tag: ${source}`);
+	            return null;
+	        }
+	        if (source[1] === '<') {
+	            const verbatim = source.slice(2, -1);
+	            if (verbatim === '!' || verbatim === '!!') {
+	                onError(`Verbatim tags aren't resolved, so ${source} is invalid.`);
+	                return null;
+	            }
+	            if (source[source.length - 1] !== '>')
+	                onError('Verbatim tags must end with a >');
+	            return verbatim;
+	        }
+	        const [, handle, suffix] = source.match(/^(.*!)([^!]*)$/s);
+	        if (!suffix)
+	            onError(`The ${source} tag has no suffix`);
+	        const prefix = this.tags[handle];
+	        if (prefix) {
+	            try {
+	                return prefix + decodeURIComponent(suffix);
+	            }
+	            catch (error) {
+	                onError(String(error));
+	                return null;
+	            }
+	        }
+	        if (handle === '!')
+	            return source; // local tag
+	        onError(`Could not resolve tag: ${source}`);
+	        return null;
+	    }
+	    /**
+	     * Given a fully resolved tag, returns its printable string form,
+	     * taking into account current tag prefixes and defaults.
+	     */
+	    tagString(tag) {
+	        for (const [handle, prefix] of Object.entries(this.tags)) {
+	            if (tag.startsWith(prefix))
+	                return handle + escapeTagName(tag.substring(prefix.length));
+	        }
+	        return tag[0] === '!' ? tag : `!<${tag}>`;
+	    }
+	    toString(doc) {
+	        const lines = this.yaml.explicit
+	            ? [`%YAML ${this.yaml.version || '1.2'}`]
+	            : [];
+	        const tagEntries = Object.entries(this.tags);
+	        let tagNames;
+	        if (doc && tagEntries.length > 0 && identity.isNode(doc.contents)) {
+	            const tags = {};
+	            visit.visit(doc.contents, (_key, node) => {
+	                if (identity.isNode(node) && node.tag)
+	                    tags[node.tag] = true;
+	            });
+	            tagNames = Object.keys(tags);
+	        }
+	        else
+	            tagNames = [];
+	        for (const [handle, prefix] of tagEntries) {
+	            if (handle === '!!' && prefix === 'tag:yaml.org,2002:')
+	                continue;
+	            if (!doc || tagNames.some(tn => tn.startsWith(prefix)))
+	                lines.push(`%TAG ${handle} ${prefix}`);
+	        }
+	        return lines.join('\n');
+	    }
+	}
+	Directives.defaultYaml = { explicit: false, version: '1.2' };
+	Directives.defaultTags = { '!!': 'tag:yaml.org,2002:' };
+
+	directives.Directives = Directives;
+	return directives;
+}
+
+var Document = {};
+
+var Alias = {};
+
+var anchors = {};
+
+var hasRequiredAnchors;
+
+function requireAnchors () {
+	if (hasRequiredAnchors) return anchors;
+	hasRequiredAnchors = 1;
+
+	var identity = requireIdentity();
+	var visit = requireVisit();
+
+	/**
+	 * Verify that the input string is a valid anchor.
+	 *
+	 * Will throw on errors.
+	 */
+	function anchorIsValid(anchor) {
+	    if (/[\x00-\x19\s,[\]{}]/.test(anchor)) {
+	        const sa = JSON.stringify(anchor);
+	        const msg = `Anchor must not contain whitespace or control characters: ${sa}`;
+	        throw new Error(msg);
+	    }
+	    return true;
+	}
+	function anchorNames(root) {
+	    const anchors = new Set();
+	    visit.visit(root, {
+	        Value(_key, node) {
+	            if (node.anchor)
+	                anchors.add(node.anchor);
+	        }
+	    });
+	    return anchors;
+	}
+	/** Find a new anchor name with the given `prefix` and a one-indexed suffix. */
+	function findNewAnchor(prefix, exclude) {
+	    for (let i = 1; true; ++i) {
+	        const name = `${prefix}${i}`;
+	        if (!exclude.has(name))
+	            return name;
+	    }
+	}
+	function createNodeAnchors(doc, prefix) {
+	    const aliasObjects = [];
+	    const sourceObjects = new Map();
+	    let prevAnchors = null;
+	    return {
+	        onAnchor: (source) => {
+	            aliasObjects.push(source);
+	            prevAnchors ?? (prevAnchors = anchorNames(doc));
+	            const anchor = findNewAnchor(prefix, prevAnchors);
+	            prevAnchors.add(anchor);
+	            return anchor;
+	        },
+	        /**
+	         * With circular references, the source node is only resolved after all
+	         * of its child nodes are. This is why anchors are set only after all of
+	         * the nodes have been created.
+	         */
+	        setAnchors: () => {
+	            for (const source of aliasObjects) {
+	                const ref = sourceObjects.get(source);
+	                if (typeof ref === 'object' &&
+	                    ref.anchor &&
+	                    (identity.isScalar(ref.node) || identity.isCollection(ref.node))) {
+	                    ref.node.anchor = ref.anchor;
+	                }
+	                else {
+	                    const error = new Error('Failed to resolve repeated object (this should not happen)');
+	                    error.source = source;
+	                    throw error;
+	                }
+	            }
+	        },
+	        sourceObjects
+	    };
+	}
+
+	anchors.anchorIsValid = anchorIsValid;
+	anchors.anchorNames = anchorNames;
+	anchors.createNodeAnchors = createNodeAnchors;
+	anchors.findNewAnchor = findNewAnchor;
+	return anchors;
+}
+
+var Node = {};
+
+var applyReviver = {};
+
+var hasRequiredApplyReviver;
+
+function requireApplyReviver () {
+	if (hasRequiredApplyReviver) return applyReviver;
+	hasRequiredApplyReviver = 1;
+
+	/**
+	 * Applies the JSON.parse reviver algorithm as defined in the ECMA-262 spec,
+	 * in section 24.5.1.1 "Runtime Semantics: InternalizeJSONProperty" of the
+	 * 2021 edition: https://tc39.es/ecma262/#sec-json.parse
+	 *
+	 * Includes extensions for handling Map and Set objects.
+	 */
+	function applyReviver$1(reviver, obj, key, val) {
+	    if (val && typeof val === 'object') {
+	        if (Array.isArray(val)) {
+	            for (let i = 0, len = val.length; i < len; ++i) {
+	                const v0 = val[i];
+	                const v1 = applyReviver$1(reviver, val, String(i), v0);
+	                // eslint-disable-next-line @typescript-eslint/no-array-delete
+	                if (v1 === undefined)
+	                    delete val[i];
+	                else if (v1 !== v0)
+	                    val[i] = v1;
+	            }
+	        }
+	        else if (val instanceof Map) {
+	            for (const k of Array.from(val.keys())) {
+	                const v0 = val.get(k);
+	                const v1 = applyReviver$1(reviver, val, k, v0);
+	                if (v1 === undefined)
+	                    val.delete(k);
+	                else if (v1 !== v0)
+	                    val.set(k, v1);
+	            }
+	        }
+	        else if (val instanceof Set) {
+	            for (const v0 of Array.from(val)) {
+	                const v1 = applyReviver$1(reviver, val, v0, v0);
+	                if (v1 === undefined)
+	                    val.delete(v0);
+	                else if (v1 !== v0) {
+	                    val.delete(v0);
+	                    val.add(v1);
+	                }
+	            }
+	        }
+	        else {
+	            for (const [k, v0] of Object.entries(val)) {
+	                const v1 = applyReviver$1(reviver, val, k, v0);
+	                if (v1 === undefined)
+	                    delete val[k];
+	                else if (v1 !== v0)
+	                    val[k] = v1;
+	            }
+	        }
+	    }
+	    return reviver.call(obj, key, val);
+	}
+
+	applyReviver.applyReviver = applyReviver$1;
+	return applyReviver;
+}
+
+var toJS = {};
+
+var hasRequiredToJS;
+
+function requireToJS () {
+	if (hasRequiredToJS) return toJS;
+	hasRequiredToJS = 1;
+
+	var identity = requireIdentity();
+
+	/**
+	 * Recursively convert any node or its contents to native JavaScript
+	 *
+	 * @param value - The input value
+	 * @param arg - If `value` defines a `toJSON()` method, use this
+	 *   as its first argument
+	 * @param ctx - Conversion context, originally set in Document#toJS(). If
+	 *   `{ keep: true }` is not set, output should be suitable for JSON
+	 *   stringification.
+	 */
+	function toJS$1(value, arg, ctx) {
+	    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+	    if (Array.isArray(value))
+	        return value.map((v, i) => toJS$1(v, String(i), ctx));
+	    if (value && typeof value.toJSON === 'function') {
+	        // eslint-disable-next-line @typescript-eslint/no-unsafe-call
+	        if (!ctx || !identity.hasAnchor(value))
+	            return value.toJSON(arg, ctx);
+	        const data = { aliasCount: 0, count: 1, res: undefined };
+	        ctx.anchors.set(value, data);
+	        ctx.onCreate = res => {
+	            data.res = res;
+	            delete ctx.onCreate;
+	        };
+	        const res = value.toJSON(arg, ctx);
+	        if (ctx.onCreate)
+	            ctx.onCreate(res);
+	        return res;
+	    }
+	    if (typeof value === 'bigint' && !ctx?.keep)
+	        return Number(value);
+	    return value;
+	}
+
+	toJS.toJS = toJS$1;
+	return toJS;
+}
+
+var hasRequiredNode;
+
+function requireNode () {
+	if (hasRequiredNode) return Node;
+	hasRequiredNode = 1;
+
+	var applyReviver = requireApplyReviver();
+	var identity = requireIdentity();
+	var toJS = requireToJS();
+
+	class NodeBase {
+	    constructor(type) {
+	        Object.defineProperty(this, identity.NODE_TYPE, { value: type });
+	    }
+	    /** Create a copy of this node.  */
+	    clone() {
+	        const copy = Object.create(Object.getPrototypeOf(this), Object.getOwnPropertyDescriptors(this));
+	        if (this.range)
+	            copy.range = this.range.slice();
+	        return copy;
+	    }
+	    /** A plain JavaScript representation of this node. */
+	    toJS(doc, { mapAsMap, maxAliasCount, onAnchor, reviver } = {}) {
+	        if (!identity.isDocument(doc))
+	            throw new TypeError('A document argument is required');
+	        const ctx = {
+	            anchors: new Map(),
+	            doc,
+	            keep: true,
+	            mapAsMap: mapAsMap === true,
+	            mapKeyWarned: false,
+	            maxAliasCount: typeof maxAliasCount === 'number' ? maxAliasCount : 100
+	        };
+	        const res = toJS.toJS(this, '', ctx);
+	        if (typeof onAnchor === 'function')
+	            for (const { count, res } of ctx.anchors.values())
+	                onAnchor(res, count);
+	        return typeof reviver === 'function'
+	            ? applyReviver.applyReviver(reviver, { '': res }, '', res)
+	            : res;
+	    }
+	}
+
+	Node.NodeBase = NodeBase;
+	return Node;
+}
+
+var hasRequiredAlias;
+
+function requireAlias () {
+	if (hasRequiredAlias) return Alias;
+	hasRequiredAlias = 1;
+
+	var anchors = requireAnchors();
+	var visit = requireVisit();
+	var identity = requireIdentity();
+	var Node = requireNode();
+	var toJS = requireToJS();
+
+	let Alias$1 = class Alias extends Node.NodeBase {
+	    constructor(source) {
+	        super(identity.ALIAS);
+	        this.source = source;
+	        Object.defineProperty(this, 'tag', {
+	            set() {
+	                throw new Error('Alias nodes cannot have tags');
+	            }
+	        });
+	    }
+	    /**
+	     * Resolve the value of this alias within `doc`, finding the last
+	     * instance of the `source` anchor before this node.
+	     */
+	    resolve(doc, ctx) {
+	        if (ctx?.maxAliasCount === 0)
+	            throw new ReferenceError('Alias resolution is disabled');
+	        let nodes;
+	        if (ctx?.aliasResolveCache) {
+	            nodes = ctx.aliasResolveCache;
+	        }
+	        else {
+	            nodes = [];
+	            visit.visit(doc, {
+	                Node: (_key, node) => {
+	                    if (identity.isAlias(node) || identity.hasAnchor(node))
+	                        nodes.push(node);
+	                }
+	            });
+	            if (ctx)
+	                ctx.aliasResolveCache = nodes;
+	        }
+	        let found = undefined;
+	        for (const node of nodes) {
+	            if (node === this)
+	                break;
+	            if (node.anchor === this.source)
+	                found = node;
+	        }
+	        if (found && ctx) {
+	            const { anchors, doc, maxAliasCount } = ctx;
+	            let data = anchors.get(found);
+	            if (!data) {
+	                // Resolve anchors for Node.prototype.toJS()
+	                toJS.toJS(found, null, ctx);
+	                data = anchors.get(found);
+	            }
+	            /* istanbul ignore if */
+	            if (data?.res === undefined) {
+	                const msg = 'This should not happen: Alias anchor was not resolved?';
+	                throw new ReferenceError(msg);
+	            }
+	            if (maxAliasCount >= 0) {
+	                data.count += 1;
+	                if (data.aliasCount === 0)
+	                    data.aliasCount = getAliasCount(doc, found, anchors);
+	                if (data.count * data.aliasCount > maxAliasCount) {
+	                    const msg = 'Excessive alias count indicates a resource exhaustion attack';
+	                    throw new ReferenceError(msg);
+	                }
+	            }
+	        }
+	        return found;
+	    }
+	    toJSON(_arg, ctx) {
+	        if (!ctx)
+	            return { source: this.source };
+	        const source = this.resolve(ctx.doc, ctx);
+	        if (!source) {
+	            const msg = `Unresolved alias (the anchor must be set before the alias): ${this.source}`;
+	            throw new ReferenceError(msg);
+	        }
+	        return ctx.anchors.get(source).res;
+	    }
+	    toString(ctx, _onComment, _onChompKeep) {
+	        const src = `*${this.source}`;
+	        if (ctx) {
+	            anchors.anchorIsValid(this.source);
+	            if (ctx.options.verifyAliasOrder && !ctx.anchors.has(this.source)) {
+	                const msg = `Unresolved alias (the anchor must be set before the alias): ${this.source}`;
+	                throw new Error(msg);
+	            }
+	            if (ctx.implicitKey)
+	                return `${src} `;
+	        }
+	        return src;
+	    }
+	};
+	function getAliasCount(doc, node, anchors) {
+	    if (identity.isAlias(node)) {
+	        const source = node.resolve(doc);
+	        const anchor = anchors && source && anchors.get(source);
+	        return anchor ? anchor.count * anchor.aliasCount : 0;
+	    }
+	    else if (identity.isCollection(node)) {
+	        let count = 0;
+	        for (const item of node.items) {
+	            const c = getAliasCount(doc, item, anchors);
+	            if (c > count)
+	                count = c;
+	        }
+	        return count;
+	    }
+	    else if (identity.isPair(node)) {
+	        const kc = getAliasCount(doc, node.key, anchors);
+	        const vc = getAliasCount(doc, node.value, anchors);
+	        return Math.max(kc, vc);
+	    }
+	    return 1;
+	}
+
+	Alias.Alias = Alias$1;
+	return Alias;
+}
+
+var Collection = {};
+
+var createNode = {};
+
+var Scalar = {};
+
+var hasRequiredScalar;
+
+function requireScalar () {
+	if (hasRequiredScalar) return Scalar;
+	hasRequiredScalar = 1;
+
+	var identity = requireIdentity();
+	var Node = requireNode();
+	var toJS = requireToJS();
+
+	const isScalarValue = (value) => !value || (typeof value !== 'function' && typeof value !== 'object');
+	let Scalar$1 = class Scalar extends Node.NodeBase {
+	    constructor(value) {
+	        super(identity.SCALAR);
+	        this.value = value;
+	    }
+	    toJSON(arg, ctx) {
+	        return ctx?.keep ? this.value : toJS.toJS(this.value, arg, ctx);
+	    }
+	    toString() {
+	        return String(this.value);
+	    }
+	};
+	Scalar$1.BLOCK_FOLDED = 'BLOCK_FOLDED';
+	Scalar$1.BLOCK_LITERAL = 'BLOCK_LITERAL';
+	Scalar$1.PLAIN = 'PLAIN';
+	Scalar$1.QUOTE_DOUBLE = 'QUOTE_DOUBLE';
+	Scalar$1.QUOTE_SINGLE = 'QUOTE_SINGLE';
+
+	Scalar.Scalar = Scalar$1;
+	Scalar.isScalarValue = isScalarValue;
+	return Scalar;
+}
+
+var hasRequiredCreateNode;
+
+function requireCreateNode () {
+	if (hasRequiredCreateNode) return createNode;
+	hasRequiredCreateNode = 1;
+
+	var Alias = requireAlias();
+	var identity = requireIdentity();
+	var Scalar = requireScalar();
+
+	const defaultTagPrefix = 'tag:yaml.org,2002:';
+	function findTagObject(value, tagName, tags) {
+	    if (tagName) {
+	        const match = tags.filter(t => t.tag === tagName);
+	        const tagObj = match.find(t => !t.format) ?? match[0];
+	        if (!tagObj)
+	            throw new Error(`Tag ${tagName} not found`);
+	        return tagObj;
+	    }
+	    return tags.find(t => t.identify?.(value) && !t.format);
+	}
+	function createNode$1(value, tagName, ctx) {
+	    if (identity.isDocument(value))
+	        value = value.contents;
+	    if (identity.isNode(value))
+	        return value;
+	    if (identity.isPair(value)) {
+	        const map = ctx.schema[identity.MAP].createNode?.(ctx.schema, null, ctx);
+	        map.items.push(value);
+	        return map;
+	    }
+	    if (value instanceof String ||
+	        value instanceof Number ||
+	        value instanceof Boolean ||
+	        (typeof BigInt !== 'undefined' && value instanceof BigInt) // not supported everywhere
+	    ) {
+	        // https://tc39.es/ecma262/#sec-serializejsonproperty
+	        value = value.valueOf();
+	    }
+	    const { aliasDuplicateObjects, onAnchor, onTagObj, schema, sourceObjects } = ctx;
+	    // Detect duplicate references to the same object & use Alias nodes for all
+	    // after first. The `ref` wrapper allows for circular references to resolve.
+	    let ref = undefined;
+	    if (aliasDuplicateObjects && value && typeof value === 'object') {
+	        ref = sourceObjects.get(value);
+	        if (ref) {
+	            ref.anchor ?? (ref.anchor = onAnchor(value));
+	            return new Alias.Alias(ref.anchor);
+	        }
+	        else {
+	            ref = { anchor: null, node: null };
+	            sourceObjects.set(value, ref);
+	        }
+	    }
+	    if (tagName?.startsWith('!!'))
+	        tagName = defaultTagPrefix + tagName.slice(2);
+	    let tagObj = findTagObject(value, tagName, schema.tags);
+	    if (!tagObj) {
+	        if (value && typeof value.toJSON === 'function') {
+	            // eslint-disable-next-line @typescript-eslint/no-unsafe-call
+	            value = value.toJSON();
+	        }
+	        if (!value || typeof value !== 'object') {
+	            const node = new Scalar.Scalar(value);
+	            if (ref)
+	                ref.node = node;
+	            return node;
+	        }
+	        tagObj =
+	            value instanceof Map
+	                ? schema[identity.MAP]
+	                : Symbol.iterator in Object(value)
+	                    ? schema[identity.SEQ]
+	                    : schema[identity.MAP];
+	    }
+	    if (onTagObj) {
+	        onTagObj(tagObj);
+	        delete ctx.onTagObj;
+	    }
+	    const node = tagObj?.createNode
+	        ? tagObj.createNode(ctx.schema, value, ctx)
+	        : typeof tagObj?.nodeClass?.from === 'function'
+	            ? tagObj.nodeClass.from(ctx.schema, value, ctx)
+	            : new Scalar.Scalar(value);
+	    if (tagName)
+	        node.tag = tagName;
+	    else if (!tagObj.default)
+	        node.tag = tagObj.tag;
+	    if (ref)
+	        ref.node = node;
+	    return node;
+	}
+
+	createNode.createNode = createNode$1;
+	return createNode;
+}
+
+var hasRequiredCollection;
+
+function requireCollection () {
+	if (hasRequiredCollection) return Collection;
+	hasRequiredCollection = 1;
+
+	var createNode = requireCreateNode();
+	var identity = requireIdentity();
+	var Node = requireNode();
+
+	function collectionFromPath(schema, path, value) {
+	    let v = value;
+	    for (let i = path.length - 1; i >= 0; --i) {
+	        const k = path[i];
+	        if (typeof k === 'number' && Number.isInteger(k) && k >= 0) {
+	            const a = [];
+	            a[k] = v;
+	            v = a;
+	        }
+	        else {
+	            v = new Map([[k, v]]);
+	        }
+	    }
+	    return createNode.createNode(v, undefined, {
+	        aliasDuplicateObjects: false,
+	        keepUndefined: false,
+	        onAnchor: () => {
+	            throw new Error('This should not happen, please report a bug.');
+	        },
+	        schema,
+	        sourceObjects: new Map()
+	    });
+	}
+	// Type guard is intentionally a little wrong so as to be more useful,
+	// as it does not cover untypable empty non-string iterables (e.g. []).
+	const isEmptyPath = (path) => path == null ||
+	    (typeof path === 'object' && !!path[Symbol.iterator]().next().done);
+	let Collection$1 = class Collection extends Node.NodeBase {
+	    constructor(type, schema) {
+	        super(type);
+	        Object.defineProperty(this, 'schema', {
+	            value: schema,
+	            configurable: true,
+	            enumerable: false,
+	            writable: true
+	        });
+	    }
+	    /**
+	     * Create a copy of this collection.
+	     *
+	     * @param schema - If defined, overwrites the original's schema
+	     */
+	    clone(schema) {
+	        const copy = Object.create(Object.getPrototypeOf(this), Object.getOwnPropertyDescriptors(this));
+	        if (schema)
+	            copy.schema = schema;
+	        copy.items = copy.items.map(it => identity.isNode(it) || identity.isPair(it) ? it.clone(schema) : it);
+	        if (this.range)
+	            copy.range = this.range.slice();
+	        return copy;
+	    }
+	    /**
+	     * Adds a value to the collection. For `!!map` and `!!omap` the value must
+	     * be a Pair instance or a `{ key, value }` object, which may not have a key
+	     * that already exists in the map.
+	     */
+	    addIn(path, value) {
+	        if (isEmptyPath(path))
+	            this.add(value);
+	        else {
+	            const [key, ...rest] = path;
+	            const node = this.get(key, true);
+	            if (identity.isCollection(node))
+	                node.addIn(rest, value);
+	            else if (node === undefined && this.schema)
+	                this.set(key, collectionFromPath(this.schema, rest, value));
+	            else
+	                throw new Error(`Expected YAML collection at ${key}. Remaining path: ${rest}`);
+	        }
+	    }
+	    /**
+	     * Removes a value from the collection.
+	     * @returns `true` if the item was found and removed.
+	     */
+	    deleteIn(path) {
+	        const [key, ...rest] = path;
+	        if (rest.length === 0)
+	            return this.delete(key);
+	        const node = this.get(key, true);
+	        if (identity.isCollection(node))
+	            return node.deleteIn(rest);
+	        else
+	            throw new Error(`Expected YAML collection at ${key}. Remaining path: ${rest}`);
+	    }
+	    /**
+	     * Returns item at `key`, or `undefined` if not found. By default unwraps
+	     * scalar values from their surrounding node; to disable set `keepScalar` to
+	     * `true` (collections are always returned intact).
+	     */
+	    getIn(path, keepScalar) {
+	        const [key, ...rest] = path;
+	        const node = this.get(key, true);
+	        if (rest.length === 0)
+	            return !keepScalar && identity.isScalar(node) ? node.value : node;
+	        else
+	            return identity.isCollection(node) ? node.getIn(rest, keepScalar) : undefined;
+	    }
+	    hasAllNullValues(allowScalar) {
+	        return this.items.every(node => {
+	            if (!identity.isPair(node))
+	                return false;
+	            const n = node.value;
+	            return (n == null ||
+	                (allowScalar &&
+	                    identity.isScalar(n) &&
+	                    n.value == null &&
+	                    !n.commentBefore &&
+	                    !n.comment &&
+	                    !n.tag));
+	        });
+	    }
+	    /**
+	     * Checks if the collection includes a value with the key `key`.
+	     */
+	    hasIn(path) {
+	        const [key, ...rest] = path;
+	        if (rest.length === 0)
+	            return this.has(key);
+	        const node = this.get(key, true);
+	        return identity.isCollection(node) ? node.hasIn(rest) : false;
+	    }
+	    /**
+	     * Sets a value in this collection. For `!!set`, `value` needs to be a
+	     * boolean to add/remove the item from the set.
+	     */
+	    setIn(path, value) {
+	        const [key, ...rest] = path;
+	        if (rest.length === 0) {
+	            this.set(key, value);
+	        }
+	        else {
+	            const node = this.get(key, true);
+	            if (identity.isCollection(node))
+	                node.setIn(rest, value);
+	            else if (node === undefined && this.schema)
+	                this.set(key, collectionFromPath(this.schema, rest, value));
+	            else
+	                throw new Error(`Expected YAML collection at ${key}. Remaining path: ${rest}`);
+	        }
+	    }
+	};
+
+	Collection.Collection = Collection$1;
+	Collection.collectionFromPath = collectionFromPath;
+	Collection.isEmptyPath = isEmptyPath;
+	return Collection;
+}
+
+var Pair = {};
+
+var stringifyPair = {};
+
+var stringify = {};
+
+var stringifyComment = {};
+
+var hasRequiredStringifyComment;
+
+function requireStringifyComment () {
+	if (hasRequiredStringifyComment) return stringifyComment;
+	hasRequiredStringifyComment = 1;
+
+	/**
+	 * Stringifies a comment.
+	 *
+	 * Empty comment lines are left empty,
+	 * lines consisting of a single space are replaced by `#`,
+	 * and all other lines are prefixed with a `#`.
+	 */
+	const stringifyComment$1 = (str) => str.replace(/^(?!$)(?: $)?/gm, '#');
+	function indentComment(comment, indent) {
+	    if (/^\n+$/.test(comment))
+	        return comment.substring(1);
+	    return indent ? comment.replace(/^(?! *$)/gm, indent) : comment;
+	}
+	const lineComment = (str, indent, comment) => str.endsWith('\n')
+	    ? indentComment(comment, indent)
+	    : comment.includes('\n')
+	        ? '\n' + indentComment(comment, indent)
+	        : (str.endsWith(' ') ? '' : ' ') + comment;
+
+	stringifyComment.indentComment = indentComment;
+	stringifyComment.lineComment = lineComment;
+	stringifyComment.stringifyComment = stringifyComment$1;
+	return stringifyComment;
+}
+
+var stringifyString = {};
+
+var foldFlowLines = {};
+
+var hasRequiredFoldFlowLines;
+
+function requireFoldFlowLines () {
+	if (hasRequiredFoldFlowLines) return foldFlowLines;
+	hasRequiredFoldFlowLines = 1;
+
+	const FOLD_FLOW = 'flow';
+	const FOLD_BLOCK = 'block';
+	const FOLD_QUOTED = 'quoted';
+	/**
+	 * Tries to keep input at up to `lineWidth` characters, splitting only on spaces
+	 * not followed by newlines or spaces unless `mode` is `'quoted'`. Lines are
+	 * terminated with `\n` and started with `indent`.
+	 */
+	function foldFlowLines$1(text, indent, mode = 'flow', { indentAtStart, lineWidth = 80, minContentWidth = 20, onFold, onOverflow } = {}) {
+	    if (!lineWidth || lineWidth < 0)
+	        return text;
+	    if (lineWidth < minContentWidth)
+	        minContentWidth = 0;
+	    const endStep = Math.max(1 + minContentWidth, 1 + lineWidth - indent.length);
+	    if (text.length <= endStep)
+	        return text;
+	    const folds = [];
+	    const escapedFolds = {};
+	    let end = lineWidth - indent.length;
+	    if (typeof indentAtStart === 'number') {
+	        if (indentAtStart > lineWidth - Math.max(2, minContentWidth))
+	            folds.push(0);
+	        else
+	            end = lineWidth - indentAtStart;
+	    }
+	    let split = undefined;
+	    let prev = undefined;
+	    let overflow = false;
+	    let i = -1;
+	    let escStart = -1;
+	    let escEnd = -1;
+	    if (mode === FOLD_BLOCK) {
+	        i = consumeMoreIndentedLines(text, i, indent.length);
+	        if (i !== -1)
+	            end = i + endStep;
+	    }
+	    for (let ch; (ch = text[(i += 1)]);) {
+	        if (mode === FOLD_QUOTED && ch === '\\') {
+	            escStart = i;
+	            switch (text[i + 1]) {
+	                case 'x':
+	                    i += 3;
+	                    break;
+	                case 'u':
+	                    i += 5;
+	                    break;
+	                case 'U':
+	                    i += 9;
+	                    break;
+	                default:
+	                    i += 1;
+	            }
+	            escEnd = i;
+	        }
+	        if (ch === '\n') {
+	            if (mode === FOLD_BLOCK)
+	                i = consumeMoreIndentedLines(text, i, indent.length);
+	            end = i + indent.length + endStep;
+	            split = undefined;
+	        }
+	        else {
+	            if (ch === ' ' &&
+	                prev &&
+	                prev !== ' ' &&
+	                prev !== '\n' &&
+	                prev !== '\t') {
+	                // space surrounded by non-space can be replaced with newline + indent
+	                const next = text[i + 1];
+	                if (next && next !== ' ' && next !== '\n' && next !== '\t')
+	                    split = i;
+	            }
+	            if (i >= end) {
+	                if (split) {
+	                    folds.push(split);
+	                    end = split + endStep;
+	                    split = undefined;
+	                }
+	                else if (mode === FOLD_QUOTED) {
+	                    // white-space collected at end may stretch past lineWidth
+	                    while (prev === ' ' || prev === '\t') {
+	                        prev = ch;
+	                        ch = text[(i += 1)];
+	                        overflow = true;
+	                    }
+	                    // Account for newline escape, but don't break preceding escape
+	                    const j = i > escEnd + 1 ? i - 2 : escStart - 1;
+	                    // Bail out if lineWidth & minContentWidth are shorter than an escape string
+	                    if (escapedFolds[j])
+	                        return text;
+	                    folds.push(j);
+	                    escapedFolds[j] = true;
+	                    end = j + endStep;
+	                    split = undefined;
+	                }
+	                else {
+	                    overflow = true;
+	                }
+	            }
+	        }
+	        prev = ch;
+	    }
+	    if (overflow && onOverflow)
+	        onOverflow();
+	    if (folds.length === 0)
+	        return text;
+	    if (onFold)
+	        onFold();
+	    let res = text.slice(0, folds[0]);
+	    for (let i = 0; i < folds.length; ++i) {
+	        const fold = folds[i];
+	        const end = folds[i + 1] || text.length;
+	        if (fold === 0)
+	            res = `\n${indent}${text.slice(0, end)}`;
+	        else {
+	            if (mode === FOLD_QUOTED && escapedFolds[fold])
+	                res += `${text[fold]}\\`;
+	            res += `\n${indent}${text.slice(fold + 1, end)}`;
+	        }
+	    }
+	    return res;
+	}
+	/**
+	 * Presumes `i + 1` is at the start of a line
+	 * @returns index of last newline in more-indented block
+	 */
+	function consumeMoreIndentedLines(text, i, indent) {
+	    let end = i;
+	    let start = i + 1;
+	    let ch = text[start];
+	    while (ch === ' ' || ch === '\t') {
+	        if (i < start + indent) {
+	            ch = text[++i];
+	        }
+	        else {
+	            do {
+	                ch = text[++i];
+	            } while (ch && ch !== '\n');
+	            end = i;
+	            start = i + 1;
+	            ch = text[start];
+	        }
+	    }
+	    return end;
+	}
+
+	foldFlowLines.FOLD_BLOCK = FOLD_BLOCK;
+	foldFlowLines.FOLD_FLOW = FOLD_FLOW;
+	foldFlowLines.FOLD_QUOTED = FOLD_QUOTED;
+	foldFlowLines.foldFlowLines = foldFlowLines$1;
+	return foldFlowLines;
+}
+
+var hasRequiredStringifyString;
+
+function requireStringifyString () {
+	if (hasRequiredStringifyString) return stringifyString;
+	hasRequiredStringifyString = 1;
+
+	var Scalar = requireScalar();
+	var foldFlowLines = requireFoldFlowLines();
+
+	const getFoldOptions = (ctx, isBlock) => ({
+	    indentAtStart: isBlock ? ctx.indent.length : ctx.indentAtStart,
+	    lineWidth: ctx.options.lineWidth,
+	    minContentWidth: ctx.options.minContentWidth
+	});
+	// Also checks for lines starting with %, as parsing the output as YAML 1.1 will
+	// presume that's starting a new document.
+	const containsDocumentMarker = (str) => /^(%|---|\.\.\.)/m.test(str);
+	function lineLengthOverLimit(str, lineWidth, indentLength) {
+	    if (!lineWidth || lineWidth < 0)
+	        return false;
+	    const limit = lineWidth - indentLength;
+	    const strLen = str.length;
+	    if (strLen <= limit)
+	        return false;
+	    for (let i = 0, start = 0; i < strLen; ++i) {
+	        if (str[i] === '\n') {
+	            if (i - start > limit)
+	                return true;
+	            start = i + 1;
+	            if (strLen - start <= limit)
+	                return false;
+	        }
+	    }
+	    return true;
+	}
+	function doubleQuotedString(value, ctx) {
+	    const json = JSON.stringify(value);
+	    if (ctx.options.doubleQuotedAsJSON)
+	        return json;
+	    const { implicitKey } = ctx;
+	    const minMultiLineLength = ctx.options.doubleQuotedMinMultiLineLength;
+	    const indent = ctx.indent || (containsDocumentMarker(value) ? '  ' : '');
+	    let str = '';
+	    let start = 0;
+	    for (let i = 0, ch = json[i]; ch; ch = json[++i]) {
+	        if (ch === ' ' && json[i + 1] === '\\' && json[i + 2] === 'n') {
+	            // space before newline needs to be escaped to not be folded
+	            str += json.slice(start, i) + '\\ ';
+	            i += 1;
+	            start = i;
+	            ch = '\\';
+	        }
+	        if (ch === '\\')
+	            switch (json[i + 1]) {
+	                case 'u':
+	                    {
+	                        str += json.slice(start, i);
+	                        const code = json.substr(i + 2, 4);
+	                        switch (code) {
+	                            case '0000':
+	                                str += '\\0';
+	                                break;
+	                            case '0007':
+	                                str += '\\a';
+	                                break;
+	                            case '000b':
+	                                str += '\\v';
+	                                break;
+	                            case '001b':
+	                                str += '\\e';
+	                                break;
+	                            case '0085':
+	                                str += '\\N';
+	                                break;
+	                            case '00a0':
+	                                str += '\\_';
+	                                break;
+	                            case '2028':
+	                                str += '\\L';
+	                                break;
+	                            case '2029':
+	                                str += '\\P';
+	                                break;
+	                            default:
+	                                if (code.substr(0, 2) === '00')
+	                                    str += '\\x' + code.substr(2);
+	                                else
+	                                    str += json.substr(i, 6);
+	                        }
+	                        i += 5;
+	                        start = i + 1;
+	                    }
+	                    break;
+	                case 'n':
+	                    if (implicitKey ||
+	                        json[i + 2] === '"' ||
+	                        json.length < minMultiLineLength) {
+	                        i += 1;
+	                    }
+	                    else {
+	                        // folding will eat first newline
+	                        str += json.slice(start, i) + '\n\n';
+	                        while (json[i + 2] === '\\' &&
+	                            json[i + 3] === 'n' &&
+	                            json[i + 4] !== '"') {
+	                            str += '\n';
+	                            i += 2;
+	                        }
+	                        str += indent;
+	                        // space after newline needs to be escaped to not be folded
+	                        if (json[i + 2] === ' ')
+	                            str += '\\';
+	                        i += 1;
+	                        start = i + 1;
+	                    }
+	                    break;
+	                default:
+	                    i += 1;
+	            }
+	    }
+	    str = start ? str + json.slice(start) : json;
+	    return implicitKey
+	        ? str
+	        : foldFlowLines.foldFlowLines(str, indent, foldFlowLines.FOLD_QUOTED, getFoldOptions(ctx, false));
+	}
+	function singleQuotedString(value, ctx) {
+	    if (ctx.options.singleQuote === false ||
+	        (ctx.implicitKey && value.includes('\n')) ||
+	        /[ \t]\n|\n[ \t]/.test(value) // single quoted string can't have leading or trailing whitespace around newline
+	    )
+	        return doubleQuotedString(value, ctx);
+	    const indent = ctx.indent || (containsDocumentMarker(value) ? '  ' : '');
+	    const res = "'" + value.replace(/'/g, "''").replace(/\n+/g, `$&\n${indent}`) + "'";
+	    return ctx.implicitKey
+	        ? res
+	        : foldFlowLines.foldFlowLines(res, indent, foldFlowLines.FOLD_FLOW, getFoldOptions(ctx, false));
+	}
+	function quotedString(value, ctx) {
+	    const { singleQuote } = ctx.options;
+	    let qs;
+	    if (singleQuote === false)
+	        qs = doubleQuotedString;
+	    else {
+	        const hasDouble = value.includes('"');
+	        const hasSingle = value.includes("'");
+	        if (hasDouble && !hasSingle)
+	            qs = singleQuotedString;
+	        else if (hasSingle && !hasDouble)
+	            qs = doubleQuotedString;
+	        else
+	            qs = singleQuote ? singleQuotedString : doubleQuotedString;
+	    }
+	    return qs(value, ctx);
+	}
+	// The negative lookbehind avoids a polynomial search,
+	// but isn't supported yet on Safari: https://caniuse.com/js-regexp-lookbehind
+	let blockEndNewlines;
+	try {
+	    blockEndNewlines = new RegExp('(^|(?<!\n))\n+(?!\n|$)', 'g');
+	}
+	catch {
+	    blockEndNewlines = /\n+(?!\n|$)/g;
+	}
+	function blockString({ comment, type, value }, ctx, onComment, onChompKeep) {
+	    const { blockQuote, commentString, lineWidth } = ctx.options;
+	    // 1. Block can't end in whitespace unless the last line is non-empty.
+	    // 2. Strings consisting of only whitespace are best rendered explicitly.
+	    if (!blockQuote || /\n[\t ]+$/.test(value)) {
+	        return quotedString(value, ctx);
+	    }
+	    const indent = ctx.indent ||
+	        (ctx.forceBlockIndent || containsDocumentMarker(value) ? '  ' : '');
+	    const literal = blockQuote === 'literal'
+	        ? true
+	        : blockQuote === 'folded' || type === Scalar.Scalar.BLOCK_FOLDED
+	            ? false
+	            : type === Scalar.Scalar.BLOCK_LITERAL
+	                ? true
+	                : !lineLengthOverLimit(value, lineWidth, indent.length);
+	    if (!value)
+	        return literal ? '|\n' : '>\n';
+	    // determine chomping from whitespace at value end
+	    let chomp;
+	    let endStart;
+	    for (endStart = value.length; endStart > 0; --endStart) {
+	        const ch = value[endStart - 1];
+	        if (ch !== '\n' && ch !== '\t' && ch !== ' ')
+	            break;
+	    }
+	    let end = value.substring(endStart);
+	    const endNlPos = end.indexOf('\n');
+	    if (endNlPos === -1) {
+	        chomp = '-'; // strip
+	    }
+	    else if (value === end || endNlPos !== end.length - 1) {
+	        chomp = '+'; // keep
+	        if (onChompKeep)
+	            onChompKeep();
+	    }
+	    else {
+	        chomp = ''; // clip
+	    }
+	    if (end) {
+	        value = value.slice(0, -end.length);
+	        if (end[end.length - 1] === '\n')
+	            end = end.slice(0, -1);
+	        end = end.replace(blockEndNewlines, `$&${indent}`);
+	    }
+	    // determine indent indicator from whitespace at value start
+	    let startWithSpace = false;
+	    let startEnd;
+	    let startNlPos = -1;
+	    for (startEnd = 0; startEnd < value.length; ++startEnd) {
+	        const ch = value[startEnd];
+	        if (ch === ' ')
+	            startWithSpace = true;
+	        else if (ch === '\n')
+	            startNlPos = startEnd;
+	        else
+	            break;
+	    }
+	    let start = value.substring(0, startNlPos < startEnd ? startNlPos + 1 : startEnd);
+	    if (start) {
+	        value = value.substring(start.length);
+	        start = start.replace(/\n+/g, `$&${indent}`);
+	    }
+	    const indentSize = indent ? '2' : '1'; // root is at -1
+	    // Leading | or > is added later
+	    let header = (startWithSpace ? indentSize : '') + chomp;
+	    if (comment) {
+	        header += ' ' + commentString(comment.replace(/ ?[\r\n]+/g, ' '));
+	        if (onComment)
+	            onComment();
+	    }
+	    if (!literal) {
+	        const foldedValue = value
+	            .replace(/\n+/g, '\n$&')
+	            .replace(/(?:^|\n)([\t ].*)(?:([\n\t ]*)\n(?![\n\t ]))?/g, '$1$2') // more-indented lines aren't folded
+	            //                ^ more-ind. ^ empty     ^ capture next empty lines only at end of indent
+	            .replace(/\n+/g, `$&${indent}`);
+	        let literalFallback = false;
+	        const foldOptions = getFoldOptions(ctx, true);
+	        if (blockQuote !== 'folded' && type !== Scalar.Scalar.BLOCK_FOLDED) {
+	            foldOptions.onOverflow = () => {
+	                literalFallback = true;
+	            };
+	        }
+	        const body = foldFlowLines.foldFlowLines(`${start}${foldedValue}${end}`, indent, foldFlowLines.FOLD_BLOCK, foldOptions);
+	        if (!literalFallback)
+	            return `>${header}\n${indent}${body}`;
+	    }
+	    value = value.replace(/\n+/g, `$&${indent}`);
+	    return `|${header}\n${indent}${start}${value}${end}`;
+	}
+	function plainString(item, ctx, onComment, onChompKeep) {
+	    const { type, value } = item;
+	    const { actualString, implicitKey, indent, indentStep, inFlow } = ctx;
+	    if ((implicitKey && value.includes('\n')) ||
+	        (inFlow && /[[\]{},]/.test(value))) {
+	        return quotedString(value, ctx);
+	    }
+	    if (/^[\n\t ,[\]{}#&*!|>'"%@`]|^[?-]$|^[?-][ \t]|[\n:][ \t]|[ \t]\n|[\n\t ]#|[\n\t :]$/.test(value)) {
+	        // not allowed:
+	        // - '-' or '?'
+	        // - start with an indicator character (except [?:-]) or /[?-] /
+	        // - '\n ', ': ' or ' \n' anywhere
+	        // - '#' not preceded by a non-space char
+	        // - end with ' ' or ':'
+	        return implicitKey || inFlow || !value.includes('\n')
+	            ? quotedString(value, ctx)
+	            : blockString(item, ctx, onComment, onChompKeep);
+	    }
+	    if (!implicitKey &&
+	        !inFlow &&
+	        type !== Scalar.Scalar.PLAIN &&
+	        value.includes('\n')) {
+	        // Where allowed & type not set explicitly, prefer block style for multiline strings
+	        return blockString(item, ctx, onComment, onChompKeep);
+	    }
+	    if (containsDocumentMarker(value)) {
+	        if (indent === '') {
+	            ctx.forceBlockIndent = true;
+	            return blockString(item, ctx, onComment, onChompKeep);
+	        }
+	        else if (implicitKey && indent === indentStep) {
+	            return quotedString(value, ctx);
+	        }
+	    }
+	    const str = value.replace(/\n+/g, `$&\n${indent}`);
+	    // Verify that output will be parsed as a string, as e.g. plain numbers and
+	    // booleans get parsed with those types in v1.2 (e.g. '42', 'true' & '0.9e-3'),
+	    // and others in v1.1.
+	    if (actualString) {
+	        const test = (tag) => tag.default && tag.tag !== 'tag:yaml.org,2002:str' && tag.test?.test(str);
+	        const { compat, tags } = ctx.doc.schema;
+	        if (tags.some(test) || compat?.some(test))
+	            return quotedString(value, ctx);
+	    }
+	    return implicitKey
+	        ? str
+	        : foldFlowLines.foldFlowLines(str, indent, foldFlowLines.FOLD_FLOW, getFoldOptions(ctx, false));
+	}
+	function stringifyString$1(item, ctx, onComment, onChompKeep) {
+	    const { implicitKey, inFlow } = ctx;
+	    const ss = typeof item.value === 'string'
+	        ? item
+	        : Object.assign({}, item, { value: String(item.value) });
+	    let { type } = item;
+	    if (type !== Scalar.Scalar.QUOTE_DOUBLE) {
+	        // force double quotes on control characters & unpaired surrogates
+	        if (/[\x00-\x08\x0b-\x1f\x7f-\x9f\u{D800}-\u{DFFF}]/u.test(ss.value))
+	            type = Scalar.Scalar.QUOTE_DOUBLE;
+	    }
+	    const _stringify = (_type) => {
+	        switch (_type) {
+	            case Scalar.Scalar.BLOCK_FOLDED:
+	            case Scalar.Scalar.BLOCK_LITERAL:
+	                return implicitKey || inFlow
+	                    ? quotedString(ss.value, ctx) // blocks are not valid inside flow containers
+	                    : blockString(ss, ctx, onComment, onChompKeep);
+	            case Scalar.Scalar.QUOTE_DOUBLE:
+	                return doubleQuotedString(ss.value, ctx);
+	            case Scalar.Scalar.QUOTE_SINGLE:
+	                return singleQuotedString(ss.value, ctx);
+	            case Scalar.Scalar.PLAIN:
+	                return plainString(ss, ctx, onComment, onChompKeep);
+	            default:
+	                return null;
+	        }
+	    };
+	    let res = _stringify(type);
+	    if (res === null) {
+	        const { defaultKeyType, defaultStringType } = ctx.options;
+	        const t = (implicitKey && defaultKeyType) || defaultStringType;
+	        res = _stringify(t);
+	        if (res === null)
+	            throw new Error(`Unsupported default string type ${t}`);
+	    }
+	    return res;
+	}
+
+	stringifyString.stringifyString = stringifyString$1;
+	return stringifyString;
+}
+
+var hasRequiredStringify;
+
+function requireStringify () {
+	if (hasRequiredStringify) return stringify;
+	hasRequiredStringify = 1;
+
+	var anchors = requireAnchors();
+	var identity = requireIdentity();
+	var stringifyComment = requireStringifyComment();
+	var stringifyString = requireStringifyString();
+
+	function createStringifyContext(doc, options) {
+	    const opt = Object.assign({
+	        blockQuote: true,
+	        commentString: stringifyComment.stringifyComment,
+	        defaultKeyType: null,
+	        defaultStringType: 'PLAIN',
+	        directives: null,
+	        doubleQuotedAsJSON: false,
+	        doubleQuotedMinMultiLineLength: 40,
+	        falseStr: 'false',
+	        flowCollectionPadding: true,
+	        indentSeq: true,
+	        lineWidth: 80,
+	        minContentWidth: 20,
+	        nullStr: 'null',
+	        simpleKeys: false,
+	        singleQuote: null,
+	        trailingComma: false,
+	        trueStr: 'true',
+	        verifyAliasOrder: true
+	    }, doc.schema.toStringOptions, options);
+	    let inFlow;
+	    switch (opt.collectionStyle) {
+	        case 'block':
+	            inFlow = false;
+	            break;
+	        case 'flow':
+	            inFlow = true;
+	            break;
+	        default:
+	            inFlow = null;
+	    }
+	    return {
+	        anchors: new Set(),
+	        doc,
+	        flowCollectionPadding: opt.flowCollectionPadding ? ' ' : '',
+	        indent: '',
+	        indentStep: typeof opt.indent === 'number' ? ' '.repeat(opt.indent) : '  ',
+	        inFlow,
+	        options: opt
+	    };
+	}
+	function getTagObject(tags, item) {
+	    if (item.tag) {
+	        const match = tags.filter(t => t.tag === item.tag);
+	        if (match.length > 0)
+	            return match.find(t => t.format === item.format) ?? match[0];
+	    }
+	    let tagObj = undefined;
+	    let obj;
+	    if (identity.isScalar(item)) {
+	        obj = item.value;
+	        let match = tags.filter(t => t.identify?.(obj));
+	        if (match.length > 1) {
+	            const testMatch = match.filter(t => t.test);
+	            if (testMatch.length > 0)
+	                match = testMatch;
+	        }
+	        tagObj =
+	            match.find(t => t.format === item.format) ?? match.find(t => !t.format);
+	    }
+	    else {
+	        obj = item;
+	        tagObj = tags.find(t => t.nodeClass && obj instanceof t.nodeClass);
+	    }
+	    if (!tagObj) {
+	        const name = obj?.constructor?.name ?? (obj === null ? 'null' : typeof obj);
+	        throw new Error(`Tag not resolved for ${name} value`);
+	    }
+	    return tagObj;
+	}
+	// needs to be called before value stringifier to allow for circular anchor refs
+	function stringifyProps(node, tagObj, { anchors: anchors$1, doc }) {
+	    if (!doc.directives)
+	        return '';
+	    const props = [];
+	    const anchor = (identity.isScalar(node) || identity.isCollection(node)) && node.anchor;
+	    if (anchor && anchors.anchorIsValid(anchor)) {
+	        anchors$1.add(anchor);
+	        props.push(`&${anchor}`);
+	    }
+	    const tag = node.tag ?? (tagObj.default ? null : tagObj.tag);
+	    if (tag)
+	        props.push(doc.directives.tagString(tag));
+	    return props.join(' ');
+	}
+	function stringify$1(item, ctx, onComment, onChompKeep) {
+	    if (identity.isPair(item))
+	        return item.toString(ctx, onComment, onChompKeep);
+	    if (identity.isAlias(item)) {
+	        if (ctx.doc.directives)
+	            return item.toString(ctx);
+	        if (ctx.resolvedAliases?.has(item)) {
+	            throw new TypeError(`Cannot stringify circular structure without alias nodes`);
+	        }
+	        else {
+	            if (ctx.resolvedAliases)
+	                ctx.resolvedAliases.add(item);
+	            else
+	                ctx.resolvedAliases = new Set([item]);
+	            item = item.resolve(ctx.doc);
+	        }
+	    }
+	    let tagObj = undefined;
+	    const node = identity.isNode(item)
+	        ? item
+	        : ctx.doc.createNode(item, { onTagObj: o => (tagObj = o) });
+	    tagObj ?? (tagObj = getTagObject(ctx.doc.schema.tags, node));
+	    const props = stringifyProps(node, tagObj, ctx);
+	    if (props.length > 0)
+	        ctx.indentAtStart = (ctx.indentAtStart ?? 0) + props.length + 1;
+	    const str = typeof tagObj.stringify === 'function'
+	        ? tagObj.stringify(node, ctx, onComment, onChompKeep)
+	        : identity.isScalar(node)
+	            ? stringifyString.stringifyString(node, ctx, onComment, onChompKeep)
+	            : node.toString(ctx, onComment, onChompKeep);
+	    if (!props)
+	        return str;
+	    return identity.isScalar(node) || str[0] === '{' || str[0] === '['
+	        ? `${props} ${str}`
+	        : `${props}\n${ctx.indent}${str}`;
+	}
+
+	stringify.createStringifyContext = createStringifyContext;
+	stringify.stringify = stringify$1;
+	return stringify;
+}
+
+var hasRequiredStringifyPair;
+
+function requireStringifyPair () {
+	if (hasRequiredStringifyPair) return stringifyPair;
+	hasRequiredStringifyPair = 1;
+
+	var identity = requireIdentity();
+	var Scalar = requireScalar();
+	var stringify = requireStringify();
+	var stringifyComment = requireStringifyComment();
+
+	function stringifyPair$1({ key, value }, ctx, onComment, onChompKeep) {
+	    const { allNullValues, doc, indent, indentStep, options: { commentString, indentSeq, simpleKeys } } = ctx;
+	    let keyComment = (identity.isNode(key) && key.comment) || null;
+	    if (simpleKeys) {
+	        if (keyComment) {
+	            throw new Error('With simple keys, key nodes cannot have comments');
+	        }
+	        if (identity.isCollection(key) || (!identity.isNode(key) && typeof key === 'object')) {
+	            const msg = 'With simple keys, collection cannot be used as a key value';
+	            throw new Error(msg);
+	        }
+	    }
+	    let explicitKey = !simpleKeys &&
+	        (!key ||
+	            (keyComment && value == null && !ctx.inFlow) ||
+	            identity.isCollection(key) ||
+	            (identity.isScalar(key)
+	                ? key.type === Scalar.Scalar.BLOCK_FOLDED || key.type === Scalar.Scalar.BLOCK_LITERAL
+	                : typeof key === 'object'));
+	    ctx = Object.assign({}, ctx, {
+	        allNullValues: false,
+	        implicitKey: !explicitKey && (simpleKeys || !allNullValues),
+	        indent: indent + indentStep
+	    });
+	    let keyCommentDone = false;
+	    let chompKeep = false;
+	    let str = stringify.stringify(key, ctx, () => (keyCommentDone = true), () => (chompKeep = true));
+	    if (!explicitKey && !ctx.inFlow && str.length > 1024) {
+	        if (simpleKeys)
+	            throw new Error('With simple keys, single line scalar must not span more than 1024 characters');
+	        explicitKey = true;
+	    }
+	    if (ctx.inFlow) {
+	        if (allNullValues || value == null) {
+	            if (keyCommentDone && onComment)
+	                onComment();
+	            return str === '' ? '?' : explicitKey ? `? ${str}` : str;
+	        }
+	    }
+	    else if ((allNullValues && !simpleKeys) || (value == null && explicitKey)) {
+	        str = `? ${str}`;
+	        if (keyComment && !keyCommentDone) {
+	            str += stringifyComment.lineComment(str, ctx.indent, commentString(keyComment));
+	        }
+	        else if (chompKeep && onChompKeep)
+	            onChompKeep();
+	        return str;
+	    }
+	    if (keyCommentDone)
+	        keyComment = null;
+	    if (explicitKey) {
+	        if (keyComment)
+	            str += stringifyComment.lineComment(str, ctx.indent, commentString(keyComment));
+	        str = `? ${str}\n${indent}:`;
+	    }
+	    else {
+	        str = `${str}:`;
+	        if (keyComment)
+	            str += stringifyComment.lineComment(str, ctx.indent, commentString(keyComment));
+	    }
+	    let vsb, vcb, valueComment;
+	    if (identity.isNode(value)) {
+	        vsb = !!value.spaceBefore;
+	        vcb = value.commentBefore;
+	        valueComment = value.comment;
+	    }
+	    else {
+	        vsb = false;
+	        vcb = null;
+	        valueComment = null;
+	        if (value && typeof value === 'object')
+	            value = doc.createNode(value);
+	    }
+	    ctx.implicitKey = false;
+	    if (!explicitKey && !keyComment && identity.isScalar(value))
+	        ctx.indentAtStart = str.length + 1;
+	    chompKeep = false;
+	    if (!indentSeq &&
+	        indentStep.length >= 2 &&
+	        !ctx.inFlow &&
+	        !explicitKey &&
+	        identity.isSeq(value) &&
+	        !value.flow &&
+	        !value.tag &&
+	        !value.anchor) {
+	        // If indentSeq === false, consider '- ' as part of indentation where possible
+	        ctx.indent = ctx.indent.substring(2);
+	    }
+	    let valueCommentDone = false;
+	    const valueStr = stringify.stringify(value, ctx, () => (valueCommentDone = true), () => (chompKeep = true));
+	    let ws = ' ';
+	    if (keyComment || vsb || vcb) {
+	        ws = vsb ? '\n' : '';
+	        if (vcb) {
+	            const cs = commentString(vcb);
+	            ws += `\n${stringifyComment.indentComment(cs, ctx.indent)}`;
+	        }
+	        if (valueStr === '' && !ctx.inFlow) {
+	            if (ws === '\n' && valueComment)
+	                ws = '\n\n';
+	        }
+	        else {
+	            ws += `\n${ctx.indent}`;
+	        }
+	    }
+	    else if (!explicitKey && identity.isCollection(value)) {
+	        const vs0 = valueStr[0];
+	        const nl0 = valueStr.indexOf('\n');
+	        const hasNewline = nl0 !== -1;
+	        const flow = ctx.inFlow ?? value.flow ?? value.items.length === 0;
+	        if (hasNewline || !flow) {
+	            let hasPropsLine = false;
+	            if (hasNewline && (vs0 === '&' || vs0 === '!')) {
+	                let sp0 = valueStr.indexOf(' ');
+	                if (vs0 === '&' &&
+	                    sp0 !== -1 &&
+	                    sp0 < nl0 &&
+	                    valueStr[sp0 + 1] === '!') {
+	                    sp0 = valueStr.indexOf(' ', sp0 + 1);
+	                }
+	                if (sp0 === -1 || nl0 < sp0)
+	                    hasPropsLine = true;
+	            }
+	            if (!hasPropsLine)
+	                ws = `\n${ctx.indent}`;
+	        }
+	    }
+	    else if (valueStr === '' || valueStr[0] === '\n') {
+	        ws = '';
+	    }
+	    str += ws + valueStr;
+	    if (ctx.inFlow) {
+	        if (valueCommentDone && onComment)
+	            onComment();
+	    }
+	    else if (valueComment && !valueCommentDone) {
+	        str += stringifyComment.lineComment(str, ctx.indent, commentString(valueComment));
+	    }
+	    else if (chompKeep && onChompKeep) {
+	        onChompKeep();
+	    }
+	    return str;
+	}
+
+	stringifyPair.stringifyPair = stringifyPair$1;
+	return stringifyPair;
+}
+
+var addPairToJSMap = {};
+
+var log = {};
+
+var hasRequiredLog;
+
+function requireLog () {
+	if (hasRequiredLog) return log;
+	hasRequiredLog = 1;
+
+	var node_process = require$$0$6;
+
+	function debug(logLevel, ...messages) {
+	    if (logLevel === 'debug')
+	        console.log(...messages);
+	}
+	function warn(logLevel, warning) {
+	    if (logLevel === 'debug' || logLevel === 'warn') {
+	        if (typeof node_process.emitWarning === 'function')
+	            node_process.emitWarning(warning);
+	        else
+	            console.warn(warning);
+	    }
+	}
+
+	log.debug = debug;
+	log.warn = warn;
+	return log;
+}
+
+var merge = {};
+
+var hasRequiredMerge;
+
+function requireMerge () {
+	if (hasRequiredMerge) return merge;
+	hasRequiredMerge = 1;
+
+	var identity = requireIdentity();
+	var Scalar = requireScalar();
+
+	// If the value associated with a merge key is a single mapping node, each of
+	// its key/value pairs is inserted into the current mapping, unless the key
+	// already exists in it. If the value associated with the merge key is a
+	// sequence, then this sequence is expected to contain mapping nodes and each
+	// of these nodes is merged in turn according to its order in the sequence.
+	// Keys in mapping nodes earlier in the sequence override keys specified in
+	// later mapping nodes. -- http://yaml.org/type/merge.html
+	const MERGE_KEY = '<<';
+	const merge$1 = {
+	    identify: value => value === MERGE_KEY ||
+	        (typeof value === 'symbol' && value.description === MERGE_KEY),
+	    default: 'key',
+	    tag: 'tag:yaml.org,2002:merge',
+	    test: /^<<$/,
+	    resolve: () => Object.assign(new Scalar.Scalar(Symbol(MERGE_KEY)), {
+	        addToJSMap: addMergeToJSMap
+	    }),
+	    stringify: () => MERGE_KEY
+	};
+	const isMergeKey = (ctx, key) => (merge$1.identify(key) ||
+	    (identity.isScalar(key) &&
+	        (!key.type || key.type === Scalar.Scalar.PLAIN) &&
+	        merge$1.identify(key.value))) &&
+	    ctx?.doc.schema.tags.some(tag => tag.tag === merge$1.tag && tag.default);
+	function addMergeToJSMap(ctx, map, value) {
+	    const source = resolveAliasValue(ctx, value);
+	    if (identity.isSeq(source))
+	        for (const it of source.items)
+	            mergeValue(ctx, map, it);
+	    else if (Array.isArray(source))
+	        for (const it of source)
+	            mergeValue(ctx, map, it);
+	    else
+	        mergeValue(ctx, map, source);
+	}
+	function mergeValue(ctx, map, value) {
+	    const source = resolveAliasValue(ctx, value);
+	    if (!identity.isMap(source))
+	        throw new Error('Merge sources must be maps or map aliases');
+	    const srcMap = source.toJSON(null, ctx, Map);
+	    for (const [key, value] of srcMap) {
+	        if (map instanceof Map) {
+	            if (!map.has(key))
+	                map.set(key, value);
+	        }
+	        else if (map instanceof Set) {
+	            map.add(key);
+	        }
+	        else if (!Object.prototype.hasOwnProperty.call(map, key)) {
+	            Object.defineProperty(map, key, {
+	                value,
+	                writable: true,
+	                enumerable: true,
+	                configurable: true
+	            });
+	        }
+	    }
+	    return map;
+	}
+	function resolveAliasValue(ctx, value) {
+	    return ctx && identity.isAlias(value) ? value.resolve(ctx.doc, ctx) : value;
+	}
+
+	merge.addMergeToJSMap = addMergeToJSMap;
+	merge.isMergeKey = isMergeKey;
+	merge.merge = merge$1;
+	return merge;
+}
+
+var hasRequiredAddPairToJSMap;
+
+function requireAddPairToJSMap () {
+	if (hasRequiredAddPairToJSMap) return addPairToJSMap;
+	hasRequiredAddPairToJSMap = 1;
+
+	var log = requireLog();
+	var merge = requireMerge();
+	var stringify = requireStringify();
+	var identity = requireIdentity();
+	var toJS = requireToJS();
+
+	function addPairToJSMap$1(ctx, map, { key, value }) {
+	    if (identity.isNode(key) && key.addToJSMap)
+	        key.addToJSMap(ctx, map, value);
+	    // TODO: Should drop this special case for bare << handling
+	    else if (merge.isMergeKey(ctx, key))
+	        merge.addMergeToJSMap(ctx, map, value);
+	    else {
+	        const jsKey = toJS.toJS(key, '', ctx);
+	        if (map instanceof Map) {
+	            map.set(jsKey, toJS.toJS(value, jsKey, ctx));
+	        }
+	        else if (map instanceof Set) {
+	            map.add(jsKey);
+	        }
+	        else {
+	            const stringKey = stringifyKey(key, jsKey, ctx);
+	            const jsValue = toJS.toJS(value, stringKey, ctx);
+	            if (stringKey in map)
+	                Object.defineProperty(map, stringKey, {
+	                    value: jsValue,
+	                    writable: true,
+	                    enumerable: true,
+	                    configurable: true
+	                });
+	            else
+	                map[stringKey] = jsValue;
+	        }
+	    }
+	    return map;
+	}
+	function stringifyKey(key, jsKey, ctx) {
+	    if (jsKey === null)
+	        return '';
+	    // eslint-disable-next-line @typescript-eslint/no-base-to-string
+	    if (typeof jsKey !== 'object')
+	        return String(jsKey);
+	    if (identity.isNode(key) && ctx?.doc) {
+	        const strCtx = stringify.createStringifyContext(ctx.doc, {});
+	        strCtx.anchors = new Set();
+	        for (const node of ctx.anchors.keys())
+	            strCtx.anchors.add(node.anchor);
+	        strCtx.inFlow = true;
+	        strCtx.inStringifyKey = true;
+	        const strKey = key.toString(strCtx);
+	        if (!ctx.mapKeyWarned) {
+	            let jsonStr = JSON.stringify(strKey);
+	            if (jsonStr.length > 40)
+	                jsonStr = jsonStr.substring(0, 36) + '..."';
+	            log.warn(ctx.doc.options.logLevel, `Keys with collection values will be stringified due to JS Object restrictions: ${jsonStr}. Set mapAsMap: true to use object keys.`);
+	            ctx.mapKeyWarned = true;
+	        }
+	        return strKey;
+	    }
+	    return JSON.stringify(jsKey);
+	}
+
+	addPairToJSMap.addPairToJSMap = addPairToJSMap$1;
+	return addPairToJSMap;
+}
+
+var hasRequiredPair;
+
+function requirePair () {
+	if (hasRequiredPair) return Pair;
+	hasRequiredPair = 1;
+
+	var createNode = requireCreateNode();
+	var stringifyPair = requireStringifyPair();
+	var addPairToJSMap = requireAddPairToJSMap();
+	var identity = requireIdentity();
+
+	function createPair(key, value, ctx) {
+	    const k = createNode.createNode(key, undefined, ctx);
+	    const v = createNode.createNode(value, undefined, ctx);
+	    return new Pair$1(k, v);
+	}
+	let Pair$1 = class Pair {
+	    constructor(key, value = null) {
+	        Object.defineProperty(this, identity.NODE_TYPE, { value: identity.PAIR });
+	        this.key = key;
+	        this.value = value;
+	    }
+	    clone(schema) {
+	        let { key, value } = this;
+	        if (identity.isNode(key))
+	            key = key.clone(schema);
+	        if (identity.isNode(value))
+	            value = value.clone(schema);
+	        return new Pair(key, value);
+	    }
+	    toJSON(_, ctx) {
+	        const pair = ctx?.mapAsMap ? new Map() : {};
+	        return addPairToJSMap.addPairToJSMap(ctx, pair, this);
+	    }
+	    toString(ctx, onComment, onChompKeep) {
+	        return ctx?.doc
+	            ? stringifyPair.stringifyPair(this, ctx, onComment, onChompKeep)
+	            : JSON.stringify(this);
+	    }
+	};
+
+	Pair.Pair = Pair$1;
+	Pair.createPair = createPair;
+	return Pair;
+}
+
+var Schema = {};
+
+var map = {};
+
+var YAMLMap = {};
+
+var stringifyCollection = {};
+
+var hasRequiredStringifyCollection;
+
+function requireStringifyCollection () {
+	if (hasRequiredStringifyCollection) return stringifyCollection;
+	hasRequiredStringifyCollection = 1;
+
+	var identity = requireIdentity();
+	var stringify = requireStringify();
+	var stringifyComment = requireStringifyComment();
+
+	function stringifyCollection$1(collection, ctx, options) {
+	    const flow = ctx.inFlow ?? collection.flow;
+	    const stringify = flow ? stringifyFlowCollection : stringifyBlockCollection;
+	    return stringify(collection, ctx, options);
+	}
+	function stringifyBlockCollection({ comment, items }, ctx, { blockItemPrefix, flowChars, itemIndent, onChompKeep, onComment }) {
+	    const { indent, options: { commentString } } = ctx;
+	    const itemCtx = Object.assign({}, ctx, { indent: itemIndent, type: null });
+	    let chompKeep = false; // flag for the preceding node's status
+	    const lines = [];
+	    for (let i = 0; i < items.length; ++i) {
+	        const item = items[i];
+	        let comment = null;
+	        if (identity.isNode(item)) {
+	            if (!chompKeep && item.spaceBefore)
+	                lines.push('');
+	            addCommentBefore(ctx, lines, item.commentBefore, chompKeep);
+	            if (item.comment)
+	                comment = item.comment;
+	        }
+	        else if (identity.isPair(item)) {
+	            const ik = identity.isNode(item.key) ? item.key : null;
+	            if (ik) {
+	                if (!chompKeep && ik.spaceBefore)
+	                    lines.push('');
+	                addCommentBefore(ctx, lines, ik.commentBefore, chompKeep);
+	            }
+	        }
+	        chompKeep = false;
+	        let str = stringify.stringify(item, itemCtx, () => (comment = null), () => (chompKeep = true));
+	        if (comment)
+	            str += stringifyComment.lineComment(str, itemIndent, commentString(comment));
+	        if (chompKeep && comment)
+	            chompKeep = false;
+	        lines.push(blockItemPrefix + str);
+	    }
+	    let str;
+	    if (lines.length === 0) {
+	        str = flowChars.start + flowChars.end;
+	    }
+	    else {
+	        str = lines[0];
+	        for (let i = 1; i < lines.length; ++i) {
+	            const line = lines[i];
+	            str += line ? `\n${indent}${line}` : '\n';
+	        }
+	    }
+	    if (comment) {
+	        str += '\n' + stringifyComment.indentComment(commentString(comment), indent);
+	        if (onComment)
+	            onComment();
+	    }
+	    else if (chompKeep && onChompKeep)
+	        onChompKeep();
+	    return str;
+	}
+	function stringifyFlowCollection({ items }, ctx, { flowChars, itemIndent }) {
+	    const { indent, indentStep, flowCollectionPadding: fcPadding, options: { commentString } } = ctx;
+	    itemIndent += indentStep;
+	    const itemCtx = Object.assign({}, ctx, {
+	        indent: itemIndent,
+	        inFlow: true,
+	        type: null
+	    });
+	    let reqNewline = false;
+	    let linesAtValue = 0;
+	    const lines = [];
+	    for (let i = 0; i < items.length; ++i) {
+	        const item = items[i];
+	        let comment = null;
+	        if (identity.isNode(item)) {
+	            if (item.spaceBefore)
+	                lines.push('');
+	            addCommentBefore(ctx, lines, item.commentBefore, false);
+	            if (item.comment)
+	                comment = item.comment;
+	        }
+	        else if (identity.isPair(item)) {
+	            const ik = identity.isNode(item.key) ? item.key : null;
+	            if (ik) {
+	                if (ik.spaceBefore)
+	                    lines.push('');
+	                addCommentBefore(ctx, lines, ik.commentBefore, false);
+	                if (ik.comment)
+	                    reqNewline = true;
+	            }
+	            const iv = identity.isNode(item.value) ? item.value : null;
+	            if (iv) {
+	                if (iv.comment)
+	                    comment = iv.comment;
+	                if (iv.commentBefore)
+	                    reqNewline = true;
+	            }
+	            else if (item.value == null && ik?.comment) {
+	                comment = ik.comment;
+	            }
+	        }
+	        if (comment)
+	            reqNewline = true;
+	        let str = stringify.stringify(item, itemCtx, () => (comment = null));
+	        reqNewline || (reqNewline = lines.length > linesAtValue || str.includes('\n'));
+	        if (i < items.length - 1) {
+	            str += ',';
+	        }
+	        else if (ctx.options.trailingComma) {
+	            if (ctx.options.lineWidth > 0) {
+	                reqNewline || (reqNewline = lines.reduce((sum, line) => sum + line.length + 2, 2) +
+	                    (str.length + 2) >
+	                    ctx.options.lineWidth);
+	            }
+	            if (reqNewline) {
+	                str += ',';
+	            }
+	        }
+	        if (comment)
+	            str += stringifyComment.lineComment(str, itemIndent, commentString(comment));
+	        lines.push(str);
+	        linesAtValue = lines.length;
+	    }
+	    const { start, end } = flowChars;
+	    if (lines.length === 0) {
+	        return start + end;
+	    }
+	    else {
+	        if (!reqNewline) {
+	            const len = lines.reduce((sum, line) => sum + line.length + 2, 2);
+	            reqNewline = ctx.options.lineWidth > 0 && len > ctx.options.lineWidth;
+	        }
+	        if (reqNewline) {
+	            let str = start;
+	            for (const line of lines)
+	                str += line ? `\n${indentStep}${indent}${line}` : '\n';
+	            return `${str}\n${indent}${end}`;
+	        }
+	        else {
+	            return `${start}${fcPadding}${lines.join(' ')}${fcPadding}${end}`;
+	        }
+	    }
+	}
+	function addCommentBefore({ indent, options: { commentString } }, lines, comment, chompKeep) {
+	    if (comment && chompKeep)
+	        comment = comment.replace(/^\n+/, '');
+	    if (comment) {
+	        const ic = stringifyComment.indentComment(commentString(comment), indent);
+	        lines.push(ic.trimStart()); // Avoid double indent on first line
+	    }
+	}
+
+	stringifyCollection.stringifyCollection = stringifyCollection$1;
+	return stringifyCollection;
+}
+
+var hasRequiredYAMLMap;
+
+function requireYAMLMap () {
+	if (hasRequiredYAMLMap) return YAMLMap;
+	hasRequiredYAMLMap = 1;
+
+	var stringifyCollection = requireStringifyCollection();
+	var addPairToJSMap = requireAddPairToJSMap();
+	var Collection = requireCollection();
+	var identity = requireIdentity();
+	var Pair = requirePair();
+	var Scalar = requireScalar();
+
+	function findPair(items, key) {
+	    const k = identity.isScalar(key) ? key.value : key;
+	    for (const it of items) {
+	        if (identity.isPair(it)) {
+	            if (it.key === key || it.key === k)
+	                return it;
+	            if (identity.isScalar(it.key) && it.key.value === k)
+	                return it;
+	        }
+	    }
+	    return undefined;
+	}
+	let YAMLMap$1 = class YAMLMap extends Collection.Collection {
+	    static get tagName() {
+	        return 'tag:yaml.org,2002:map';
+	    }
+	    constructor(schema) {
+	        super(identity.MAP, schema);
+	        this.items = [];
+	    }
+	    /**
+	     * A generic collection parsing method that can be extended
+	     * to other node classes that inherit from YAMLMap
+	     */
+	    static from(schema, obj, ctx) {
+	        const { keepUndefined, replacer } = ctx;
+	        const map = new this(schema);
+	        const add = (key, value) => {
+	            if (typeof replacer === 'function')
+	                value = replacer.call(obj, key, value);
+	            else if (Array.isArray(replacer) && !replacer.includes(key))
+	                return;
+	            if (value !== undefined || keepUndefined)
+	                map.items.push(Pair.createPair(key, value, ctx));
+	        };
+	        if (obj instanceof Map) {
+	            for (const [key, value] of obj)
+	                add(key, value);
+	        }
+	        else if (obj && typeof obj === 'object') {
+	            for (const key of Object.keys(obj))
+	                add(key, obj[key]);
+	        }
+	        if (typeof schema.sortMapEntries === 'function') {
+	            map.items.sort(schema.sortMapEntries);
+	        }
+	        return map;
+	    }
+	    /**
+	     * Adds a value to the collection.
+	     *
+	     * @param overwrite - If not set `true`, using a key that is already in the
+	     *   collection will throw. Otherwise, overwrites the previous value.
+	     */
+	    add(pair, overwrite) {
+	        let _pair;
+	        if (identity.isPair(pair))
+	            _pair = pair;
+	        else if (!pair || typeof pair !== 'object' || !('key' in pair)) {
+	            // In TypeScript, this never happens.
+	            _pair = new Pair.Pair(pair, pair?.value);
+	        }
+	        else
+	            _pair = new Pair.Pair(pair.key, pair.value);
+	        const prev = findPair(this.items, _pair.key);
+	        const sortEntries = this.schema?.sortMapEntries;
+	        if (prev) {
+	            if (!overwrite)
+	                throw new Error(`Key ${_pair.key} already set`);
+	            // For scalars, keep the old node & its comments and anchors
+	            if (identity.isScalar(prev.value) && Scalar.isScalarValue(_pair.value))
+	                prev.value.value = _pair.value;
+	            else
+	                prev.value = _pair.value;
+	        }
+	        else if (sortEntries) {
+	            const i = this.items.findIndex(item => sortEntries(_pair, item) < 0);
+	            if (i === -1)
+	                this.items.push(_pair);
+	            else
+	                this.items.splice(i, 0, _pair);
+	        }
+	        else {
+	            this.items.push(_pair);
+	        }
+	    }
+	    delete(key) {
+	        const it = findPair(this.items, key);
+	        if (!it)
+	            return false;
+	        const del = this.items.splice(this.items.indexOf(it), 1);
+	        return del.length > 0;
+	    }
+	    get(key, keepScalar) {
+	        const it = findPair(this.items, key);
+	        const node = it?.value;
+	        return (!keepScalar && identity.isScalar(node) ? node.value : node) ?? undefined;
+	    }
+	    has(key) {
+	        return !!findPair(this.items, key);
+	    }
+	    set(key, value) {
+	        this.add(new Pair.Pair(key, value), true);
+	    }
+	    /**
+	     * @param ctx - Conversion context, originally set in Document#toJS()
+	     * @param {Class} Type - If set, forces the returned collection type
+	     * @returns Instance of Type, Map, or Object
+	     */
+	    toJSON(_, ctx, Type) {
+	        const map = Type ? new Type() : ctx?.mapAsMap ? new Map() : {};
+	        if (ctx?.onCreate)
+	            ctx.onCreate(map);
+	        for (const item of this.items)
+	            addPairToJSMap.addPairToJSMap(ctx, map, item);
+	        return map;
+	    }
+	    toString(ctx, onComment, onChompKeep) {
+	        if (!ctx)
+	            return JSON.stringify(this);
+	        for (const item of this.items) {
+	            if (!identity.isPair(item))
+	                throw new Error(`Map items must all be pairs; found ${JSON.stringify(item)} instead`);
+	        }
+	        if (!ctx.allNullValues && this.hasAllNullValues(false))
+	            ctx = Object.assign({}, ctx, { allNullValues: true });
+	        return stringifyCollection.stringifyCollection(this, ctx, {
+	            blockItemPrefix: '',
+	            flowChars: { start: '{', end: '}' },
+	            itemIndent: ctx.indent || '',
+	            onChompKeep,
+	            onComment
+	        });
+	    }
+	};
+
+	YAMLMap.YAMLMap = YAMLMap$1;
+	YAMLMap.findPair = findPair;
+	return YAMLMap;
+}
+
+var hasRequiredMap;
+
+function requireMap () {
+	if (hasRequiredMap) return map;
+	hasRequiredMap = 1;
+
+	var identity = requireIdentity();
+	var YAMLMap = requireYAMLMap();
+
+	const map$1 = {
+	    collection: 'map',
+	    default: true,
+	    nodeClass: YAMLMap.YAMLMap,
+	    tag: 'tag:yaml.org,2002:map',
+	    resolve(map, onError) {
+	        if (!identity.isMap(map))
+	            onError('Expected a mapping for this tag');
+	        return map;
+	    },
+	    createNode: (schema, obj, ctx) => YAMLMap.YAMLMap.from(schema, obj, ctx)
+	};
+
+	map.map = map$1;
+	return map;
+}
+
+var seq = {};
+
+var YAMLSeq = {};
+
+var hasRequiredYAMLSeq;
+
+function requireYAMLSeq () {
+	if (hasRequiredYAMLSeq) return YAMLSeq;
+	hasRequiredYAMLSeq = 1;
+
+	var createNode = requireCreateNode();
+	var stringifyCollection = requireStringifyCollection();
+	var Collection = requireCollection();
+	var identity = requireIdentity();
+	var Scalar = requireScalar();
+	var toJS = requireToJS();
+
+	let YAMLSeq$1 = class YAMLSeq extends Collection.Collection {
+	    static get tagName() {
+	        return 'tag:yaml.org,2002:seq';
+	    }
+	    constructor(schema) {
+	        super(identity.SEQ, schema);
+	        this.items = [];
+	    }
+	    add(value) {
+	        this.items.push(value);
+	    }
+	    /**
+	     * Removes a value from the collection.
+	     *
+	     * `key` must contain a representation of an integer for this to succeed.
+	     * It may be wrapped in a `Scalar`.
+	     *
+	     * @returns `true` if the item was found and removed.
+	     */
+	    delete(key) {
+	        const idx = asItemIndex(key);
+	        if (typeof idx !== 'number')
+	            return false;
+	        const del = this.items.splice(idx, 1);
+	        return del.length > 0;
+	    }
+	    get(key, keepScalar) {
+	        const idx = asItemIndex(key);
+	        if (typeof idx !== 'number')
+	            return undefined;
+	        const it = this.items[idx];
+	        return !keepScalar && identity.isScalar(it) ? it.value : it;
+	    }
+	    /**
+	     * Checks if the collection includes a value with the key `key`.
+	     *
+	     * `key` must contain a representation of an integer for this to succeed.
+	     * It may be wrapped in a `Scalar`.
+	     */
+	    has(key) {
+	        const idx = asItemIndex(key);
+	        return typeof idx === 'number' && idx < this.items.length;
+	    }
+	    /**
+	     * Sets a value in this collection. For `!!set`, `value` needs to be a
+	     * boolean to add/remove the item from the set.
+	     *
+	     * If `key` does not contain a representation of an integer, this will throw.
+	     * It may be wrapped in a `Scalar`.
+	     */
+	    set(key, value) {
+	        const idx = asItemIndex(key);
+	        if (typeof idx !== 'number')
+	            throw new Error(`Expected a valid index, not ${key}.`);
+	        const prev = this.items[idx];
+	        if (identity.isScalar(prev) && Scalar.isScalarValue(value))
+	            prev.value = value;
+	        else
+	            this.items[idx] = value;
+	    }
+	    toJSON(_, ctx) {
+	        const seq = [];
+	        if (ctx?.onCreate)
+	            ctx.onCreate(seq);
+	        let i = 0;
+	        for (const item of this.items)
+	            seq.push(toJS.toJS(item, String(i++), ctx));
+	        return seq;
+	    }
+	    toString(ctx, onComment, onChompKeep) {
+	        if (!ctx)
+	            return JSON.stringify(this);
+	        return stringifyCollection.stringifyCollection(this, ctx, {
+	            blockItemPrefix: '- ',
+	            flowChars: { start: '[', end: ']' },
+	            itemIndent: (ctx.indent || '') + '  ',
+	            onChompKeep,
+	            onComment
+	        });
+	    }
+	    static from(schema, obj, ctx) {
+	        const { replacer } = ctx;
+	        const seq = new this(schema);
+	        if (obj && Symbol.iterator in Object(obj)) {
+	            let i = 0;
+	            for (let it of obj) {
+	                if (typeof replacer === 'function') {
+	                    const key = obj instanceof Set ? it : String(i++);
+	                    it = replacer.call(obj, key, it);
+	                }
+	                seq.items.push(createNode.createNode(it, undefined, ctx));
+	            }
+	        }
+	        return seq;
+	    }
+	};
+	function asItemIndex(key) {
+	    let idx = identity.isScalar(key) ? key.value : key;
+	    if (idx && typeof idx === 'string')
+	        idx = Number(idx);
+	    return typeof idx === 'number' && Number.isInteger(idx) && idx >= 0
+	        ? idx
+	        : null;
+	}
+
+	YAMLSeq.YAMLSeq = YAMLSeq$1;
+	return YAMLSeq;
+}
+
+var hasRequiredSeq;
+
+function requireSeq () {
+	if (hasRequiredSeq) return seq;
+	hasRequiredSeq = 1;
+
+	var identity = requireIdentity();
+	var YAMLSeq = requireYAMLSeq();
+
+	const seq$1 = {
+	    collection: 'seq',
+	    default: true,
+	    nodeClass: YAMLSeq.YAMLSeq,
+	    tag: 'tag:yaml.org,2002:seq',
+	    resolve(seq, onError) {
+	        if (!identity.isSeq(seq))
+	            onError('Expected a sequence for this tag');
+	        return seq;
+	    },
+	    createNode: (schema, obj, ctx) => YAMLSeq.YAMLSeq.from(schema, obj, ctx)
+	};
+
+	seq.seq = seq$1;
+	return seq;
+}
+
+var string = {};
+
+var hasRequiredString;
+
+function requireString () {
+	if (hasRequiredString) return string;
+	hasRequiredString = 1;
+
+	var stringifyString = requireStringifyString();
+
+	const string$1 = {
+	    identify: value => typeof value === 'string',
+	    default: true,
+	    tag: 'tag:yaml.org,2002:str',
+	    resolve: str => str,
+	    stringify(item, ctx, onComment, onChompKeep) {
+	        ctx = Object.assign({ actualString: true }, ctx);
+	        return stringifyString.stringifyString(item, ctx, onComment, onChompKeep);
+	    }
+	};
+
+	string.string = string$1;
+	return string;
+}
+
+var tags = {};
+
+var _null = {};
+
+var hasRequired_null;
+
+function require_null () {
+	if (hasRequired_null) return _null;
+	hasRequired_null = 1;
+
+	var Scalar = requireScalar();
+
+	const nullTag = {
+	    identify: value => value == null,
+	    createNode: () => new Scalar.Scalar(null),
+	    default: true,
+	    tag: 'tag:yaml.org,2002:null',
+	    test: /^(?:~|[Nn]ull|NULL)?$/,
+	    resolve: () => new Scalar.Scalar(null),
+	    stringify: ({ source }, ctx) => typeof source === 'string' && nullTag.test.test(source)
+	        ? source
+	        : ctx.options.nullStr
+	};
+
+	_null.nullTag = nullTag;
+	return _null;
+}
+
+var bool$1 = {};
+
+var hasRequiredBool$1;
+
+function requireBool$1 () {
+	if (hasRequiredBool$1) return bool$1;
+	hasRequiredBool$1 = 1;
+
+	var Scalar = requireScalar();
+
+	const boolTag = {
+	    identify: value => typeof value === 'boolean',
+	    default: true,
+	    tag: 'tag:yaml.org,2002:bool',
+	    test: /^(?:[Tt]rue|TRUE|[Ff]alse|FALSE)$/,
+	    resolve: str => new Scalar.Scalar(str[0] === 't' || str[0] === 'T'),
+	    stringify({ source, value }, ctx) {
+	        if (source && boolTag.test.test(source)) {
+	            const sv = source[0] === 't' || source[0] === 'T';
+	            if (value === sv)
+	                return source;
+	        }
+	        return value ? ctx.options.trueStr : ctx.options.falseStr;
+	    }
+	};
+
+	bool$1.boolTag = boolTag;
+	return bool$1;
+}
+
+var float$1 = {};
+
+var stringifyNumber = {};
+
+var hasRequiredStringifyNumber;
+
+function requireStringifyNumber () {
+	if (hasRequiredStringifyNumber) return stringifyNumber;
+	hasRequiredStringifyNumber = 1;
+
+	function stringifyNumber$1({ format, minFractionDigits, tag, value }) {
+	    if (typeof value === 'bigint')
+	        return String(value);
+	    const num = typeof value === 'number' ? value : Number(value);
+	    if (!isFinite(num))
+	        return isNaN(num) ? '.nan' : num < 0 ? '-.inf' : '.inf';
+	    let n = Object.is(value, -0) ? '-0' : JSON.stringify(value);
+	    if (!format &&
+	        minFractionDigits &&
+	        (!tag || tag === 'tag:yaml.org,2002:float') &&
+	        /^-?\d/.test(n) &&
+	        !n.includes('e')) {
+	        let i = n.indexOf('.');
+	        if (i < 0) {
+	            i = n.length;
+	            n += '.';
+	        }
+	        let d = minFractionDigits - (n.length - i - 1);
+	        while (d-- > 0)
+	            n += '0';
+	    }
+	    return n;
+	}
+
+	stringifyNumber.stringifyNumber = stringifyNumber$1;
+	return stringifyNumber;
+}
+
+var hasRequiredFloat$1;
+
+function requireFloat$1 () {
+	if (hasRequiredFloat$1) return float$1;
+	hasRequiredFloat$1 = 1;
+
+	var Scalar = requireScalar();
+	var stringifyNumber = requireStringifyNumber();
+
+	const floatNaN = {
+	    identify: value => typeof value === 'number',
+	    default: true,
+	    tag: 'tag:yaml.org,2002:float',
+	    test: /^(?:[-+]?\.(?:inf|Inf|INF)|\.nan|\.NaN|\.NAN)$/,
+	    resolve: str => str.slice(-3).toLowerCase() === 'nan'
+	        ? NaN
+	        : str[0] === '-'
+	            ? Number.NEGATIVE_INFINITY
+	            : Number.POSITIVE_INFINITY,
+	    stringify: stringifyNumber.stringifyNumber
+	};
+	const floatExp = {
+	    identify: value => typeof value === 'number',
+	    default: true,
+	    tag: 'tag:yaml.org,2002:float',
+	    format: 'EXP',
+	    test: /^[-+]?(?:\.[0-9]+|[0-9]+(?:\.[0-9]*)?)[eE][-+]?[0-9]+$/,
+	    resolve: str => parseFloat(str),
+	    stringify(node) {
+	        const num = Number(node.value);
+	        return isFinite(num) ? num.toExponential() : stringifyNumber.stringifyNumber(node);
+	    }
+	};
+	const float = {
+	    identify: value => typeof value === 'number',
+	    default: true,
+	    tag: 'tag:yaml.org,2002:float',
+	    test: /^[-+]?(?:\.[0-9]+|[0-9]+\.[0-9]*)$/,
+	    resolve(str) {
+	        const node = new Scalar.Scalar(parseFloat(str));
+	        const dot = str.indexOf('.');
+	        if (dot !== -1 && str[str.length - 1] === '0')
+	            node.minFractionDigits = str.length - dot - 1;
+	        return node;
+	    },
+	    stringify: stringifyNumber.stringifyNumber
+	};
+
+	float$1.float = float;
+	float$1.floatExp = floatExp;
+	float$1.floatNaN = floatNaN;
+	return float$1;
+}
+
+var int$1 = {};
+
+var hasRequiredInt$1;
+
+function requireInt$1 () {
+	if (hasRequiredInt$1) return int$1;
+	hasRequiredInt$1 = 1;
+
+	var stringifyNumber = requireStringifyNumber();
+
+	const intIdentify = (value) => typeof value === 'bigint' || Number.isInteger(value);
+	const intResolve = (str, offset, radix, { intAsBigInt }) => (intAsBigInt ? BigInt(str) : parseInt(str.substring(offset), radix));
+	function intStringify(node, radix, prefix) {
+	    const { value } = node;
+	    if (intIdentify(value) && value >= 0)
+	        return prefix + value.toString(radix);
+	    return stringifyNumber.stringifyNumber(node);
+	}
+	const intOct = {
+	    identify: value => intIdentify(value) && value >= 0,
+	    default: true,
+	    tag: 'tag:yaml.org,2002:int',
+	    format: 'OCT',
+	    test: /^0o[0-7]+$/,
+	    resolve: (str, _onError, opt) => intResolve(str, 2, 8, opt),
+	    stringify: node => intStringify(node, 8, '0o')
+	};
+	const int = {
+	    identify: intIdentify,
+	    default: true,
+	    tag: 'tag:yaml.org,2002:int',
+	    test: /^[-+]?[0-9]+$/,
+	    resolve: (str, _onError, opt) => intResolve(str, 0, 10, opt),
+	    stringify: stringifyNumber.stringifyNumber
+	};
+	const intHex = {
+	    identify: value => intIdentify(value) && value >= 0,
+	    default: true,
+	    tag: 'tag:yaml.org,2002:int',
+	    format: 'HEX',
+	    test: /^0x[0-9a-fA-F]+$/,
+	    resolve: (str, _onError, opt) => intResolve(str, 2, 16, opt),
+	    stringify: node => intStringify(node, 16, '0x')
+	};
+
+	int$1.int = int;
+	int$1.intHex = intHex;
+	int$1.intOct = intOct;
+	return int$1;
+}
+
+var schema$5 = {};
+
+var hasRequiredSchema$3;
+
+function requireSchema$3 () {
+	if (hasRequiredSchema$3) return schema$5;
+	hasRequiredSchema$3 = 1;
+
+	var map = requireMap();
+	var _null = require_null();
+	var seq = requireSeq();
+	var string = requireString();
+	var bool = requireBool$1();
+	var float = requireFloat$1();
+	var int = requireInt$1();
+
+	const schema = [
+	    map.map,
+	    seq.seq,
+	    string.string,
+	    _null.nullTag,
+	    bool.boolTag,
+	    int.intOct,
+	    int.int,
+	    int.intHex,
+	    float.floatNaN,
+	    float.floatExp,
+	    float.float
+	];
+
+	schema$5.schema = schema;
+	return schema$5;
+}
+
+var schema$4 = {};
+
+var hasRequiredSchema$2;
+
+function requireSchema$2 () {
+	if (hasRequiredSchema$2) return schema$4;
+	hasRequiredSchema$2 = 1;
+
+	var Scalar = requireScalar();
+	var map = requireMap();
+	var seq = requireSeq();
+
+	function intIdentify(value) {
+	    return typeof value === 'bigint' || Number.isInteger(value);
+	}
+	const stringifyJSON = ({ value }) => JSON.stringify(value);
+	const jsonScalars = [
+	    {
+	        identify: value => typeof value === 'string',
+	        default: true,
+	        tag: 'tag:yaml.org,2002:str',
+	        resolve: str => str,
+	        stringify: stringifyJSON
+	    },
+	    {
+	        identify: value => value == null,
+	        createNode: () => new Scalar.Scalar(null),
+	        default: true,
+	        tag: 'tag:yaml.org,2002:null',
+	        test: /^null$/,
+	        resolve: () => null,
+	        stringify: stringifyJSON
+	    },
+	    {
+	        identify: value => typeof value === 'boolean',
+	        default: true,
+	        tag: 'tag:yaml.org,2002:bool',
+	        test: /^true$|^false$/,
+	        resolve: str => str === 'true',
+	        stringify: stringifyJSON
+	    },
+	    {
+	        identify: intIdentify,
+	        default: true,
+	        tag: 'tag:yaml.org,2002:int',
+	        test: /^-?(?:0|[1-9][0-9]*)$/,
+	        resolve: (str, _onError, { intAsBigInt }) => intAsBigInt ? BigInt(str) : parseInt(str, 10),
+	        stringify: ({ value }) => intIdentify(value) ? value.toString() : JSON.stringify(value)
+	    },
+	    {
+	        identify: value => typeof value === 'number',
+	        default: true,
+	        tag: 'tag:yaml.org,2002:float',
+	        test: /^-?(?:0|[1-9][0-9]*)(?:\.[0-9]*)?(?:[eE][-+]?[0-9]+)?$/,
+	        resolve: str => parseFloat(str),
+	        stringify: stringifyJSON
+	    }
+	];
+	const jsonError = {
+	    default: true,
+	    tag: '',
+	    test: /^/,
+	    resolve(str, onError) {
+	        onError(`Unresolved plain scalar ${JSON.stringify(str)}`);
+	        return str;
+	    }
+	};
+	const schema = [map.map, seq.seq].concat(jsonScalars, jsonError);
+
+	schema$4.schema = schema;
+	return schema$4;
+}
+
+var binary = {};
+
+var hasRequiredBinary;
+
+function requireBinary () {
+	if (hasRequiredBinary) return binary;
+	hasRequiredBinary = 1;
+
+	var node_buffer = require$$0$7;
+	var Scalar = requireScalar();
+	var stringifyString = requireStringifyString();
+
+	const binary$1 = {
+	    identify: value => value instanceof Uint8Array, // Buffer inherits from Uint8Array
+	    default: false,
+	    tag: 'tag:yaml.org,2002:binary',
+	    /**
+	     * Returns a Buffer in node and an Uint8Array in browsers
+	     *
+	     * To use the resulting buffer as an image, you'll want to do something like:
+	     *
+	     *   const blob = new Blob([buffer], { type: 'image/jpeg' })
+	     *   document.querySelector('#photo').src = URL.createObjectURL(blob)
+	     */
+	    resolve(src, onError) {
+	        if (typeof node_buffer.Buffer === 'function') {
+	            return node_buffer.Buffer.from(src, 'base64');
+	        }
+	        else if (typeof atob === 'function') {
+	            // On IE 11, atob() can't handle newlines
+	            const str = atob(src.replace(/[\n\r]/g, ''));
+	            const buffer = new Uint8Array(str.length);
+	            for (let i = 0; i < str.length; ++i)
+	                buffer[i] = str.charCodeAt(i);
+	            return buffer;
+	        }
+	        else {
+	            onError('This environment does not support reading binary tags; either Buffer or atob is required');
+	            return src;
+	        }
+	    },
+	    stringify({ comment, type, value }, ctx, onComment, onChompKeep) {
+	        if (!value)
+	            return '';
+	        const buf = value; // checked earlier by binary.identify()
+	        let str;
+	        if (typeof node_buffer.Buffer === 'function') {
+	            str =
+	                buf instanceof node_buffer.Buffer
+	                    ? buf.toString('base64')
+	                    : node_buffer.Buffer.from(buf.buffer).toString('base64');
+	        }
+	        else if (typeof btoa === 'function') {
+	            let s = '';
+	            for (let i = 0; i < buf.length; ++i)
+	                s += String.fromCharCode(buf[i]);
+	            str = btoa(s);
+	        }
+	        else {
+	            throw new Error('This environment does not support writing binary tags; either Buffer or btoa is required');
+	        }
+	        type ?? (type = Scalar.Scalar.BLOCK_LITERAL);
+	        if (type !== Scalar.Scalar.QUOTE_DOUBLE) {
+	            const lineWidth = Math.max(ctx.options.lineWidth - ctx.indent.length, ctx.options.minContentWidth);
+	            const n = Math.ceil(str.length / lineWidth);
+	            const lines = new Array(n);
+	            for (let i = 0, o = 0; i < n; ++i, o += lineWidth) {
+	                lines[i] = str.substr(o, lineWidth);
+	            }
+	            str = lines.join(type === Scalar.Scalar.BLOCK_LITERAL ? '\n' : ' ');
+	        }
+	        return stringifyString.stringifyString({ comment, type, value: str }, ctx, onComment, onChompKeep);
+	    }
+	};
+
+	binary.binary = binary$1;
+	return binary;
+}
+
+var omap = {};
+
+var pairs = {};
+
+var hasRequiredPairs;
+
+function requirePairs () {
+	if (hasRequiredPairs) return pairs;
+	hasRequiredPairs = 1;
+
+	var identity = requireIdentity();
+	var Pair = requirePair();
+	var Scalar = requireScalar();
+	var YAMLSeq = requireYAMLSeq();
+
+	function resolvePairs(seq, onError) {
+	    if (identity.isSeq(seq)) {
+	        for (let i = 0; i < seq.items.length; ++i) {
+	            let item = seq.items[i];
+	            if (identity.isPair(item))
+	                continue;
+	            else if (identity.isMap(item)) {
+	                if (item.items.length > 1)
+	                    onError('Each pair must have its own sequence indicator');
+	                const pair = item.items[0] || new Pair.Pair(new Scalar.Scalar(null));
+	                if (item.commentBefore)
+	                    pair.key.commentBefore = pair.key.commentBefore
+	                        ? `${item.commentBefore}\n${pair.key.commentBefore}`
+	                        : item.commentBefore;
+	                if (item.comment) {
+	                    const cn = pair.value ?? pair.key;
+	                    cn.comment = cn.comment
+	                        ? `${item.comment}\n${cn.comment}`
+	                        : item.comment;
+	                }
+	                item = pair;
+	            }
+	            seq.items[i] = identity.isPair(item) ? item : new Pair.Pair(item);
+	        }
+	    }
+	    else
+	        onError('Expected a sequence for this tag');
+	    return seq;
+	}
+	function createPairs(schema, iterable, ctx) {
+	    const { replacer } = ctx;
+	    const pairs = new YAMLSeq.YAMLSeq(schema);
+	    pairs.tag = 'tag:yaml.org,2002:pairs';
+	    let i = 0;
+	    if (iterable && Symbol.iterator in Object(iterable))
+	        for (let it of iterable) {
+	            if (typeof replacer === 'function')
+	                it = replacer.call(iterable, String(i++), it);
+	            let key, value;
+	            if (Array.isArray(it)) {
+	                if (it.length === 2) {
+	                    key = it[0];
+	                    value = it[1];
+	                }
+	                else
+	                    throw new TypeError(`Expected [key, value] tuple: ${it}`);
+	            }
+	            else if (it && it instanceof Object) {
+	                const keys = Object.keys(it);
+	                if (keys.length === 1) {
+	                    key = keys[0];
+	                    value = it[key];
+	                }
+	                else {
+	                    throw new TypeError(`Expected tuple with one key, not ${keys.length} keys`);
+	                }
+	            }
+	            else {
+	                key = it;
+	            }
+	            pairs.items.push(Pair.createPair(key, value, ctx));
+	        }
+	    return pairs;
+	}
+	const pairs$1 = {
+	    collection: 'seq',
+	    default: false,
+	    tag: 'tag:yaml.org,2002:pairs',
+	    resolve: resolvePairs,
+	    createNode: createPairs
+	};
+
+	pairs.createPairs = createPairs;
+	pairs.pairs = pairs$1;
+	pairs.resolvePairs = resolvePairs;
+	return pairs;
+}
+
+var hasRequiredOmap;
+
+function requireOmap () {
+	if (hasRequiredOmap) return omap;
+	hasRequiredOmap = 1;
+
+	var identity = requireIdentity();
+	var toJS = requireToJS();
+	var YAMLMap = requireYAMLMap();
+	var YAMLSeq = requireYAMLSeq();
+	var pairs = requirePairs();
+
+	class YAMLOMap extends YAMLSeq.YAMLSeq {
+	    constructor() {
+	        super();
+	        this.add = YAMLMap.YAMLMap.prototype.add.bind(this);
+	        this.delete = YAMLMap.YAMLMap.prototype.delete.bind(this);
+	        this.get = YAMLMap.YAMLMap.prototype.get.bind(this);
+	        this.has = YAMLMap.YAMLMap.prototype.has.bind(this);
+	        this.set = YAMLMap.YAMLMap.prototype.set.bind(this);
+	        this.tag = YAMLOMap.tag;
+	    }
+	    /**
+	     * If `ctx` is given, the return type is actually `Map<unknown, unknown>`,
+	     * but TypeScript won't allow widening the signature of a child method.
+	     */
+	    toJSON(_, ctx) {
+	        if (!ctx)
+	            return super.toJSON(_);
+	        const map = new Map();
+	        if (ctx?.onCreate)
+	            ctx.onCreate(map);
+	        for (const pair of this.items) {
+	            let key, value;
+	            if (identity.isPair(pair)) {
+	                key = toJS.toJS(pair.key, '', ctx);
+	                value = toJS.toJS(pair.value, key, ctx);
+	            }
+	            else {
+	                key = toJS.toJS(pair, '', ctx);
+	            }
+	            if (map.has(key))
+	                throw new Error('Ordered maps must not include duplicate keys');
+	            map.set(key, value);
+	        }
+	        return map;
+	    }
+	    static from(schema, iterable, ctx) {
+	        const pairs$1 = pairs.createPairs(schema, iterable, ctx);
+	        const omap = new this();
+	        omap.items = pairs$1.items;
+	        return omap;
+	    }
+	}
+	YAMLOMap.tag = 'tag:yaml.org,2002:omap';
+	const omap$1 = {
+	    collection: 'seq',
+	    identify: value => value instanceof Map,
+	    nodeClass: YAMLOMap,
+	    default: false,
+	    tag: 'tag:yaml.org,2002:omap',
+	    resolve(seq, onError) {
+	        const pairs$1 = pairs.resolvePairs(seq, onError);
+	        const seenKeys = [];
+	        for (const { key } of pairs$1.items) {
+	            if (identity.isScalar(key)) {
+	                if (seenKeys.includes(key.value)) {
+	                    onError(`Ordered maps must not include duplicate keys: ${key.value}`);
+	                }
+	                else {
+	                    seenKeys.push(key.value);
+	                }
+	            }
+	        }
+	        return Object.assign(new YAMLOMap(), pairs$1);
+	    },
+	    createNode: (schema, iterable, ctx) => YAMLOMap.from(schema, iterable, ctx)
+	};
+
+	omap.YAMLOMap = YAMLOMap;
+	omap.omap = omap$1;
+	return omap;
+}
+
+var schema$3 = {};
+
+var bool = {};
+
+var hasRequiredBool;
+
+function requireBool () {
+	if (hasRequiredBool) return bool;
+	hasRequiredBool = 1;
+
+	var Scalar = requireScalar();
+
+	function boolStringify({ value, source }, ctx) {
+	    const boolObj = value ? trueTag : falseTag;
+	    if (source && boolObj.test.test(source))
+	        return source;
+	    return value ? ctx.options.trueStr : ctx.options.falseStr;
+	}
+	const trueTag = {
+	    identify: value => value === true,
+	    default: true,
+	    tag: 'tag:yaml.org,2002:bool',
+	    test: /^(?:Y|y|[Yy]es|YES|[Tt]rue|TRUE|[Oo]n|ON)$/,
+	    resolve: () => new Scalar.Scalar(true),
+	    stringify: boolStringify
+	};
+	const falseTag = {
+	    identify: value => value === false,
+	    default: true,
+	    tag: 'tag:yaml.org,2002:bool',
+	    test: /^(?:N|n|[Nn]o|NO|[Ff]alse|FALSE|[Oo]ff|OFF)$/,
+	    resolve: () => new Scalar.Scalar(false),
+	    stringify: boolStringify
+	};
+
+	bool.falseTag = falseTag;
+	bool.trueTag = trueTag;
+	return bool;
+}
+
+var float = {};
+
+var hasRequiredFloat;
+
+function requireFloat () {
+	if (hasRequiredFloat) return float;
+	hasRequiredFloat = 1;
+
+	var Scalar = requireScalar();
+	var stringifyNumber = requireStringifyNumber();
+
+	const floatNaN = {
+	    identify: value => typeof value === 'number',
+	    default: true,
+	    tag: 'tag:yaml.org,2002:float',
+	    test: /^(?:[-+]?\.(?:inf|Inf|INF)|\.nan|\.NaN|\.NAN)$/,
+	    resolve: (str) => str.slice(-3).toLowerCase() === 'nan'
+	        ? NaN
+	        : str[0] === '-'
+	            ? Number.NEGATIVE_INFINITY
+	            : Number.POSITIVE_INFINITY,
+	    stringify: stringifyNumber.stringifyNumber
+	};
+	const floatExp = {
+	    identify: value => typeof value === 'number',
+	    default: true,
+	    tag: 'tag:yaml.org,2002:float',
+	    format: 'EXP',
+	    test: /^[-+]?(?:[0-9][0-9_]*)?(?:\.[0-9_]*)?[eE][-+]?[0-9]+$/,
+	    resolve: (str) => parseFloat(str.replace(/_/g, '')),
+	    stringify(node) {
+	        const num = Number(node.value);
+	        return isFinite(num) ? num.toExponential() : stringifyNumber.stringifyNumber(node);
+	    }
+	};
+	const float$1 = {
+	    identify: value => typeof value === 'number',
+	    default: true,
+	    tag: 'tag:yaml.org,2002:float',
+	    test: /^[-+]?(?:[0-9][0-9_]*)?\.[0-9_]*$/,
+	    resolve(str) {
+	        const node = new Scalar.Scalar(parseFloat(str.replace(/_/g, '')));
+	        const dot = str.indexOf('.');
+	        if (dot !== -1) {
+	            const f = str.substring(dot + 1).replace(/_/g, '');
+	            if (f[f.length - 1] === '0')
+	                node.minFractionDigits = f.length;
+	        }
+	        return node;
+	    },
+	    stringify: stringifyNumber.stringifyNumber
+	};
+
+	float.float = float$1;
+	float.floatExp = floatExp;
+	float.floatNaN = floatNaN;
+	return float;
+}
+
+var int = {};
+
+var hasRequiredInt;
+
+function requireInt () {
+	if (hasRequiredInt) return int;
+	hasRequiredInt = 1;
+
+	var stringifyNumber = requireStringifyNumber();
+
+	const intIdentify = (value) => typeof value === 'bigint' || Number.isInteger(value);
+	function intResolve(str, offset, radix, { intAsBigInt }) {
+	    const sign = str[0];
+	    if (sign === '-' || sign === '+')
+	        offset += 1;
+	    str = str.substring(offset).replace(/_/g, '');
+	    if (intAsBigInt) {
+	        switch (radix) {
+	            case 2:
+	                str = `0b${str}`;
+	                break;
+	            case 8:
+	                str = `0o${str}`;
+	                break;
+	            case 16:
+	                str = `0x${str}`;
+	                break;
+	        }
+	        const n = BigInt(str);
+	        return sign === '-' ? BigInt(-1) * n : n;
+	    }
+	    const n = parseInt(str, radix);
+	    return sign === '-' ? -1 * n : n;
+	}
+	function intStringify(node, radix, prefix) {
+	    const { value } = node;
+	    if (intIdentify(value)) {
+	        const str = value.toString(radix);
+	        return value < 0 ? '-' + prefix + str.substr(1) : prefix + str;
+	    }
+	    return stringifyNumber.stringifyNumber(node);
+	}
+	const intBin = {
+	    identify: intIdentify,
+	    default: true,
+	    tag: 'tag:yaml.org,2002:int',
+	    format: 'BIN',
+	    test: /^[-+]?0b[0-1_]+$/,
+	    resolve: (str, _onError, opt) => intResolve(str, 2, 2, opt),
+	    stringify: node => intStringify(node, 2, '0b')
+	};
+	const intOct = {
+	    identify: intIdentify,
+	    default: true,
+	    tag: 'tag:yaml.org,2002:int',
+	    format: 'OCT',
+	    test: /^[-+]?0[0-7_]+$/,
+	    resolve: (str, _onError, opt) => intResolve(str, 1, 8, opt),
+	    stringify: node => intStringify(node, 8, '0')
+	};
+	const int$1 = {
+	    identify: intIdentify,
+	    default: true,
+	    tag: 'tag:yaml.org,2002:int',
+	    test: /^[-+]?[0-9][0-9_]*$/,
+	    resolve: (str, _onError, opt) => intResolve(str, 0, 10, opt),
+	    stringify: stringifyNumber.stringifyNumber
+	};
+	const intHex = {
+	    identify: intIdentify,
+	    default: true,
+	    tag: 'tag:yaml.org,2002:int',
+	    format: 'HEX',
+	    test: /^[-+]?0x[0-9a-fA-F_]+$/,
+	    resolve: (str, _onError, opt) => intResolve(str, 2, 16, opt),
+	    stringify: node => intStringify(node, 16, '0x')
+	};
+
+	int.int = int$1;
+	int.intBin = intBin;
+	int.intHex = intHex;
+	int.intOct = intOct;
+	return int;
+}
+
+var set = {};
+
+var hasRequiredSet;
+
+function requireSet () {
+	if (hasRequiredSet) return set;
+	hasRequiredSet = 1;
+
+	var identity = requireIdentity();
+	var Pair = requirePair();
+	var YAMLMap = requireYAMLMap();
+
+	class YAMLSet extends YAMLMap.YAMLMap {
+	    constructor(schema) {
+	        super(schema);
+	        this.tag = YAMLSet.tag;
+	    }
+	    add(key) {
+	        let pair;
+	        if (identity.isPair(key))
+	            pair = key;
+	        else if (key &&
+	            typeof key === 'object' &&
+	            'key' in key &&
+	            'value' in key &&
+	            key.value === null)
+	            pair = new Pair.Pair(key.key, null);
+	        else
+	            pair = new Pair.Pair(key, null);
+	        const prev = YAMLMap.findPair(this.items, pair.key);
+	        if (!prev)
+	            this.items.push(pair);
+	    }
+	    /**
+	     * If `keepPair` is `true`, returns the Pair matching `key`.
+	     * Otherwise, returns the value of that Pair's key.
+	     */
+	    get(key, keepPair) {
+	        const pair = YAMLMap.findPair(this.items, key);
+	        return !keepPair && identity.isPair(pair)
+	            ? identity.isScalar(pair.key)
+	                ? pair.key.value
+	                : pair.key
+	            : pair;
+	    }
+	    set(key, value) {
+	        if (typeof value !== 'boolean')
+	            throw new Error(`Expected boolean value for set(key, value) in a YAML set, not ${typeof value}`);
+	        const prev = YAMLMap.findPair(this.items, key);
+	        if (prev && !value) {
+	            this.items.splice(this.items.indexOf(prev), 1);
+	        }
+	        else if (!prev && value) {
+	            this.items.push(new Pair.Pair(key));
+	        }
+	    }
+	    toJSON(_, ctx) {
+	        return super.toJSON(_, ctx, Set);
+	    }
+	    toString(ctx, onComment, onChompKeep) {
+	        if (!ctx)
+	            return JSON.stringify(this);
+	        if (this.hasAllNullValues(true))
+	            return super.toString(Object.assign({}, ctx, { allNullValues: true }), onComment, onChompKeep);
+	        else
+	            throw new Error('Set items must all have null values');
+	    }
+	    static from(schema, iterable, ctx) {
+	        const { replacer } = ctx;
+	        const set = new this(schema);
+	        if (iterable && Symbol.iterator in Object(iterable))
+	            for (let value of iterable) {
+	                if (typeof replacer === 'function')
+	                    value = replacer.call(iterable, value, value);
+	                set.items.push(Pair.createPair(value, null, ctx));
+	            }
+	        return set;
+	    }
+	}
+	YAMLSet.tag = 'tag:yaml.org,2002:set';
+	const set$1 = {
+	    collection: 'map',
+	    identify: value => value instanceof Set,
+	    nodeClass: YAMLSet,
+	    default: false,
+	    tag: 'tag:yaml.org,2002:set',
+	    createNode: (schema, iterable, ctx) => YAMLSet.from(schema, iterable, ctx),
+	    resolve(map, onError) {
+	        if (identity.isMap(map)) {
+	            if (map.hasAllNullValues(true))
+	                return Object.assign(new YAMLSet(), map);
+	            else
+	                onError('Set items must all have null values');
+	        }
+	        else
+	            onError('Expected a mapping for this tag');
+	        return map;
+	    }
+	};
+
+	set.YAMLSet = YAMLSet;
+	set.set = set$1;
+	return set;
+}
+
+var timestamp$1 = {};
+
+var hasRequiredTimestamp;
+
+function requireTimestamp () {
+	if (hasRequiredTimestamp) return timestamp$1;
+	hasRequiredTimestamp = 1;
+
+	var stringifyNumber = requireStringifyNumber();
+
+	/** Internal types handle bigint as number, because TS can't figure it out. */
+	function parseSexagesimal(str, asBigInt) {
+	    const sign = str[0];
+	    const parts = sign === '-' || sign === '+' ? str.substring(1) : str;
+	    const num = (n) => asBigInt ? BigInt(n) : Number(n);
+	    const res = parts
+	        .replace(/_/g, '')
+	        .split(':')
+	        .reduce((res, p) => res * num(60) + num(p), num(0));
+	    return (sign === '-' ? num(-1) * res : res);
+	}
+	/**
+	 * hhhh:mm:ss.sss
+	 *
+	 * Internal types handle bigint as number, because TS can't figure it out.
+	 */
+	function stringifySexagesimal(node) {
+	    let { value } = node;
+	    let num = (n) => n;
+	    if (typeof value === 'bigint')
+	        num = n => BigInt(n);
+	    else if (isNaN(value) || !isFinite(value))
+	        return stringifyNumber.stringifyNumber(node);
+	    let sign = '';
+	    if (value < 0) {
+	        sign = '-';
+	        value *= num(-1);
+	    }
+	    const _60 = num(60);
+	    const parts = [value % _60]; // seconds, including ms
+	    if (value < 60) {
+	        parts.unshift(0); // at least one : is required
+	    }
+	    else {
+	        value = (value - parts[0]) / _60;
+	        parts.unshift(value % _60); // minutes
+	        if (value >= 60) {
+	            value = (value - parts[0]) / _60;
+	            parts.unshift(value); // hours
+	        }
+	    }
+	    return (sign +
+	        parts
+	            .map(n => String(n).padStart(2, '0'))
+	            .join(':')
+	            .replace(/000000\d*$/, '') // % 60 may introduce error
+	    );
+	}
+	const intTime = {
+	    identify: value => typeof value === 'bigint' || Number.isInteger(value),
+	    default: true,
+	    tag: 'tag:yaml.org,2002:int',
+	    format: 'TIME',
+	    test: /^[-+]?[0-9][0-9_]*(?::[0-5]?[0-9])+$/,
+	    resolve: (str, _onError, { intAsBigInt }) => parseSexagesimal(str, intAsBigInt),
+	    stringify: stringifySexagesimal
+	};
+	const floatTime = {
+	    identify: value => typeof value === 'number',
+	    default: true,
+	    tag: 'tag:yaml.org,2002:float',
+	    format: 'TIME',
+	    test: /^[-+]?[0-9][0-9_]*(?::[0-5]?[0-9])+\.[0-9_]*$/,
+	    resolve: str => parseSexagesimal(str, false),
+	    stringify: stringifySexagesimal
+	};
+	const timestamp = {
+	    identify: value => value instanceof Date,
+	    default: true,
+	    tag: 'tag:yaml.org,2002:timestamp',
+	    // If the time zone is omitted, the timestamp is assumed to be specified in UTC. The time part
+	    // may be omitted altogether, resulting in a date format. In such a case, the time part is
+	    // assumed to be 00:00:00Z (start of day, UTC).
+	    test: RegExp('^([0-9]{4})-([0-9]{1,2})-([0-9]{1,2})' + // YYYY-Mm-Dd
+	        '(?:' + // time is optional
+	        '(?:t|T|[ \\t]+)' + // t | T | whitespace
+	        '([0-9]{1,2}):([0-9]{1,2}):([0-9]{1,2}(\\.[0-9]+)?)' + // Hh:Mm:Ss(.ss)?
+	        '(?:[ \\t]*(Z|[-+][012]?[0-9](?::[0-9]{2})?))?' + // Z | +5 | -03:30
+	        ')?$'),
+	    resolve(str) {
+	        const match = str.match(timestamp.test);
+	        if (!match)
+	            throw new Error('!!timestamp expects a date, starting with yyyy-mm-dd');
+	        const [, year, month, day, hour, minute, second] = match.map(Number);
+	        const millisec = match[7] ? Number((match[7] + '00').substr(1, 3)) : 0;
+	        let date = Date.UTC(year, month - 1, day, hour || 0, minute || 0, second || 0, millisec);
+	        const tz = match[8];
+	        if (tz && tz !== 'Z') {
+	            let d = parseSexagesimal(tz, false);
+	            if (Math.abs(d) < 30)
+	                d *= 60;
+	            date -= 60000 * d;
+	        }
+	        return new Date(date);
+	    },
+	    stringify: ({ value }) => value?.toISOString().replace(/(T00:00:00)?\.000Z$/, '') ?? ''
+	};
+
+	timestamp$1.floatTime = floatTime;
+	timestamp$1.intTime = intTime;
+	timestamp$1.timestamp = timestamp;
+	return timestamp$1;
+}
+
+var hasRequiredSchema$1;
+
+function requireSchema$1 () {
+	if (hasRequiredSchema$1) return schema$3;
+	hasRequiredSchema$1 = 1;
+
+	var map = requireMap();
+	var _null = require_null();
+	var seq = requireSeq();
+	var string = requireString();
+	var binary = requireBinary();
+	var bool = requireBool();
+	var float = requireFloat();
+	var int = requireInt();
+	var merge = requireMerge();
+	var omap = requireOmap();
+	var pairs = requirePairs();
+	var set = requireSet();
+	var timestamp = requireTimestamp();
+
+	const schema = [
+	    map.map,
+	    seq.seq,
+	    string.string,
+	    _null.nullTag,
+	    bool.trueTag,
+	    bool.falseTag,
+	    int.intBin,
+	    int.intOct,
+	    int.int,
+	    int.intHex,
+	    float.floatNaN,
+	    float.floatExp,
+	    float.float,
+	    binary.binary,
+	    merge.merge,
+	    omap.omap,
+	    pairs.pairs,
+	    set.set,
+	    timestamp.intTime,
+	    timestamp.floatTime,
+	    timestamp.timestamp
+	];
+
+	schema$3.schema = schema;
+	return schema$3;
+}
+
+var hasRequiredTags;
+
+function requireTags () {
+	if (hasRequiredTags) return tags;
+	hasRequiredTags = 1;
+
+	var map = requireMap();
+	var _null = require_null();
+	var seq = requireSeq();
+	var string = requireString();
+	var bool = requireBool$1();
+	var float = requireFloat$1();
+	var int = requireInt$1();
+	var schema = requireSchema$3();
+	var schema$1 = requireSchema$2();
+	var binary = requireBinary();
+	var merge = requireMerge();
+	var omap = requireOmap();
+	var pairs = requirePairs();
+	var schema$2 = requireSchema$1();
+	var set = requireSet();
+	var timestamp = requireTimestamp();
+
+	const schemas = new Map([
+	    ['core', schema.schema],
+	    ['failsafe', [map.map, seq.seq, string.string]],
+	    ['json', schema$1.schema],
+	    ['yaml11', schema$2.schema],
+	    ['yaml-1.1', schema$2.schema]
+	]);
+	const tagsByName = {
+	    binary: binary.binary,
+	    bool: bool.boolTag,
+	    float: float.float,
+	    floatExp: float.floatExp,
+	    floatNaN: float.floatNaN,
+	    floatTime: timestamp.floatTime,
+	    int: int.int,
+	    intHex: int.intHex,
+	    intOct: int.intOct,
+	    intTime: timestamp.intTime,
+	    map: map.map,
+	    merge: merge.merge,
+	    null: _null.nullTag,
+	    omap: omap.omap,
+	    pairs: pairs.pairs,
+	    seq: seq.seq,
+	    set: set.set,
+	    timestamp: timestamp.timestamp
+	};
+	const coreKnownTags = {
+	    'tag:yaml.org,2002:binary': binary.binary,
+	    'tag:yaml.org,2002:merge': merge.merge,
+	    'tag:yaml.org,2002:omap': omap.omap,
+	    'tag:yaml.org,2002:pairs': pairs.pairs,
+	    'tag:yaml.org,2002:set': set.set,
+	    'tag:yaml.org,2002:timestamp': timestamp.timestamp
+	};
+	function getTags(customTags, schemaName, addMergeTag) {
+	    const schemaTags = schemas.get(schemaName);
+	    if (schemaTags && !customTags) {
+	        return addMergeTag && !schemaTags.includes(merge.merge)
+	            ? schemaTags.concat(merge.merge)
+	            : schemaTags.slice();
+	    }
+	    let tags = schemaTags;
+	    if (!tags) {
+	        if (Array.isArray(customTags))
+	            tags = [];
+	        else {
+	            const keys = Array.from(schemas.keys())
+	                .filter(key => key !== 'yaml11')
+	                .map(key => JSON.stringify(key))
+	                .join(', ');
+	            throw new Error(`Unknown schema "${schemaName}"; use one of ${keys} or define customTags array`);
+	        }
+	    }
+	    if (Array.isArray(customTags)) {
+	        for (const tag of customTags)
+	            tags = tags.concat(tag);
+	    }
+	    else if (typeof customTags === 'function') {
+	        tags = customTags(tags.slice());
+	    }
+	    if (addMergeTag)
+	        tags = tags.concat(merge.merge);
+	    return tags.reduce((tags, tag) => {
+	        const tagObj = typeof tag === 'string' ? tagsByName[tag] : tag;
+	        if (!tagObj) {
+	            const tagName = JSON.stringify(tag);
+	            const keys = Object.keys(tagsByName)
+	                .map(key => JSON.stringify(key))
+	                .join(', ');
+	            throw new Error(`Unknown custom tag ${tagName}; use one of ${keys}`);
+	        }
+	        if (!tags.includes(tagObj))
+	            tags.push(tagObj);
+	        return tags;
+	    }, []);
+	}
+
+	tags.coreKnownTags = coreKnownTags;
+	tags.getTags = getTags;
+	return tags;
+}
+
+var hasRequiredSchema;
+
+function requireSchema () {
+	if (hasRequiredSchema) return Schema;
+	hasRequiredSchema = 1;
+
+	var identity = requireIdentity();
+	var map = requireMap();
+	var seq = requireSeq();
+	var string = requireString();
+	var tags = requireTags();
+
+	const sortMapEntriesByKey = (a, b) => a.key < b.key ? -1 : a.key > b.key ? 1 : 0;
+	let Schema$1 = class Schema {
+	    constructor({ compat, customTags, merge, resolveKnownTags, schema, sortMapEntries, toStringDefaults }) {
+	        this.compat = Array.isArray(compat)
+	            ? tags.getTags(compat, 'compat')
+	            : compat
+	                ? tags.getTags(null, compat)
+	                : null;
+	        this.name = (typeof schema === 'string' && schema) || 'core';
+	        this.knownTags = resolveKnownTags ? tags.coreKnownTags : {};
+	        this.tags = tags.getTags(customTags, this.name, merge);
+	        this.toStringOptions = toStringDefaults ?? null;
+	        Object.defineProperty(this, identity.MAP, { value: map.map });
+	        Object.defineProperty(this, identity.SCALAR, { value: string.string });
+	        Object.defineProperty(this, identity.SEQ, { value: seq.seq });
+	        // Used by createMap()
+	        this.sortMapEntries =
+	            typeof sortMapEntries === 'function'
+	                ? sortMapEntries
+	                : sortMapEntries === true
+	                    ? sortMapEntriesByKey
+	                    : null;
+	    }
+	    clone() {
+	        const copy = Object.create(Schema.prototype, Object.getOwnPropertyDescriptors(this));
+	        copy.tags = this.tags.slice();
+	        return copy;
+	    }
+	};
+
+	Schema.Schema = Schema$1;
+	return Schema;
+}
+
+var stringifyDocument = {};
+
+var hasRequiredStringifyDocument;
+
+function requireStringifyDocument () {
+	if (hasRequiredStringifyDocument) return stringifyDocument;
+	hasRequiredStringifyDocument = 1;
+
+	var identity = requireIdentity();
+	var stringify = requireStringify();
+	var stringifyComment = requireStringifyComment();
+
+	function stringifyDocument$1(doc, options) {
+	    const lines = [];
+	    let hasDirectives = options.directives === true;
+	    if (options.directives !== false && doc.directives) {
+	        const dir = doc.directives.toString(doc);
+	        if (dir) {
+	            lines.push(dir);
+	            hasDirectives = true;
+	        }
+	        else if (doc.directives.docStart)
+	            hasDirectives = true;
+	    }
+	    if (hasDirectives)
+	        lines.push('---');
+	    const ctx = stringify.createStringifyContext(doc, options);
+	    const { commentString } = ctx.options;
+	    if (doc.commentBefore) {
+	        if (lines.length !== 1)
+	            lines.unshift('');
+	        const cs = commentString(doc.commentBefore);
+	        lines.unshift(stringifyComment.indentComment(cs, ''));
+	    }
+	    let chompKeep = false;
+	    let contentComment = null;
+	    if (doc.contents) {
+	        if (identity.isNode(doc.contents)) {
+	            if (doc.contents.spaceBefore && hasDirectives)
+	                lines.push('');
+	            if (doc.contents.commentBefore) {
+	                const cs = commentString(doc.contents.commentBefore);
+	                lines.push(stringifyComment.indentComment(cs, ''));
+	            }
+	            // top-level block scalars need to be indented if followed by a comment
+	            ctx.forceBlockIndent = !!doc.comment;
+	            contentComment = doc.contents.comment;
+	        }
+	        const onChompKeep = contentComment ? undefined : () => (chompKeep = true);
+	        let body = stringify.stringify(doc.contents, ctx, () => (contentComment = null), onChompKeep);
+	        if (contentComment)
+	            body += stringifyComment.lineComment(body, '', commentString(contentComment));
+	        if ((body[0] === '|' || body[0] === '>') &&
+	            lines[lines.length - 1] === '---') {
+	            // Top-level block scalars with a preceding doc marker ought to use the
+	            // same line for their header.
+	            lines[lines.length - 1] = `--- ${body}`;
+	        }
+	        else
+	            lines.push(body);
+	    }
+	    else {
+	        lines.push(stringify.stringify(doc.contents, ctx));
+	    }
+	    if (doc.directives?.docEnd) {
+	        if (doc.comment) {
+	            const cs = commentString(doc.comment);
+	            if (cs.includes('\n')) {
+	                lines.push('...');
+	                lines.push(stringifyComment.indentComment(cs, ''));
+	            }
+	            else {
+	                lines.push(`... ${cs}`);
+	            }
+	        }
+	        else {
+	            lines.push('...');
+	        }
+	    }
+	    else {
+	        let dc = doc.comment;
+	        if (dc && chompKeep)
+	            dc = dc.replace(/^\n+/, '');
+	        if (dc) {
+	            if ((!chompKeep || contentComment) && lines[lines.length - 1] !== '')
+	                lines.push('');
+	            lines.push(stringifyComment.indentComment(commentString(dc), ''));
+	        }
+	    }
+	    return lines.join('\n') + '\n';
+	}
+
+	stringifyDocument.stringifyDocument = stringifyDocument$1;
+	return stringifyDocument;
+}
+
+var hasRequiredDocument;
+
+function requireDocument () {
+	if (hasRequiredDocument) return Document;
+	hasRequiredDocument = 1;
+
+	var Alias = requireAlias();
+	var Collection = requireCollection();
+	var identity = requireIdentity();
+	var Pair = requirePair();
+	var toJS = requireToJS();
+	var Schema = requireSchema();
+	var stringifyDocument = requireStringifyDocument();
+	var anchors = requireAnchors();
+	var applyReviver = requireApplyReviver();
+	var createNode = requireCreateNode();
+	var directives = requireDirectives();
+
+	let Document$1 = class Document {
+	    constructor(value, replacer, options) {
+	        /** A comment before this Document */
+	        this.commentBefore = null;
+	        /** A comment immediately after this Document */
+	        this.comment = null;
+	        /** Errors encountered during parsing. */
+	        this.errors = [];
+	        /** Warnings encountered during parsing. */
+	        this.warnings = [];
+	        Object.defineProperty(this, identity.NODE_TYPE, { value: identity.DOC });
+	        let _replacer = null;
+	        if (typeof replacer === 'function' || Array.isArray(replacer)) {
+	            _replacer = replacer;
+	        }
+	        else if (options === undefined && replacer) {
+	            options = replacer;
+	            replacer = undefined;
+	        }
+	        const opt = Object.assign({
+	            intAsBigInt: false,
+	            keepSourceTokens: false,
+	            logLevel: 'warn',
+	            prettyErrors: true,
+	            strict: true,
+	            stringKeys: false,
+	            uniqueKeys: true,
+	            version: '1.2'
+	        }, options);
+	        this.options = opt;
+	        let { version } = opt;
+	        if (options?._directives) {
+	            this.directives = options._directives.atDocument();
+	            if (this.directives.yaml.explicit)
+	                version = this.directives.yaml.version;
+	        }
+	        else
+	            this.directives = new directives.Directives({ version });
+	        this.setSchema(version, options);
+	        // @ts-expect-error We can't really know that this matches Contents.
+	        this.contents =
+	            value === undefined ? null : this.createNode(value, _replacer, options);
+	    }
+	    /**
+	     * Create a deep copy of this Document and its contents.
+	     *
+	     * Custom Node values that inherit from `Object` still refer to their original instances.
+	     */
+	    clone() {
+	        const copy = Object.create(Document.prototype, {
+	            [identity.NODE_TYPE]: { value: identity.DOC }
+	        });
+	        copy.commentBefore = this.commentBefore;
+	        copy.comment = this.comment;
+	        copy.errors = this.errors.slice();
+	        copy.warnings = this.warnings.slice();
+	        copy.options = Object.assign({}, this.options);
+	        if (this.directives)
+	            copy.directives = this.directives.clone();
+	        copy.schema = this.schema.clone();
+	        // @ts-expect-error We can't really know that this matches Contents.
+	        copy.contents = identity.isNode(this.contents)
+	            ? this.contents.clone(copy.schema)
+	            : this.contents;
+	        if (this.range)
+	            copy.range = this.range.slice();
+	        return copy;
+	    }
+	    /** Adds a value to the document. */
+	    add(value) {
+	        if (assertCollection(this.contents))
+	            this.contents.add(value);
+	    }
+	    /** Adds a value to the document. */
+	    addIn(path, value) {
+	        if (assertCollection(this.contents))
+	            this.contents.addIn(path, value);
+	    }
+	    /**
+	     * Create a new `Alias` node, ensuring that the target `node` has the required anchor.
+	     *
+	     * If `node` already has an anchor, `name` is ignored.
+	     * Otherwise, the `node.anchor` value will be set to `name`,
+	     * or if an anchor with that name is already present in the document,
+	     * `name` will be used as a prefix for a new unique anchor.
+	     * If `name` is undefined, the generated anchor will use 'a' as a prefix.
+	     */
+	    createAlias(node, name) {
+	        if (!node.anchor) {
+	            const prev = anchors.anchorNames(this);
+	            node.anchor =
+	                // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
+	                !name || prev.has(name) ? anchors.findNewAnchor(name || 'a', prev) : name;
+	        }
+	        return new Alias.Alias(node.anchor);
+	    }
+	    createNode(value, replacer, options) {
+	        let _replacer = undefined;
+	        if (typeof replacer === 'function') {
+	            value = replacer.call({ '': value }, '', value);
+	            _replacer = replacer;
+	        }
+	        else if (Array.isArray(replacer)) {
+	            const keyToStr = (v) => typeof v === 'number' || v instanceof String || v instanceof Number;
+	            const asStr = replacer.filter(keyToStr).map(String);
+	            if (asStr.length > 0)
+	                replacer = replacer.concat(asStr);
+	            _replacer = replacer;
+	        }
+	        else if (options === undefined && replacer) {
+	            options = replacer;
+	            replacer = undefined;
+	        }
+	        const { aliasDuplicateObjects, anchorPrefix, flow, keepUndefined, onTagObj, tag } = options ?? {};
+	        const { onAnchor, setAnchors, sourceObjects } = anchors.createNodeAnchors(this, 
+	        // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
+	        anchorPrefix || 'a');
+	        const ctx = {
+	            aliasDuplicateObjects: aliasDuplicateObjects ?? true,
+	            keepUndefined: keepUndefined ?? false,
+	            onAnchor,
+	            onTagObj,
+	            replacer: _replacer,
+	            schema: this.schema,
+	            sourceObjects
+	        };
+	        const node = createNode.createNode(value, tag, ctx);
+	        if (flow && identity.isCollection(node))
+	            node.flow = true;
+	        setAnchors();
+	        return node;
+	    }
+	    /**
+	     * Convert a key and a value into a `Pair` using the current schema,
+	     * recursively wrapping all values as `Scalar` or `Collection` nodes.
+	     */
+	    createPair(key, value, options = {}) {
+	        const k = this.createNode(key, null, options);
+	        const v = this.createNode(value, null, options);
+	        return new Pair.Pair(k, v);
+	    }
+	    /**
+	     * Removes a value from the document.
+	     * @returns `true` if the item was found and removed.
+	     */
+	    delete(key) {
+	        return assertCollection(this.contents) ? this.contents.delete(key) : false;
+	    }
+	    /**
+	     * Removes a value from the document.
+	     * @returns `true` if the item was found and removed.
+	     */
+	    deleteIn(path) {
+	        if (Collection.isEmptyPath(path)) {
+	            if (this.contents == null)
+	                return false;
+	            // @ts-expect-error Presumed impossible if Strict extends false
+	            this.contents = null;
+	            return true;
+	        }
+	        return assertCollection(this.contents)
+	            ? this.contents.deleteIn(path)
+	            : false;
+	    }
+	    /**
+	     * Returns item at `key`, or `undefined` if not found. By default unwraps
+	     * scalar values from their surrounding node; to disable set `keepScalar` to
+	     * `true` (collections are always returned intact).
+	     */
+	    get(key, keepScalar) {
+	        return identity.isCollection(this.contents)
+	            ? this.contents.get(key, keepScalar)
+	            : undefined;
+	    }
+	    /**
+	     * Returns item at `path`, or `undefined` if not found. By default unwraps
+	     * scalar values from their surrounding node; to disable set `keepScalar` to
+	     * `true` (collections are always returned intact).
+	     */
+	    getIn(path, keepScalar) {
+	        if (Collection.isEmptyPath(path))
+	            return !keepScalar && identity.isScalar(this.contents)
+	                ? this.contents.value
+	                : this.contents;
+	        return identity.isCollection(this.contents)
+	            ? this.contents.getIn(path, keepScalar)
+	            : undefined;
+	    }
+	    /**
+	     * Checks if the document includes a value with the key `key`.
+	     */
+	    has(key) {
+	        return identity.isCollection(this.contents) ? this.contents.has(key) : false;
+	    }
+	    /**
+	     * Checks if the document includes a value at `path`.
+	     */
+	    hasIn(path) {
+	        if (Collection.isEmptyPath(path))
+	            return this.contents !== undefined;
+	        return identity.isCollection(this.contents) ? this.contents.hasIn(path) : false;
+	    }
+	    /**
+	     * Sets a value in this document. For `!!set`, `value` needs to be a
+	     * boolean to add/remove the item from the set.
+	     */
+	    set(key, value) {
+	        if (this.contents == null) {
+	            // @ts-expect-error We can't really know that this matches Contents.
+	            this.contents = Collection.collectionFromPath(this.schema, [key], value);
+	        }
+	        else if (assertCollection(this.contents)) {
+	            this.contents.set(key, value);
+	        }
+	    }
+	    /**
+	     * Sets a value in this document. For `!!set`, `value` needs to be a
+	     * boolean to add/remove the item from the set.
+	     */
+	    setIn(path, value) {
+	        if (Collection.isEmptyPath(path)) {
+	            // @ts-expect-error We can't really know that this matches Contents.
+	            this.contents = value;
+	        }
+	        else if (this.contents == null) {
+	            // @ts-expect-error We can't really know that this matches Contents.
+	            this.contents = Collection.collectionFromPath(this.schema, Array.from(path), value);
+	        }
+	        else if (assertCollection(this.contents)) {
+	            this.contents.setIn(path, value);
+	        }
+	    }
+	    /**
+	     * Change the YAML version and schema used by the document.
+	     * A `null` version disables support for directives, explicit tags, anchors, and aliases.
+	     * It also requires the `schema` option to be given as a `Schema` instance value.
+	     *
+	     * Overrides all previously set schema options.
+	     */
+	    setSchema(version, options = {}) {
+	        if (typeof version === 'number')
+	            version = String(version);
+	        let opt;
+	        switch (version) {
+	            case '1.1':
+	                if (this.directives)
+	                    this.directives.yaml.version = '1.1';
+	                else
+	                    this.directives = new directives.Directives({ version: '1.1' });
+	                opt = { resolveKnownTags: false, schema: 'yaml-1.1' };
+	                break;
+	            case '1.2':
+	            case 'next':
+	                if (this.directives)
+	                    this.directives.yaml.version = version;
+	                else
+	                    this.directives = new directives.Directives({ version });
+	                opt = { resolveKnownTags: true, schema: 'core' };
+	                break;
+	            case null:
+	                if (this.directives)
+	                    delete this.directives;
+	                opt = null;
+	                break;
+	            default: {
+	                const sv = JSON.stringify(version);
+	                throw new Error(`Expected '1.1', '1.2' or null as first argument, but found: ${sv}`);
+	            }
+	        }
+	        // Not using `instanceof Schema` to allow for duck typing
+	        if (options.schema instanceof Object)
+	            this.schema = options.schema;
+	        else if (opt)
+	            this.schema = new Schema.Schema(Object.assign(opt, options));
+	        else
+	            throw new Error(`With a null YAML version, the { schema: Schema } option is required`);
+	    }
+	    // json & jsonArg are only used from toJSON()
+	    toJS({ json, jsonArg, mapAsMap, maxAliasCount, onAnchor, reviver } = {}) {
+	        const ctx = {
+	            anchors: new Map(),
+	            doc: this,
+	            keep: !json,
+	            mapAsMap: mapAsMap === true,
+	            mapKeyWarned: false,
+	            maxAliasCount: typeof maxAliasCount === 'number' ? maxAliasCount : 100
+	        };
+	        const res = toJS.toJS(this.contents, jsonArg ?? '', ctx);
+	        if (typeof onAnchor === 'function')
+	            for (const { count, res } of ctx.anchors.values())
+	                onAnchor(res, count);
+	        return typeof reviver === 'function'
+	            ? applyReviver.applyReviver(reviver, { '': res }, '', res)
+	            : res;
+	    }
+	    /**
+	     * A JSON representation of the document `contents`.
+	     *
+	     * @param jsonArg Used by `JSON.stringify` to indicate the array index or
+	     *   property name.
+	     */
+	    toJSON(jsonArg, onAnchor) {
+	        return this.toJS({ json: true, jsonArg, mapAsMap: false, onAnchor });
+	    }
+	    /** A YAML representation of the document. */
+	    toString(options = {}) {
+	        if (this.errors.length > 0)
+	            throw new Error('Document with errors cannot be stringified');
+	        if ('indent' in options &&
+	            (!Number.isInteger(options.indent) || Number(options.indent) <= 0)) {
+	            const s = JSON.stringify(options.indent);
+	            throw new Error(`"indent" option must be a positive integer, not ${s}`);
+	        }
+	        return stringifyDocument.stringifyDocument(this, options);
+	    }
+	};
+	function assertCollection(contents) {
+	    if (identity.isCollection(contents))
+	        return true;
+	    throw new Error('Expected a YAML collection as document contents');
+	}
+
+	Document.Document = Document$1;
+	return Document;
+}
+
+var errors = {};
+
+var hasRequiredErrors;
+
+function requireErrors () {
+	if (hasRequiredErrors) return errors;
+	hasRequiredErrors = 1;
+
+	class YAMLError extends Error {
+	    constructor(name, pos, code, message) {
+	        super();
+	        this.name = name;
+	        this.code = code;
+	        this.message = message;
+	        this.pos = pos;
+	    }
+	}
+	class YAMLParseError extends YAMLError {
+	    constructor(pos, code, message) {
+	        super('YAMLParseError', pos, code, message);
+	    }
+	}
+	class YAMLWarning extends YAMLError {
+	    constructor(pos, code, message) {
+	        super('YAMLWarning', pos, code, message);
+	    }
+	}
+	const prettifyError = (src, lc) => (error) => {
+	    if (error.pos[0] === -1)
+	        return;
+	    error.linePos = error.pos.map(pos => lc.linePos(pos));
+	    const { line, col } = error.linePos[0];
+	    error.message += ` at line ${line}, column ${col}`;
+	    let ci = col - 1;
+	    let lineStr = src
+	        .substring(lc.lineStarts[line - 1], lc.lineStarts[line])
+	        .replace(/[\n\r]+$/, '');
+	    // Trim to max 80 chars, keeping col position near the middle
+	    if (ci >= 60 && lineStr.length > 80) {
+	        const trimStart = Math.min(ci - 39, lineStr.length - 79);
+	        lineStr = '…' + lineStr.substring(trimStart);
+	        ci -= trimStart - 1;
+	    }
+	    if (lineStr.length > 80)
+	        lineStr = lineStr.substring(0, 79) + '…';
+	    // Include previous line in context if pointing at line start
+	    if (line > 1 && /^ *$/.test(lineStr.substring(0, ci))) {
+	        // Regexp won't match if start is trimmed
+	        let prev = src.substring(lc.lineStarts[line - 2], lc.lineStarts[line - 1]);
+	        if (prev.length > 80)
+	            prev = prev.substring(0, 79) + '…\n';
+	        lineStr = prev + lineStr;
+	    }
+	    if (/[^ ]/.test(lineStr)) {
+	        let count = 1;
+	        const end = error.linePos[1];
+	        if (end?.line === line && end.col > col) {
+	            count = Math.max(1, Math.min(end.col - col, 80 - ci));
+	        }
+	        const pointer = ' '.repeat(ci) + '^'.repeat(count);
+	        error.message += `:\n\n${lineStr}\n${pointer}\n`;
+	    }
+	};
+
+	errors.YAMLError = YAMLError;
+	errors.YAMLParseError = YAMLParseError;
+	errors.YAMLWarning = YAMLWarning;
+	errors.prettifyError = prettifyError;
+	return errors;
+}
+
+var composeDoc = {};
+
+var composeNode = {};
+
+var composeCollection = {};
+
+var resolveBlockMap = {};
+
+var resolveProps = {};
+
+var hasRequiredResolveProps;
+
+function requireResolveProps () {
+	if (hasRequiredResolveProps) return resolveProps;
+	hasRequiredResolveProps = 1;
+
+	function resolveProps$1(tokens, { flow, indicator, next, offset, onError, parentIndent, startOnNewline }) {
+	    let spaceBefore = false;
+	    let atNewline = startOnNewline;
+	    let hasSpace = startOnNewline;
+	    let comment = '';
+	    let commentSep = '';
+	    let hasNewline = false;
+	    let reqSpace = false;
+	    let tab = null;
+	    let anchor = null;
+	    let tag = null;
+	    let newlineAfterProp = null;
+	    let comma = null;
+	    let found = null;
+	    let start = null;
+	    for (const token of tokens) {
+	        if (reqSpace) {
+	            if (token.type !== 'space' &&
+	                token.type !== 'newline' &&
+	                token.type !== 'comma')
+	                onError(token.offset, 'MISSING_CHAR', 'Tags and anchors must be separated from the next token by white space');
+	            reqSpace = false;
+	        }
+	        if (tab) {
+	            if (atNewline && token.type !== 'comment' && token.type !== 'newline') {
+	                onError(tab, 'TAB_AS_INDENT', 'Tabs are not allowed as indentation');
+	            }
+	            tab = null;
+	        }
+	        switch (token.type) {
+	            case 'space':
+	                // At the doc level, tabs at line start may be parsed
+	                // as leading white space rather than indentation.
+	                // In a flow collection, only the parser handles indent.
+	                if (!flow &&
+	                    (indicator !== 'doc-start' || next?.type !== 'flow-collection') &&
+	                    token.source.includes('\t')) {
+	                    tab = token;
+	                }
+	                hasSpace = true;
+	                break;
+	            case 'comment': {
+	                if (!hasSpace)
+	                    onError(token, 'MISSING_CHAR', 'Comments must be separated from other tokens by white space characters');
+	                const cb = token.source.substring(1) || ' ';
+	                if (!comment)
+	                    comment = cb;
+	                else
+	                    comment += commentSep + cb;
+	                commentSep = '';
+	                atNewline = false;
+	                break;
+	            }
+	            case 'newline':
+	                if (atNewline) {
+	                    if (comment)
+	                        comment += token.source;
+	                    else if (!found || indicator !== 'seq-item-ind')
+	                        spaceBefore = true;
+	                }
+	                else
+	                    commentSep += token.source;
+	                atNewline = true;
+	                hasNewline = true;
+	                if (anchor || tag)
+	                    newlineAfterProp = token;
+	                hasSpace = true;
+	                break;
+	            case 'anchor':
+	                if (anchor)
+	                    onError(token, 'MULTIPLE_ANCHORS', 'A node can have at most one anchor');
+	                if (token.source.endsWith(':'))
+	                    onError(token.offset + token.source.length - 1, 'BAD_ALIAS', 'Anchor ending in : is ambiguous', true);
+	                anchor = token;
+	                start ?? (start = token.offset);
+	                atNewline = false;
+	                hasSpace = false;
+	                reqSpace = true;
+	                break;
+	            case 'tag': {
+	                if (tag)
+	                    onError(token, 'MULTIPLE_TAGS', 'A node can have at most one tag');
+	                tag = token;
+	                start ?? (start = token.offset);
+	                atNewline = false;
+	                hasSpace = false;
+	                reqSpace = true;
+	                break;
+	            }
+	            case indicator:
+	                // Could here handle preceding comments differently
+	                if (anchor || tag)
+	                    onError(token, 'BAD_PROP_ORDER', `Anchors and tags must be after the ${token.source} indicator`);
+	                if (found)
+	                    onError(token, 'UNEXPECTED_TOKEN', `Unexpected ${token.source} in ${flow ?? 'collection'}`);
+	                found = token;
+	                atNewline =
+	                    indicator === 'seq-item-ind' || indicator === 'explicit-key-ind';
+	                hasSpace = false;
+	                break;
+	            case 'comma':
+	                if (flow) {
+	                    if (comma)
+	                        onError(token, 'UNEXPECTED_TOKEN', `Unexpected , in ${flow}`);
+	                    comma = token;
+	                    atNewline = false;
+	                    hasSpace = false;
+	                    break;
+	                }
+	            // else fallthrough
+	            default:
+	                onError(token, 'UNEXPECTED_TOKEN', `Unexpected ${token.type} token`);
+	                atNewline = false;
+	                hasSpace = false;
+	        }
+	    }
+	    const last = tokens[tokens.length - 1];
+	    const end = last ? last.offset + last.source.length : offset;
+	    if (reqSpace &&
+	        next &&
+	        next.type !== 'space' &&
+	        next.type !== 'newline' &&
+	        next.type !== 'comma' &&
+	        (next.type !== 'scalar' || next.source !== '')) {
+	        onError(next.offset, 'MISSING_CHAR', 'Tags and anchors must be separated from the next token by white space');
+	    }
+	    if (tab &&
+	        ((atNewline && tab.indent <= parentIndent) ||
+	            next?.type === 'block-map' ||
+	            next?.type === 'block-seq'))
+	        onError(tab, 'TAB_AS_INDENT', 'Tabs are not allowed as indentation');
+	    return {
+	        comma,
+	        found,
+	        spaceBefore,
+	        comment,
+	        hasNewline,
+	        anchor,
+	        tag,
+	        newlineAfterProp,
+	        end,
+	        start: start ?? end
+	    };
+	}
+
+	resolveProps.resolveProps = resolveProps$1;
+	return resolveProps;
+}
+
+var utilContainsNewline = {};
+
+var hasRequiredUtilContainsNewline;
+
+function requireUtilContainsNewline () {
+	if (hasRequiredUtilContainsNewline) return utilContainsNewline;
+	hasRequiredUtilContainsNewline = 1;
+
+	function containsNewline(key) {
+	    if (!key)
+	        return null;
+	    switch (key.type) {
+	        case 'alias':
+	        case 'scalar':
+	        case 'double-quoted-scalar':
+	        case 'single-quoted-scalar':
+	            if (key.source.includes('\n'))
+	                return true;
+	            if (key.end)
+	                for (const st of key.end)
+	                    if (st.type === 'newline')
+	                        return true;
+	            return false;
+	        case 'flow-collection':
+	            for (const it of key.items) {
+	                for (const st of it.start)
+	                    if (st.type === 'newline')
+	                        return true;
+	                if (it.sep)
+	                    for (const st of it.sep)
+	                        if (st.type === 'newline')
+	                            return true;
+	                if (containsNewline(it.key) || containsNewline(it.value))
+	                    return true;
+	            }
+	            return false;
+	        default:
+	            return true;
+	    }
+	}
+
+	utilContainsNewline.containsNewline = containsNewline;
+	return utilContainsNewline;
+}
+
+var utilFlowIndentCheck = {};
+
+var hasRequiredUtilFlowIndentCheck;
+
+function requireUtilFlowIndentCheck () {
+	if (hasRequiredUtilFlowIndentCheck) return utilFlowIndentCheck;
+	hasRequiredUtilFlowIndentCheck = 1;
+
+	var utilContainsNewline = requireUtilContainsNewline();
+
+	function flowIndentCheck(indent, fc, onError) {
+	    if (fc?.type === 'flow-collection') {
+	        const end = fc.end[0];
+	        if (end.indent === indent &&
+	            (end.source === ']' || end.source === '}') &&
+	            utilContainsNewline.containsNewline(fc)) {
+	            const msg = 'Flow end indicator should be more indented than parent';
+	            onError(end, 'BAD_INDENT', msg, true);
+	        }
+	    }
+	}
+
+	utilFlowIndentCheck.flowIndentCheck = flowIndentCheck;
+	return utilFlowIndentCheck;
+}
+
+var utilMapIncludes = {};
+
+var hasRequiredUtilMapIncludes;
+
+function requireUtilMapIncludes () {
+	if (hasRequiredUtilMapIncludes) return utilMapIncludes;
+	hasRequiredUtilMapIncludes = 1;
+
+	var identity = requireIdentity();
+
+	function mapIncludes(ctx, items, search) {
+	    const { uniqueKeys } = ctx.options;
+	    if (uniqueKeys === false)
+	        return false;
+	    const isEqual = typeof uniqueKeys === 'function'
+	        ? uniqueKeys
+	        : (a, b) => a === b || (identity.isScalar(a) && identity.isScalar(b) && a.value === b.value);
+	    return items.some(pair => isEqual(pair.key, search));
+	}
+
+	utilMapIncludes.mapIncludes = mapIncludes;
+	return utilMapIncludes;
+}
+
+var hasRequiredResolveBlockMap;
+
+function requireResolveBlockMap () {
+	if (hasRequiredResolveBlockMap) return resolveBlockMap;
+	hasRequiredResolveBlockMap = 1;
+
+	var Pair = requirePair();
+	var YAMLMap = requireYAMLMap();
+	var resolveProps = requireResolveProps();
+	var utilContainsNewline = requireUtilContainsNewline();
+	var utilFlowIndentCheck = requireUtilFlowIndentCheck();
+	var utilMapIncludes = requireUtilMapIncludes();
+
+	const startColMsg = 'All mapping items must start at the same column';
+	function resolveBlockMap$1({ composeNode, composeEmptyNode }, ctx, bm, onError, tag) {
+	    const NodeClass = tag?.nodeClass ?? YAMLMap.YAMLMap;
+	    const map = new NodeClass(ctx.schema);
+	    if (ctx.atRoot)
+	        ctx.atRoot = false;
+	    let offset = bm.offset;
+	    let commentEnd = null;
+	    for (const collItem of bm.items) {
+	        const { start, key, sep, value } = collItem;
+	        // key properties
+	        const keyProps = resolveProps.resolveProps(start, {
+	            indicator: 'explicit-key-ind',
+	            next: key ?? sep?.[0],
+	            offset,
+	            onError,
+	            parentIndent: bm.indent,
+	            startOnNewline: true
+	        });
+	        const implicitKey = !keyProps.found;
+	        if (implicitKey) {
+	            if (key) {
+	                if (key.type === 'block-seq')
+	                    onError(offset, 'BLOCK_AS_IMPLICIT_KEY', 'A block sequence may not be used as an implicit map key');
+	                else if ('indent' in key && key.indent !== bm.indent)
+	                    onError(offset, 'BAD_INDENT', startColMsg);
+	            }
+	            if (!keyProps.anchor && !keyProps.tag && !sep) {
+	                commentEnd = keyProps.end;
+	                if (keyProps.comment) {
+	                    if (map.comment)
+	                        map.comment += '\n' + keyProps.comment;
+	                    else
+	                        map.comment = keyProps.comment;
+	                }
+	                continue;
+	            }
+	            if (keyProps.newlineAfterProp || utilContainsNewline.containsNewline(key)) {
+	                onError(key ?? start[start.length - 1], 'MULTILINE_IMPLICIT_KEY', 'Implicit keys need to be on a single line');
+	            }
+	        }
+	        else if (keyProps.found?.indent !== bm.indent) {
+	            onError(offset, 'BAD_INDENT', startColMsg);
+	        }
+	        // key value
+	        ctx.atKey = true;
+	        const keyStart = keyProps.end;
+	        const keyNode = key
+	            ? composeNode(ctx, key, keyProps, onError)
+	            : composeEmptyNode(ctx, keyStart, start, null, keyProps, onError);
+	        if (ctx.schema.compat)
+	            utilFlowIndentCheck.flowIndentCheck(bm.indent, key, onError);
+	        ctx.atKey = false;
+	        if (utilMapIncludes.mapIncludes(ctx, map.items, keyNode))
+	            onError(keyStart, 'DUPLICATE_KEY', 'Map keys must be unique');
+	        // value properties
+	        const valueProps = resolveProps.resolveProps(sep ?? [], {
+	            indicator: 'map-value-ind',
+	            next: value,
+	            offset: keyNode.range[2],
+	            onError,
+	            parentIndent: bm.indent,
+	            startOnNewline: !key || key.type === 'block-scalar'
+	        });
+	        offset = valueProps.end;
+	        if (valueProps.found) {
+	            if (implicitKey) {
+	                if (value?.type === 'block-map' && !valueProps.hasNewline)
+	                    onError(offset, 'BLOCK_AS_IMPLICIT_KEY', 'Nested mappings are not allowed in compact mappings');
+	                if (ctx.options.strict &&
+	                    keyProps.start < valueProps.found.offset - 1024)
+	                    onError(keyNode.range, 'KEY_OVER_1024_CHARS', 'The : indicator must be at most 1024 chars after the start of an implicit block mapping key');
+	            }
+	            // value value
+	            const valueNode = value
+	                ? composeNode(ctx, value, valueProps, onError)
+	                : composeEmptyNode(ctx, offset, sep, null, valueProps, onError);
+	            if (ctx.schema.compat)
+	                utilFlowIndentCheck.flowIndentCheck(bm.indent, value, onError);
+	            offset = valueNode.range[2];
+	            const pair = new Pair.Pair(keyNode, valueNode);
+	            if (ctx.options.keepSourceTokens)
+	                pair.srcToken = collItem;
+	            map.items.push(pair);
+	        }
+	        else {
+	            // key with no value
+	            if (implicitKey)
+	                onError(keyNode.range, 'MISSING_CHAR', 'Implicit map keys need to be followed by map values');
+	            if (valueProps.comment) {
+	                if (keyNode.comment)
+	                    keyNode.comment += '\n' + valueProps.comment;
+	                else
+	                    keyNode.comment = valueProps.comment;
+	            }
+	            const pair = new Pair.Pair(keyNode);
+	            if (ctx.options.keepSourceTokens)
+	                pair.srcToken = collItem;
+	            map.items.push(pair);
+	        }
+	    }
+	    if (commentEnd && commentEnd < offset)
+	        onError(commentEnd, 'IMPOSSIBLE', 'Map comment with trailing content');
+	    map.range = [bm.offset, offset, commentEnd ?? offset];
+	    return map;
+	}
+
+	resolveBlockMap.resolveBlockMap = resolveBlockMap$1;
+	return resolveBlockMap;
+}
+
+var resolveBlockSeq = {};
+
+var hasRequiredResolveBlockSeq;
+
+function requireResolveBlockSeq () {
+	if (hasRequiredResolveBlockSeq) return resolveBlockSeq;
+	hasRequiredResolveBlockSeq = 1;
+
+	var YAMLSeq = requireYAMLSeq();
+	var resolveProps = requireResolveProps();
+	var utilFlowIndentCheck = requireUtilFlowIndentCheck();
+
+	function resolveBlockSeq$1({ composeNode, composeEmptyNode }, ctx, bs, onError, tag) {
+	    const NodeClass = tag?.nodeClass ?? YAMLSeq.YAMLSeq;
+	    const seq = new NodeClass(ctx.schema);
+	    if (ctx.atRoot)
+	        ctx.atRoot = false;
+	    if (ctx.atKey)
+	        ctx.atKey = false;
+	    let offset = bs.offset;
+	    let commentEnd = null;
+	    for (const { start, value } of bs.items) {
+	        const props = resolveProps.resolveProps(start, {
+	            indicator: 'seq-item-ind',
+	            next: value,
+	            offset,
+	            onError,
+	            parentIndent: bs.indent,
+	            startOnNewline: true
+	        });
+	        if (!props.found) {
+	            if (props.anchor || props.tag || value) {
+	                if (value?.type === 'block-seq')
+	                    onError(props.end, 'BAD_INDENT', 'All sequence items must start at the same column');
+	                else
+	                    onError(offset, 'MISSING_CHAR', 'Sequence item without - indicator');
+	            }
+	            else {
+	                commentEnd = props.end;
+	                if (props.comment)
+	                    seq.comment = props.comment;
+	                continue;
+	            }
+	        }
+	        const node = value
+	            ? composeNode(ctx, value, props, onError)
+	            : composeEmptyNode(ctx, props.end, start, null, props, onError);
+	        if (ctx.schema.compat)
+	            utilFlowIndentCheck.flowIndentCheck(bs.indent, value, onError);
+	        offset = node.range[2];
+	        seq.items.push(node);
+	    }
+	    seq.range = [bs.offset, offset, commentEnd ?? offset];
+	    return seq;
+	}
+
+	resolveBlockSeq.resolveBlockSeq = resolveBlockSeq$1;
+	return resolveBlockSeq;
+}
+
+var resolveFlowCollection = {};
+
+var resolveEnd = {};
+
+var hasRequiredResolveEnd;
+
+function requireResolveEnd () {
+	if (hasRequiredResolveEnd) return resolveEnd;
+	hasRequiredResolveEnd = 1;
+
+	function resolveEnd$1(end, offset, reqSpace, onError) {
+	    let comment = '';
+	    if (end) {
+	        let hasSpace = false;
+	        let sep = '';
+	        for (const token of end) {
+	            const { source, type } = token;
+	            switch (type) {
+	                case 'space':
+	                    hasSpace = true;
+	                    break;
+	                case 'comment': {
+	                    if (reqSpace && !hasSpace)
+	                        onError(token, 'MISSING_CHAR', 'Comments must be separated from other tokens by white space characters');
+	                    const cb = source.substring(1) || ' ';
+	                    if (!comment)
+	                        comment = cb;
+	                    else
+	                        comment += sep + cb;
+	                    sep = '';
+	                    break;
+	                }
+	                case 'newline':
+	                    if (comment)
+	                        sep += source;
+	                    hasSpace = true;
+	                    break;
+	                default:
+	                    onError(token, 'UNEXPECTED_TOKEN', `Unexpected ${type} at node end`);
+	            }
+	            offset += source.length;
+	        }
+	    }
+	    return { comment, offset };
+	}
+
+	resolveEnd.resolveEnd = resolveEnd$1;
+	return resolveEnd;
+}
+
+var hasRequiredResolveFlowCollection;
+
+function requireResolveFlowCollection () {
+	if (hasRequiredResolveFlowCollection) return resolveFlowCollection;
+	hasRequiredResolveFlowCollection = 1;
+
+	var identity = requireIdentity();
+	var Pair = requirePair();
+	var YAMLMap = requireYAMLMap();
+	var YAMLSeq = requireYAMLSeq();
+	var resolveEnd = requireResolveEnd();
+	var resolveProps = requireResolveProps();
+	var utilContainsNewline = requireUtilContainsNewline();
+	var utilMapIncludes = requireUtilMapIncludes();
+
+	const blockMsg = 'Block collections are not allowed within flow collections';
+	const isBlock = (token) => token && (token.type === 'block-map' || token.type === 'block-seq');
+	function resolveFlowCollection$1({ composeNode, composeEmptyNode }, ctx, fc, onError, tag) {
+	    const isMap = fc.start.source === '{';
+	    const fcName = isMap ? 'flow map' : 'flow sequence';
+	    const NodeClass = (tag?.nodeClass ?? (isMap ? YAMLMap.YAMLMap : YAMLSeq.YAMLSeq));
+	    const coll = new NodeClass(ctx.schema);
+	    coll.flow = true;
+	    const atRoot = ctx.atRoot;
+	    if (atRoot)
+	        ctx.atRoot = false;
+	    if (ctx.atKey)
+	        ctx.atKey = false;
+	    let offset = fc.offset + fc.start.source.length;
+	    for (let i = 0; i < fc.items.length; ++i) {
+	        const collItem = fc.items[i];
+	        const { start, key, sep, value } = collItem;
+	        const props = resolveProps.resolveProps(start, {
+	            flow: fcName,
+	            indicator: 'explicit-key-ind',
+	            next: key ?? sep?.[0],
+	            offset,
+	            onError,
+	            parentIndent: fc.indent,
+	            startOnNewline: false
+	        });
+	        if (!props.found) {
+	            if (!props.anchor && !props.tag && !sep && !value) {
+	                if (i === 0 && props.comma)
+	                    onError(props.comma, 'UNEXPECTED_TOKEN', `Unexpected , in ${fcName}`);
+	                else if (i < fc.items.length - 1)
+	                    onError(props.start, 'UNEXPECTED_TOKEN', `Unexpected empty item in ${fcName}`);
+	                if (props.comment) {
+	                    if (coll.comment)
+	                        coll.comment += '\n' + props.comment;
+	                    else
+	                        coll.comment = props.comment;
+	                }
+	                offset = props.end;
+	                continue;
+	            }
+	            if (!isMap && ctx.options.strict && utilContainsNewline.containsNewline(key))
+	                onError(key, // checked by containsNewline()
+	                'MULTILINE_IMPLICIT_KEY', 'Implicit keys of flow sequence pairs need to be on a single line');
+	        }
+	        if (i === 0) {
+	            if (props.comma)
+	                onError(props.comma, 'UNEXPECTED_TOKEN', `Unexpected , in ${fcName}`);
+	        }
+	        else {
+	            if (!props.comma)
+	                onError(props.start, 'MISSING_CHAR', `Missing , between ${fcName} items`);
+	            if (props.comment) {
+	                let prevItemComment = '';
+	                loop: for (const st of start) {
+	                    switch (st.type) {
+	                        case 'comma':
+	                        case 'space':
+	                            break;
+	                        case 'comment':
+	                            prevItemComment = st.source.substring(1);
+	                            break loop;
+	                        default:
+	                            break loop;
+	                    }
+	                }
+	                if (prevItemComment) {
+	                    let prev = coll.items[coll.items.length - 1];
+	                    if (identity.isPair(prev))
+	                        prev = prev.value ?? prev.key;
+	                    if (prev.comment)
+	                        prev.comment += '\n' + prevItemComment;
+	                    else
+	                        prev.comment = prevItemComment;
+	                    props.comment = props.comment.substring(prevItemComment.length + 1);
+	                }
+	            }
+	        }
+	        if (!isMap && !sep && !props.found) {
+	            // item is a value in a seq
+	            // → key & sep are empty, start does not include ? or :
+	            const valueNode = value
+	                ? composeNode(ctx, value, props, onError)
+	                : composeEmptyNode(ctx, props.end, sep, null, props, onError);
+	            coll.items.push(valueNode);
+	            offset = valueNode.range[2];
+	            if (isBlock(value))
+	                onError(valueNode.range, 'BLOCK_IN_FLOW', blockMsg);
+	        }
+	        else {
+	            // item is a key+value pair
+	            // key value
+	            ctx.atKey = true;
+	            const keyStart = props.end;
+	            const keyNode = key
+	                ? composeNode(ctx, key, props, onError)
+	                : composeEmptyNode(ctx, keyStart, start, null, props, onError);
+	            if (isBlock(key))
+	                onError(keyNode.range, 'BLOCK_IN_FLOW', blockMsg);
+	            ctx.atKey = false;
+	            // value properties
+	            const valueProps = resolveProps.resolveProps(sep ?? [], {
+	                flow: fcName,
+	                indicator: 'map-value-ind',
+	                next: value,
+	                offset: keyNode.range[2],
+	                onError,
+	                parentIndent: fc.indent,
+	                startOnNewline: false
+	            });
+	            if (valueProps.found) {
+	                if (!isMap && !props.found && ctx.options.strict) {
+	                    if (sep)
+	                        for (const st of sep) {
+	                            if (st === valueProps.found)
+	                                break;
+	                            if (st.type === 'newline') {
+	                                onError(st, 'MULTILINE_IMPLICIT_KEY', 'Implicit keys of flow sequence pairs need to be on a single line');
+	                                break;
+	                            }
+	                        }
+	                    if (props.start < valueProps.found.offset - 1024)
+	                        onError(valueProps.found, 'KEY_OVER_1024_CHARS', 'The : indicator must be at most 1024 chars after the start of an implicit flow sequence key');
+	                }
+	            }
+	            else if (value) {
+	                if ('source' in value && value.source?.[0] === ':')
+	                    onError(value, 'MISSING_CHAR', `Missing space after : in ${fcName}`);
+	                else
+	                    onError(valueProps.start, 'MISSING_CHAR', `Missing , or : between ${fcName} items`);
+	            }
+	            // value value
+	            const valueNode = value
+	                ? composeNode(ctx, value, valueProps, onError)
+	                : valueProps.found
+	                    ? composeEmptyNode(ctx, valueProps.end, sep, null, valueProps, onError)
+	                    : null;
+	            if (valueNode) {
+	                if (isBlock(value))
+	                    onError(valueNode.range, 'BLOCK_IN_FLOW', blockMsg);
+	            }
+	            else if (valueProps.comment) {
+	                if (keyNode.comment)
+	                    keyNode.comment += '\n' + valueProps.comment;
+	                else
+	                    keyNode.comment = valueProps.comment;
+	            }
+	            const pair = new Pair.Pair(keyNode, valueNode);
+	            if (ctx.options.keepSourceTokens)
+	                pair.srcToken = collItem;
+	            if (isMap) {
+	                const map = coll;
+	                if (utilMapIncludes.mapIncludes(ctx, map.items, keyNode))
+	                    onError(keyStart, 'DUPLICATE_KEY', 'Map keys must be unique');
+	                map.items.push(pair);
+	            }
+	            else {
+	                const map = new YAMLMap.YAMLMap(ctx.schema);
+	                map.flow = true;
+	                map.items.push(pair);
+	                const endRange = (valueNode ?? keyNode).range;
+	                map.range = [keyNode.range[0], endRange[1], endRange[2]];
+	                coll.items.push(map);
+	            }
+	            offset = valueNode ? valueNode.range[2] : valueProps.end;
+	        }
+	    }
+	    const expectedEnd = isMap ? '}' : ']';
+	    const [ce, ...ee] = fc.end;
+	    let cePos = offset;
+	    if (ce?.source === expectedEnd)
+	        cePos = ce.offset + ce.source.length;
+	    else {
+	        const name = fcName[0].toUpperCase() + fcName.substring(1);
+	        const msg = atRoot
+	            ? `${name} must end with a ${expectedEnd}`
+	            : `${name} in block collection must be sufficiently indented and end with a ${expectedEnd}`;
+	        onError(offset, atRoot ? 'MISSING_CHAR' : 'BAD_INDENT', msg);
+	        if (ce && ce.source.length !== 1)
+	            ee.unshift(ce);
+	    }
+	    if (ee.length > 0) {
+	        const end = resolveEnd.resolveEnd(ee, cePos, ctx.options.strict, onError);
+	        if (end.comment) {
+	            if (coll.comment)
+	                coll.comment += '\n' + end.comment;
+	            else
+	                coll.comment = end.comment;
+	        }
+	        coll.range = [fc.offset, cePos, end.offset];
+	    }
+	    else {
+	        coll.range = [fc.offset, cePos, cePos];
+	    }
+	    return coll;
+	}
+
+	resolveFlowCollection.resolveFlowCollection = resolveFlowCollection$1;
+	return resolveFlowCollection;
+}
+
+var hasRequiredComposeCollection;
+
+function requireComposeCollection () {
+	if (hasRequiredComposeCollection) return composeCollection;
+	hasRequiredComposeCollection = 1;
+
+	var identity = requireIdentity();
+	var Scalar = requireScalar();
+	var YAMLMap = requireYAMLMap();
+	var YAMLSeq = requireYAMLSeq();
+	var resolveBlockMap = requireResolveBlockMap();
+	var resolveBlockSeq = requireResolveBlockSeq();
+	var resolveFlowCollection = requireResolveFlowCollection();
+
+	function resolveCollection(CN, ctx, token, onError, tagName, tag) {
+	    const coll = token.type === 'block-map'
+	        ? resolveBlockMap.resolveBlockMap(CN, ctx, token, onError, tag)
+	        : token.type === 'block-seq'
+	            ? resolveBlockSeq.resolveBlockSeq(CN, ctx, token, onError, tag)
+	            : resolveFlowCollection.resolveFlowCollection(CN, ctx, token, onError, tag);
+	    const Coll = coll.constructor;
+	    // If we got a tagName matching the class, or the tag name is '!',
+	    // then use the tagName from the node class used to create it.
+	    if (tagName === '!' || tagName === Coll.tagName) {
+	        coll.tag = Coll.tagName;
+	        return coll;
+	    }
+	    if (tagName)
+	        coll.tag = tagName;
+	    return coll;
+	}
+	function composeCollection$1(CN, ctx, token, props, onError) {
+	    const tagToken = props.tag;
+	    const tagName = !tagToken
+	        ? null
+	        : ctx.directives.tagName(tagToken.source, msg => onError(tagToken, 'TAG_RESOLVE_FAILED', msg));
+	    if (token.type === 'block-seq') {
+	        const { anchor, newlineAfterProp: nl } = props;
+	        const lastProp = anchor && tagToken
+	            ? anchor.offset > tagToken.offset
+	                ? anchor
+	                : tagToken
+	            : (anchor ?? tagToken);
+	        if (lastProp && (!nl || nl.offset < lastProp.offset)) {
+	            const message = 'Missing newline after block sequence props';
+	            onError(lastProp, 'MISSING_CHAR', message);
+	        }
+	    }
+	    const expType = token.type === 'block-map'
+	        ? 'map'
+	        : token.type === 'block-seq'
+	            ? 'seq'
+	            : token.start.source === '{'
+	                ? 'map'
+	                : 'seq';
+	    // shortcut: check if it's a generic YAMLMap or YAMLSeq
+	    // before jumping into the custom tag logic.
+	    if (!tagToken ||
+	        !tagName ||
+	        tagName === '!' ||
+	        (tagName === YAMLMap.YAMLMap.tagName && expType === 'map') ||
+	        (tagName === YAMLSeq.YAMLSeq.tagName && expType === 'seq')) {
+	        return resolveCollection(CN, ctx, token, onError, tagName);
+	    }
+	    let tag = ctx.schema.tags.find(t => t.tag === tagName && t.collection === expType);
+	    if (!tag) {
+	        const kt = ctx.schema.knownTags[tagName];
+	        if (kt?.collection === expType) {
+	            ctx.schema.tags.push(Object.assign({}, kt, { default: false }));
+	            tag = kt;
+	        }
+	        else {
+	            if (kt) {
+	                onError(tagToken, 'BAD_COLLECTION_TYPE', `${kt.tag} used for ${expType} collection, but expects ${kt.collection ?? 'scalar'}`, true);
+	            }
+	            else {
+	                onError(tagToken, 'TAG_RESOLVE_FAILED', `Unresolved tag: ${tagName}`, true);
+	            }
+	            return resolveCollection(CN, ctx, token, onError, tagName);
+	        }
+	    }
+	    const coll = resolveCollection(CN, ctx, token, onError, tagName, tag);
+	    const res = tag.resolve?.(coll, msg => onError(tagToken, 'TAG_RESOLVE_FAILED', msg), ctx.options) ?? coll;
+	    const node = identity.isNode(res)
+	        ? res
+	        : new Scalar.Scalar(res);
+	    node.range = coll.range;
+	    node.tag = tagName;
+	    if (tag?.format)
+	        node.format = tag.format;
+	    return node;
+	}
+
+	composeCollection.composeCollection = composeCollection$1;
+	return composeCollection;
+}
+
+var composeScalar = {};
+
+var resolveBlockScalar = {};
+
+var hasRequiredResolveBlockScalar;
+
+function requireResolveBlockScalar () {
+	if (hasRequiredResolveBlockScalar) return resolveBlockScalar;
+	hasRequiredResolveBlockScalar = 1;
+
+	var Scalar = requireScalar();
+
+	function resolveBlockScalar$1(ctx, scalar, onError) {
+	    const start = scalar.offset;
+	    const header = parseBlockScalarHeader(scalar, ctx.options.strict, onError);
+	    if (!header)
+	        return { value: '', type: null, comment: '', range: [start, start, start] };
+	    const type = header.mode === '>' ? Scalar.Scalar.BLOCK_FOLDED : Scalar.Scalar.BLOCK_LITERAL;
+	    const lines = scalar.source ? splitLines(scalar.source) : [];
+	    // determine the end of content & start of chomping
+	    let chompStart = lines.length;
+	    for (let i = lines.length - 1; i >= 0; --i) {
+	        const content = lines[i][1];
+	        if (content === '' || content === '\r')
+	            chompStart = i;
+	        else
+	            break;
+	    }
+	    // shortcut for empty contents
+	    if (chompStart === 0) {
+	        const value = header.chomp === '+' && lines.length > 0
+	            ? '\n'.repeat(Math.max(1, lines.length - 1))
+	            : '';
+	        let end = start + header.length;
+	        if (scalar.source)
+	            end += scalar.source.length;
+	        return { value, type, comment: header.comment, range: [start, end, end] };
+	    }
+	    // find the indentation level to trim from start
+	    let trimIndent = scalar.indent + header.indent;
+	    let offset = scalar.offset + header.length;
+	    let contentStart = 0;
+	    for (let i = 0; i < chompStart; ++i) {
+	        const [indent, content] = lines[i];
+	        if (content === '' || content === '\r') {
+	            if (header.indent === 0 && indent.length > trimIndent)
+	                trimIndent = indent.length;
+	        }
+	        else {
+	            if (indent.length < trimIndent) {
+	                const message = 'Block scalars with more-indented leading empty lines must use an explicit indentation indicator';
+	                onError(offset + indent.length, 'MISSING_CHAR', message);
+	            }
+	            if (header.indent === 0)
+	                trimIndent = indent.length;
+	            contentStart = i;
+	            if (trimIndent === 0 && !ctx.atRoot) {
+	                const message = 'Block scalar values in collections must be indented';
+	                onError(offset, 'BAD_INDENT', message);
+	            }
+	            break;
+	        }
+	        offset += indent.length + content.length + 1;
+	    }
+	    // include trailing more-indented empty lines in content
+	    for (let i = lines.length - 1; i >= chompStart; --i) {
+	        if (lines[i][0].length > trimIndent)
+	            chompStart = i + 1;
+	    }
+	    let value = '';
+	    let sep = '';
+	    let prevMoreIndented = false;
+	    // leading whitespace is kept intact
+	    for (let i = 0; i < contentStart; ++i)
+	        value += lines[i][0].slice(trimIndent) + '\n';
+	    for (let i = contentStart; i < chompStart; ++i) {
+	        let [indent, content] = lines[i];
+	        offset += indent.length + content.length + 1;
+	        const crlf = content[content.length - 1] === '\r';
+	        if (crlf)
+	            content = content.slice(0, -1);
+	        /* istanbul ignore if already caught in lexer */
+	        if (content && indent.length < trimIndent) {
+	            const src = header.indent
+	                ? 'explicit indentation indicator'
+	                : 'first line';
+	            const message = `Block scalar lines must not be less indented than their ${src}`;
+	            onError(offset - content.length - (crlf ? 2 : 1), 'BAD_INDENT', message);
+	            indent = '';
+	        }
+	        if (type === Scalar.Scalar.BLOCK_LITERAL) {
+	            value += sep + indent.slice(trimIndent) + content;
+	            sep = '\n';
+	        }
+	        else if (indent.length > trimIndent || content[0] === '\t') {
+	            // more-indented content within a folded block
+	            if (sep === ' ')
+	                sep = '\n';
+	            else if (!prevMoreIndented && sep === '\n')
+	                sep = '\n\n';
+	            value += sep + indent.slice(trimIndent) + content;
+	            sep = '\n';
+	            prevMoreIndented = true;
+	        }
+	        else if (content === '') {
+	            // empty line
+	            if (sep === '\n')
+	                value += '\n';
+	            else
+	                sep = '\n';
+	        }
+	        else {
+	            value += sep + content;
+	            sep = ' ';
+	            prevMoreIndented = false;
+	        }
+	    }
+	    switch (header.chomp) {
+	        case '-':
+	            break;
+	        case '+':
+	            for (let i = chompStart; i < lines.length; ++i)
+	                value += '\n' + lines[i][0].slice(trimIndent);
+	            if (value[value.length - 1] !== '\n')
+	                value += '\n';
+	            break;
+	        default:
+	            value += '\n';
+	    }
+	    const end = start + header.length + scalar.source.length;
+	    return { value, type, comment: header.comment, range: [start, end, end] };
+	}
+	function parseBlockScalarHeader({ offset, props }, strict, onError) {
+	    /* istanbul ignore if should not happen */
+	    if (props[0].type !== 'block-scalar-header') {
+	        onError(props[0], 'IMPOSSIBLE', 'Block scalar header not found');
+	        return null;
+	    }
+	    const { source } = props[0];
+	    const mode = source[0];
+	    let indent = 0;
+	    let chomp = '';
+	    let error = -1;
+	    for (let i = 1; i < source.length; ++i) {
+	        const ch = source[i];
+	        if (!chomp && (ch === '-' || ch === '+'))
+	            chomp = ch;
+	        else {
+	            const n = Number(ch);
+	            if (!indent && n)
+	                indent = n;
+	            else if (error === -1)
+	                error = offset + i;
+	        }
+	    }
+	    if (error !== -1)
+	        onError(error, 'UNEXPECTED_TOKEN', `Block scalar header includes extra characters: ${source}`);
+	    let hasSpace = false;
+	    let comment = '';
+	    let length = source.length;
+	    for (let i = 1; i < props.length; ++i) {
+	        const token = props[i];
+	        switch (token.type) {
+	            case 'space':
+	                hasSpace = true;
+	            // fallthrough
+	            case 'newline':
+	                length += token.source.length;
+	                break;
+	            case 'comment':
+	                if (strict && !hasSpace) {
+	                    const message = 'Comments must be separated from other tokens by white space characters';
+	                    onError(token, 'MISSING_CHAR', message);
+	                }
+	                length += token.source.length;
+	                comment = token.source.substring(1);
+	                break;
+	            case 'error':
+	                onError(token, 'UNEXPECTED_TOKEN', token.message);
+	                length += token.source.length;
+	                break;
+	            /* istanbul ignore next should not happen */
+	            default: {
+	                const message = `Unexpected token in block scalar header: ${token.type}`;
+	                onError(token, 'UNEXPECTED_TOKEN', message);
+	                const ts = token.source;
+	                if (ts && typeof ts === 'string')
+	                    length += ts.length;
+	            }
+	        }
+	    }
+	    return { mode, indent, chomp, comment, length };
+	}
+	/** @returns Array of lines split up as `[indent, content]` */
+	function splitLines(source) {
+	    const split = source.split(/\n( *)/);
+	    const first = split[0];
+	    const m = first.match(/^( *)/);
+	    const line0 = m?.[1]
+	        ? [m[1], first.slice(m[1].length)]
+	        : ['', first];
+	    const lines = [line0];
+	    for (let i = 1; i < split.length; i += 2)
+	        lines.push([split[i], split[i + 1]]);
+	    return lines;
+	}
+
+	resolveBlockScalar.resolveBlockScalar = resolveBlockScalar$1;
+	return resolveBlockScalar;
+}
+
+var resolveFlowScalar = {};
+
+var hasRequiredResolveFlowScalar;
+
+function requireResolveFlowScalar () {
+	if (hasRequiredResolveFlowScalar) return resolveFlowScalar;
+	hasRequiredResolveFlowScalar = 1;
+
+	var Scalar = requireScalar();
+	var resolveEnd = requireResolveEnd();
+
+	function resolveFlowScalar$1(scalar, strict, onError) {
+	    const { offset, type, source, end } = scalar;
+	    let _type;
+	    let value;
+	    const _onError = (rel, code, msg) => onError(offset + rel, code, msg);
+	    switch (type) {
+	        case 'scalar':
+	            _type = Scalar.Scalar.PLAIN;
+	            value = plainValue(source, _onError);
+	            break;
+	        case 'single-quoted-scalar':
+	            _type = Scalar.Scalar.QUOTE_SINGLE;
+	            value = singleQuotedValue(source, _onError);
+	            break;
+	        case 'double-quoted-scalar':
+	            _type = Scalar.Scalar.QUOTE_DOUBLE;
+	            value = doubleQuotedValue(source, _onError);
+	            break;
+	        /* istanbul ignore next should not happen */
+	        default:
+	            onError(scalar, 'UNEXPECTED_TOKEN', `Expected a flow scalar value, but found: ${type}`);
+	            return {
+	                value: '',
+	                type: null,
+	                comment: '',
+	                range: [offset, offset + source.length, offset + source.length]
+	            };
+	    }
+	    const valueEnd = offset + source.length;
+	    const re = resolveEnd.resolveEnd(end, valueEnd, strict, onError);
+	    return {
+	        value,
+	        type: _type,
+	        comment: re.comment,
+	        range: [offset, valueEnd, re.offset]
+	    };
+	}
+	function plainValue(source, onError) {
+	    let badChar = '';
+	    switch (source[0]) {
+	        /* istanbul ignore next should not happen */
+	        case '\t':
+	            badChar = 'a tab character';
+	            break;
+	        case ',':
+	            badChar = 'flow indicator character ,';
+	            break;
+	        case '%':
+	            badChar = 'directive indicator character %';
+	            break;
+	        case '|':
+	        case '>': {
+	            badChar = `block scalar indicator ${source[0]}`;
+	            break;
+	        }
+	        case '@':
+	        case '`': {
+	            badChar = `reserved character ${source[0]}`;
+	            break;
+	        }
+	    }
+	    if (badChar)
+	        onError(0, 'BAD_SCALAR_START', `Plain value cannot start with ${badChar}`);
+	    return unfoldLines(source);
+	}
+	function singleQuotedValue(source, onError) {
+	    if (source[source.length - 1] !== "'" || source.length === 1)
+	        onError(source.length, 'MISSING_CHAR', "Missing closing 'quote");
+	    return unfoldLines(source.slice(1, -1)).replace(/''/g, "'");
+	}
+	function unfoldLines(source) {
+	    const line = /(.*?)\r?\n/sy;
+	    let match = line.exec(source);
+	    if (!match)
+	        return source;
+	    /**
+	     * The negative lookbehinds in these RegExps are to
+	     * prevent causing a polynomial search time in certain cases.
+	     *
+	     * The try-catch is for Safari < 16.4 and other old browsers:
+	     * https://caniuse.com/js-regexp-lookbehind
+	     */
+	    let trimEnd, trimBoth;
+	    try {
+	        trimEnd = new RegExp('(?<![ \t])[ \t]+$');
+	        trimBoth = new RegExp('^[ \t]+|(?<![ \t])[ \t]+$', 'g');
+	    }
+	    catch {
+	        trimEnd = /[ \t]+$/;
+	        trimBoth = /^[ \t]+|[ \t]+$/g;
+	    }
+	    let res = match[1].replace(trimEnd, '');
+	    let sep = ' ';
+	    let pos = line.lastIndex;
+	    while ((match = line.exec(source))) {
+	        const lm = match[1].replace(trimBoth, '');
+	        if (lm === '') {
+	            if (sep === '\n')
+	                res += sep;
+	            else
+	                sep = '\n';
+	        }
+	        else {
+	            res += sep + lm;
+	            sep = ' ';
+	        }
+	        pos = line.lastIndex;
+	    }
+	    const last = /[ \t]*(.*)/sy;
+	    last.lastIndex = pos;
+	    match = last.exec(source);
+	    return res + sep + (match?.[1] ?? '');
+	}
+	function doubleQuotedValue(source, onError) {
+	    let res = '';
+	    for (let i = 1; i < source.length - 1; ++i) {
+	        const ch = source[i];
+	        if (ch === '\r' && source[i + 1] === '\n')
+	            continue;
+	        if (ch === '\n') {
+	            const { fold, offset } = foldNewline(source, i);
+	            res += fold;
+	            i = offset;
+	        }
+	        else if (ch === '\\') {
+	            let next = source[++i];
+	            const cc = escapeCodes[next];
+	            if (cc)
+	                res += cc;
+	            else if (next === '\n') {
+	                // skip escaped newlines, but still trim the following line
+	                next = source[i + 1];
+	                while (next === ' ' || next === '\t')
+	                    next = source[++i + 1];
+	            }
+	            else if (next === '\r' && source[i + 1] === '\n') {
+	                // skip escaped CRLF newlines, but still trim the following line
+	                next = source[++i + 1];
+	                while (next === ' ' || next === '\t')
+	                    next = source[++i + 1];
+	            }
+	            else if (next === 'x' || next === 'u' || next === 'U') {
+	                const length = next === 'x' ? 2 : next === 'u' ? 4 : 8;
+	                res += parseCharCode(source, i + 1, length, onError);
+	                i += length;
+	            }
+	            else {
+	                const raw = source.substr(i - 1, 2);
+	                onError(i - 1, 'BAD_DQ_ESCAPE', `Invalid escape sequence ${raw}`);
+	                res += raw;
+	            }
+	        }
+	        else if (ch === ' ' || ch === '\t') {
+	            // trim trailing whitespace
+	            const wsStart = i;
+	            let next = source[i + 1];
+	            while (next === ' ' || next === '\t')
+	                next = source[++i + 1];
+	            if (next !== '\n' && !(next === '\r' && source[i + 2] === '\n'))
+	                res += i > wsStart ? source.slice(wsStart, i + 1) : ch;
+	        }
+	        else {
+	            res += ch;
+	        }
+	    }
+	    if (source[source.length - 1] !== '"' || source.length === 1)
+	        onError(source.length, 'MISSING_CHAR', 'Missing closing "quote');
+	    return res;
+	}
+	/**
+	 * Fold a single newline into a space, multiple newlines to N - 1 newlines.
+	 * Presumes `source[offset] === '\n'`
+	 */
+	function foldNewline(source, offset) {
+	    let fold = '';
+	    let ch = source[offset + 1];
+	    while (ch === ' ' || ch === '\t' || ch === '\n' || ch === '\r') {
+	        if (ch === '\r' && source[offset + 2] !== '\n')
+	            break;
+	        if (ch === '\n')
+	            fold += '\n';
+	        offset += 1;
+	        ch = source[offset + 1];
+	    }
+	    if (!fold)
+	        fold = ' ';
+	    return { fold, offset };
+	}
+	const escapeCodes = {
+	    '0': '\0', // null character
+	    a: '\x07', // bell character
+	    b: '\b', // backspace
+	    e: '\x1b', // escape character
+	    f: '\f', // form feed
+	    n: '\n', // line feed
+	    r: '\r', // carriage return
+	    t: '\t', // horizontal tab
+	    v: '\v', // vertical tab
+	    N: '\u0085', // Unicode next line
+	    _: '\u00a0', // Unicode non-breaking space
+	    L: '\u2028', // Unicode line separator
+	    P: '\u2029', // Unicode paragraph separator
+	    ' ': ' ',
+	    '"': '"',
+	    '/': '/',
+	    '\\': '\\',
+	    '\t': '\t'
+	};
+	function parseCharCode(source, offset, length, onError) {
+	    const cc = source.substr(offset, length);
+	    const ok = cc.length === length && /^[0-9a-fA-F]+$/.test(cc);
+	    const code = ok ? parseInt(cc, 16) : NaN;
+	    try {
+	        return String.fromCodePoint(code);
+	    }
+	    catch {
+	        const raw = source.substr(offset - 2, length + 2);
+	        onError(offset - 2, 'BAD_DQ_ESCAPE', `Invalid escape sequence ${raw}`);
+	        return raw;
+	    }
+	}
+
+	resolveFlowScalar.resolveFlowScalar = resolveFlowScalar$1;
+	return resolveFlowScalar;
+}
+
+var hasRequiredComposeScalar;
+
+function requireComposeScalar () {
+	if (hasRequiredComposeScalar) return composeScalar;
+	hasRequiredComposeScalar = 1;
+
+	var identity = requireIdentity();
+	var Scalar = requireScalar();
+	var resolveBlockScalar = requireResolveBlockScalar();
+	var resolveFlowScalar = requireResolveFlowScalar();
+
+	function composeScalar$1(ctx, token, tagToken, onError) {
+	    const { value, type, comment, range } = token.type === 'block-scalar'
+	        ? resolveBlockScalar.resolveBlockScalar(ctx, token, onError)
+	        : resolveFlowScalar.resolveFlowScalar(token, ctx.options.strict, onError);
+	    const tagName = tagToken
+	        ? ctx.directives.tagName(tagToken.source, msg => onError(tagToken, 'TAG_RESOLVE_FAILED', msg))
+	        : null;
+	    let tag;
+	    if (ctx.options.stringKeys && ctx.atKey) {
+	        tag = ctx.schema[identity.SCALAR];
+	    }
+	    else if (tagName)
+	        tag = findScalarTagByName(ctx.schema, value, tagName, tagToken, onError);
+	    else if (token.type === 'scalar')
+	        tag = findScalarTagByTest(ctx, value, token, onError);
+	    else
+	        tag = ctx.schema[identity.SCALAR];
+	    let scalar;
+	    try {
+	        const res = tag.resolve(value, msg => onError(tagToken ?? token, 'TAG_RESOLVE_FAILED', msg), ctx.options);
+	        scalar = identity.isScalar(res) ? res : new Scalar.Scalar(res);
+	    }
+	    catch (error) {
+	        const msg = error instanceof Error ? error.message : String(error);
+	        onError(tagToken ?? token, 'TAG_RESOLVE_FAILED', msg);
+	        scalar = new Scalar.Scalar(value);
+	    }
+	    scalar.range = range;
+	    scalar.source = value;
+	    if (type)
+	        scalar.type = type;
+	    if (tagName)
+	        scalar.tag = tagName;
+	    if (tag.format)
+	        scalar.format = tag.format;
+	    if (comment)
+	        scalar.comment = comment;
+	    return scalar;
+	}
+	function findScalarTagByName(schema, value, tagName, tagToken, onError) {
+	    if (tagName === '!')
+	        return schema[identity.SCALAR]; // non-specific tag
+	    const matchWithTest = [];
+	    for (const tag of schema.tags) {
+	        if (!tag.collection && tag.tag === tagName) {
+	            if (tag.default && tag.test)
+	                matchWithTest.push(tag);
+	            else
+	                return tag;
+	        }
+	    }
+	    for (const tag of matchWithTest)
+	        if (tag.test?.test(value))
+	            return tag;
+	    const kt = schema.knownTags[tagName];
+	    if (kt && !kt.collection) {
+	        // Ensure that the known tag is available for stringifying,
+	        // but does not get used by default.
+	        schema.tags.push(Object.assign({}, kt, { default: false, test: undefined }));
+	        return kt;
+	    }
+	    onError(tagToken, 'TAG_RESOLVE_FAILED', `Unresolved tag: ${tagName}`, tagName !== 'tag:yaml.org,2002:str');
+	    return schema[identity.SCALAR];
+	}
+	function findScalarTagByTest({ atKey, directives, schema }, value, token, onError) {
+	    const tag = schema.tags.find(tag => (tag.default === true || (atKey && tag.default === 'key')) &&
+	        tag.test?.test(value)) || schema[identity.SCALAR];
+	    if (schema.compat) {
+	        const compat = schema.compat.find(tag => tag.default && tag.test?.test(value)) ??
+	            schema[identity.SCALAR];
+	        if (tag.tag !== compat.tag) {
+	            const ts = directives.tagString(tag.tag);
+	            const cs = directives.tagString(compat.tag);
+	            const msg = `Value may be parsed as either ${ts} or ${cs}`;
+	            onError(token, 'TAG_RESOLVE_FAILED', msg, true);
+	        }
+	    }
+	    return tag;
+	}
+
+	composeScalar.composeScalar = composeScalar$1;
+	return composeScalar;
+}
+
+var utilEmptyScalarPosition = {};
+
+var hasRequiredUtilEmptyScalarPosition;
+
+function requireUtilEmptyScalarPosition () {
+	if (hasRequiredUtilEmptyScalarPosition) return utilEmptyScalarPosition;
+	hasRequiredUtilEmptyScalarPosition = 1;
+
+	function emptyScalarPosition(offset, before, pos) {
+	    if (before) {
+	        pos ?? (pos = before.length);
+	        for (let i = pos - 1; i >= 0; --i) {
+	            let st = before[i];
+	            switch (st.type) {
+	                case 'space':
+	                case 'comment':
+	                case 'newline':
+	                    offset -= st.source.length;
+	                    continue;
+	            }
+	            // Technically, an empty scalar is immediately after the last non-empty
+	            // node, but it's more useful to place it after any whitespace.
+	            st = before[++i];
+	            while (st?.type === 'space') {
+	                offset += st.source.length;
+	                st = before[++i];
+	            }
+	            break;
+	        }
+	    }
+	    return offset;
+	}
+
+	utilEmptyScalarPosition.emptyScalarPosition = emptyScalarPosition;
+	return utilEmptyScalarPosition;
+}
+
+var hasRequiredComposeNode;
+
+function requireComposeNode () {
+	if (hasRequiredComposeNode) return composeNode;
+	hasRequiredComposeNode = 1;
+
+	var Alias = requireAlias();
+	var identity = requireIdentity();
+	var composeCollection = requireComposeCollection();
+	var composeScalar = requireComposeScalar();
+	var resolveEnd = requireResolveEnd();
+	var utilEmptyScalarPosition = requireUtilEmptyScalarPosition();
+
+	const CN = { composeNode: composeNode$1, composeEmptyNode };
+	function composeNode$1(ctx, token, props, onError) {
+	    const atKey = ctx.atKey;
+	    const { spaceBefore, comment, anchor, tag } = props;
+	    let node;
+	    let isSrcToken = true;
+	    switch (token.type) {
+	        case 'alias':
+	            node = composeAlias(ctx, token, onError);
+	            if (anchor || tag)
+	                onError(token, 'ALIAS_PROPS', 'An alias node must not specify any properties');
+	            break;
+	        case 'scalar':
+	        case 'single-quoted-scalar':
+	        case 'double-quoted-scalar':
+	        case 'block-scalar':
+	            node = composeScalar.composeScalar(ctx, token, tag, onError);
+	            if (anchor)
+	                node.anchor = anchor.source.substring(1);
+	            break;
+	        case 'block-map':
+	        case 'block-seq':
+	        case 'flow-collection':
+	            try {
+	                node = composeCollection.composeCollection(CN, ctx, token, props, onError);
+	                if (anchor)
+	                    node.anchor = anchor.source.substring(1);
+	            }
+	            catch (error) {
+	                // Almost certainly here due to a stack overflow
+	                const message = error instanceof Error ? error.message : String(error);
+	                onError(token, 'RESOURCE_EXHAUSTION', message);
+	            }
+	            break;
+	        default: {
+	            const message = token.type === 'error'
+	                ? token.message
+	                : `Unsupported token (type: ${token.type})`;
+	            onError(token, 'UNEXPECTED_TOKEN', message);
+	            isSrcToken = false;
+	        }
+	    }
+	    node ?? (node = composeEmptyNode(ctx, token.offset, undefined, null, props, onError));
+	    if (anchor && node.anchor === '')
+	        onError(anchor, 'BAD_ALIAS', 'Anchor cannot be an empty string');
+	    if (atKey &&
+	        ctx.options.stringKeys &&
+	        (!identity.isScalar(node) ||
+	            typeof node.value !== 'string' ||
+	            (node.tag && node.tag !== 'tag:yaml.org,2002:str'))) {
+	        const msg = 'With stringKeys, all keys must be strings';
+	        onError(tag ?? token, 'NON_STRING_KEY', msg);
+	    }
+	    if (spaceBefore)
+	        node.spaceBefore = true;
+	    if (comment) {
+	        if (token.type === 'scalar' && token.source === '')
+	            node.comment = comment;
+	        else
+	            node.commentBefore = comment;
+	    }
+	    // @ts-expect-error Type checking misses meaning of isSrcToken
+	    if (ctx.options.keepSourceTokens && isSrcToken)
+	        node.srcToken = token;
+	    return node;
+	}
+	function composeEmptyNode(ctx, offset, before, pos, { spaceBefore, comment, anchor, tag, end }, onError) {
+	    const token = {
+	        type: 'scalar',
+	        offset: utilEmptyScalarPosition.emptyScalarPosition(offset, before, pos),
+	        indent: -1,
+	        source: ''
+	    };
+	    const node = composeScalar.composeScalar(ctx, token, tag, onError);
+	    if (anchor) {
+	        node.anchor = anchor.source.substring(1);
+	        if (node.anchor === '')
+	            onError(anchor, 'BAD_ALIAS', 'Anchor cannot be an empty string');
+	    }
+	    if (spaceBefore)
+	        node.spaceBefore = true;
+	    if (comment) {
+	        node.comment = comment;
+	        node.range[2] = end;
+	    }
+	    return node;
+	}
+	function composeAlias({ options }, { offset, source, end }, onError) {
+	    const alias = new Alias.Alias(source.substring(1));
+	    if (alias.source === '')
+	        onError(offset, 'BAD_ALIAS', 'Alias cannot be an empty string');
+	    if (alias.source.endsWith(':'))
+	        onError(offset + source.length - 1, 'BAD_ALIAS', 'Alias ending in : is ambiguous', true);
+	    const valueEnd = offset + source.length;
+	    const re = resolveEnd.resolveEnd(end, valueEnd, options.strict, onError);
+	    alias.range = [offset, valueEnd, re.offset];
+	    if (re.comment)
+	        alias.comment = re.comment;
+	    return alias;
+	}
+
+	composeNode.composeEmptyNode = composeEmptyNode;
+	composeNode.composeNode = composeNode$1;
+	return composeNode;
+}
+
+var hasRequiredComposeDoc;
+
+function requireComposeDoc () {
+	if (hasRequiredComposeDoc) return composeDoc;
+	hasRequiredComposeDoc = 1;
+
+	var Document = requireDocument();
+	var composeNode = requireComposeNode();
+	var resolveEnd = requireResolveEnd();
+	var resolveProps = requireResolveProps();
+
+	function composeDoc$1(options, directives, { offset, start, value, end }, onError) {
+	    const opts = Object.assign({ _directives: directives }, options);
+	    const doc = new Document.Document(undefined, opts);
+	    const ctx = {
+	        atKey: false,
+	        atRoot: true,
+	        directives: doc.directives,
+	        options: doc.options,
+	        schema: doc.schema
+	    };
+	    const props = resolveProps.resolveProps(start, {
+	        indicator: 'doc-start',
+	        next: value ?? end?.[0],
+	        offset,
+	        onError,
+	        parentIndent: 0,
+	        startOnNewline: true
+	    });
+	    if (props.found) {
+	        doc.directives.docStart = true;
+	        if (value &&
+	            (value.type === 'block-map' || value.type === 'block-seq') &&
+	            !props.hasNewline)
+	            onError(props.end, 'MISSING_CHAR', 'Block collection cannot start on same line with directives-end marker');
+	    }
+	    // @ts-expect-error If Contents is set, let's trust the user
+	    doc.contents = value
+	        ? composeNode.composeNode(ctx, value, props, onError)
+	        : composeNode.composeEmptyNode(ctx, props.end, start, null, props, onError);
+	    const contentEnd = doc.contents.range[2];
+	    const re = resolveEnd.resolveEnd(end, contentEnd, false, onError);
+	    if (re.comment)
+	        doc.comment = re.comment;
+	    doc.range = [offset, contentEnd, re.offset];
+	    return doc;
+	}
+
+	composeDoc.composeDoc = composeDoc$1;
+	return composeDoc;
+}
+
+var hasRequiredComposer;
+
+function requireComposer () {
+	if (hasRequiredComposer) return composer;
+	hasRequiredComposer = 1;
+
+	var node_process = require$$0$6;
+	var directives = requireDirectives();
+	var Document = requireDocument();
+	var errors = requireErrors();
+	var identity = requireIdentity();
+	var composeDoc = requireComposeDoc();
+	var resolveEnd = requireResolveEnd();
+
+	function getErrorPos(src) {
+	    if (typeof src === 'number')
+	        return [src, src + 1];
+	    if (Array.isArray(src))
+	        return src.length === 2 ? src : [src[0], src[1]];
+	    const { offset, source } = src;
+	    return [offset, offset + (typeof source === 'string' ? source.length : 1)];
+	}
+	function parsePrelude(prelude) {
+	    let comment = '';
+	    let atComment = false;
+	    let afterEmptyLine = false;
+	    for (let i = 0; i < prelude.length; ++i) {
+	        const source = prelude[i];
+	        switch (source[0]) {
+	            case '#':
+	                comment +=
+	                    (comment === '' ? '' : afterEmptyLine ? '\n\n' : '\n') +
+	                        (source.substring(1) || ' ');
+	                atComment = true;
+	                afterEmptyLine = false;
+	                break;
+	            case '%':
+	                if (prelude[i + 1]?.[0] !== '#')
+	                    i += 1;
+	                atComment = false;
+	                break;
+	            default:
+	                // This may be wrong after doc-end, but in that case it doesn't matter
+	                if (!atComment)
+	                    afterEmptyLine = true;
+	                atComment = false;
+	        }
+	    }
+	    return { comment, afterEmptyLine };
+	}
+	/**
+	 * Compose a stream of CST nodes into a stream of YAML Documents.
+	 *
+	 * ```ts
+	 * import { Composer, Parser } from 'yaml'
+	 *
+	 * const src: string = ...
+	 * const tokens = new Parser().parse(src)
+	 * const docs = new Composer().compose(tokens)
+	 * ```
+	 */
+	class Composer {
+	    constructor(options = {}) {
+	        this.doc = null;
+	        this.atDirectives = false;
+	        this.prelude = [];
+	        this.errors = [];
+	        this.warnings = [];
+	        this.onError = (source, code, message, warning) => {
+	            const pos = getErrorPos(source);
+	            if (warning)
+	                this.warnings.push(new errors.YAMLWarning(pos, code, message));
+	            else
+	                this.errors.push(new errors.YAMLParseError(pos, code, message));
+	        };
+	        // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
+	        this.directives = new directives.Directives({ version: options.version || '1.2' });
+	        this.options = options;
+	    }
+	    decorate(doc, afterDoc) {
+	        const { comment, afterEmptyLine } = parsePrelude(this.prelude);
+	        //console.log({ dc: doc.comment, prelude, comment })
+	        if (comment) {
+	            const dc = doc.contents;
+	            if (afterDoc) {
+	                doc.comment = doc.comment ? `${doc.comment}\n${comment}` : comment;
+	            }
+	            else if (afterEmptyLine || doc.directives.docStart || !dc) {
+	                doc.commentBefore = comment;
+	            }
+	            else if (identity.isCollection(dc) && !dc.flow && dc.items.length > 0) {
+	                let it = dc.items[0];
+	                if (identity.isPair(it))
+	                    it = it.key;
+	                const cb = it.commentBefore;
+	                it.commentBefore = cb ? `${comment}\n${cb}` : comment;
+	            }
+	            else {
+	                const cb = dc.commentBefore;
+	                dc.commentBefore = cb ? `${comment}\n${cb}` : comment;
+	            }
+	        }
+	        if (afterDoc) {
+	            for (let i = 0; i < this.errors.length; ++i)
+	                doc.errors.push(this.errors[i]);
+	            for (let i = 0; i < this.warnings.length; ++i)
+	                doc.warnings.push(this.warnings[i]);
+	        }
+	        else {
+	            doc.errors = this.errors;
+	            doc.warnings = this.warnings;
+	        }
+	        this.prelude = [];
+	        this.errors = [];
+	        this.warnings = [];
+	    }
+	    /**
+	     * Current stream status information.
+	     *
+	     * Mostly useful at the end of input for an empty stream.
+	     */
+	    streamInfo() {
+	        return {
+	            comment: parsePrelude(this.prelude).comment,
+	            directives: this.directives,
+	            errors: this.errors,
+	            warnings: this.warnings
+	        };
+	    }
+	    /**
+	     * Compose tokens into documents.
+	     *
+	     * @param forceDoc - If the stream contains no document, still emit a final document including any comments and directives that would be applied to a subsequent document.
+	     * @param endOffset - Should be set if `forceDoc` is also set, to set the document range end and to indicate errors correctly.
+	     */
+	    *compose(tokens, forceDoc = false, endOffset = -1) {
+	        for (const token of tokens)
+	            yield* this.next(token);
+	        yield* this.end(forceDoc, endOffset);
+	    }
+	    /** Advance the composer by one CST token. */
+	    *next(token) {
+	        if (node_process.env.LOG_STREAM)
+	            console.dir(token, { depth: null });
+	        switch (token.type) {
+	            case 'directive':
+	                this.directives.add(token.source, (offset, message, warning) => {
+	                    const pos = getErrorPos(token);
+	                    pos[0] += offset;
+	                    this.onError(pos, 'BAD_DIRECTIVE', message, warning);
+	                });
+	                this.prelude.push(token.source);
+	                this.atDirectives = true;
+	                break;
+	            case 'document': {
+	                const doc = composeDoc.composeDoc(this.options, this.directives, token, this.onError);
+	                if (this.atDirectives && !doc.directives.docStart)
+	                    this.onError(token, 'MISSING_CHAR', 'Missing directives-end/doc-start indicator line');
+	                this.decorate(doc, false);
+	                if (this.doc)
+	                    yield this.doc;
+	                this.doc = doc;
+	                this.atDirectives = false;
+	                break;
+	            }
+	            case 'byte-order-mark':
+	            case 'space':
+	                break;
+	            case 'comment':
+	            case 'newline':
+	                this.prelude.push(token.source);
+	                break;
+	            case 'error': {
+	                const msg = token.source
+	                    ? `${token.message}: ${JSON.stringify(token.source)}`
+	                    : token.message;
+	                const error = new errors.YAMLParseError(getErrorPos(token), 'UNEXPECTED_TOKEN', msg);
+	                if (this.atDirectives || !this.doc)
+	                    this.errors.push(error);
+	                else
+	                    this.doc.errors.push(error);
+	                break;
+	            }
+	            case 'doc-end': {
+	                if (!this.doc) {
+	                    const msg = 'Unexpected doc-end without preceding document';
+	                    this.errors.push(new errors.YAMLParseError(getErrorPos(token), 'UNEXPECTED_TOKEN', msg));
+	                    break;
+	                }
+	                this.doc.directives.docEnd = true;
+	                const end = resolveEnd.resolveEnd(token.end, token.offset + token.source.length, this.doc.options.strict, this.onError);
+	                this.decorate(this.doc, true);
+	                if (end.comment) {
+	                    const dc = this.doc.comment;
+	                    this.doc.comment = dc ? `${dc}\n${end.comment}` : end.comment;
+	                }
+	                this.doc.range[2] = end.offset;
+	                break;
+	            }
+	            default:
+	                this.errors.push(new errors.YAMLParseError(getErrorPos(token), 'UNEXPECTED_TOKEN', `Unsupported token ${token.type}`));
+	        }
+	    }
+	    /**
+	     * Call at end of input to yield any remaining document.
+	     *
+	     * @param forceDoc - If the stream contains no document, still emit a final document including any comments and directives that would be applied to a subsequent document.
+	     * @param endOffset - Should be set if `forceDoc` is also set, to set the document range end and to indicate errors correctly.
+	     */
+	    *end(forceDoc = false, endOffset = -1) {
+	        if (this.doc) {
+	            this.decorate(this.doc, true);
+	            yield this.doc;
+	            this.doc = null;
+	        }
+	        else if (forceDoc) {
+	            const opts = Object.assign({ _directives: this.directives }, this.options);
+	            const doc = new Document.Document(undefined, opts);
+	            if (this.atDirectives)
+	                this.onError(endOffset, 'MISSING_CHAR', 'Missing directives-end indicator line');
+	            doc.range = [0, endOffset, endOffset];
+	            this.decorate(doc, false);
+	            yield doc;
+	        }
+	    }
+	}
+
+	composer.Composer = Composer;
+	return composer;
+}
+
+var cst = {};
+
+var cstScalar = {};
+
+var hasRequiredCstScalar;
+
+function requireCstScalar () {
+	if (hasRequiredCstScalar) return cstScalar;
+	hasRequiredCstScalar = 1;
+
+	var resolveBlockScalar = requireResolveBlockScalar();
+	var resolveFlowScalar = requireResolveFlowScalar();
+	var errors = requireErrors();
+	var stringifyString = requireStringifyString();
+
+	function resolveAsScalar(token, strict = true, onError) {
+	    if (token) {
+	        const _onError = (pos, code, message) => {
+	            const offset = typeof pos === 'number' ? pos : Array.isArray(pos) ? pos[0] : pos.offset;
+	            if (onError)
+	                onError(offset, code, message);
+	            else
+	                throw new errors.YAMLParseError([offset, offset + 1], code, message);
+	        };
+	        switch (token.type) {
+	            case 'scalar':
+	            case 'single-quoted-scalar':
+	            case 'double-quoted-scalar':
+	                return resolveFlowScalar.resolveFlowScalar(token, strict, _onError);
+	            case 'block-scalar':
+	                return resolveBlockScalar.resolveBlockScalar({ options: { strict } }, token, _onError);
+	        }
+	    }
+	    return null;
+	}
+	/**
+	 * Create a new scalar token with `value`
+	 *
+	 * Values that represent an actual string but may be parsed as a different type should use a `type` other than `'PLAIN'`,
+	 * as this function does not support any schema operations and won't check for such conflicts.
+	 *
+	 * @param value The string representation of the value, which will have its content properly indented.
+	 * @param context.end Comments and whitespace after the end of the value, or after the block scalar header. If undefined, a newline will be added.
+	 * @param context.implicitKey Being within an implicit key may affect the resolved type of the token's value.
+	 * @param context.indent The indent level of the token.
+	 * @param context.inFlow Is this scalar within a flow collection? This may affect the resolved type of the token's value.
+	 * @param context.offset The offset position of the token.
+	 * @param context.type The preferred type of the scalar token. If undefined, the previous type of the `token` will be used, defaulting to `'PLAIN'`.
+	 */
+	function createScalarToken(value, context) {
+	    const { implicitKey = false, indent, inFlow = false, offset = -1, type = 'PLAIN' } = context;
+	    const source = stringifyString.stringifyString({ type, value }, {
+	        implicitKey,
+	        indent: indent > 0 ? ' '.repeat(indent) : '',
+	        inFlow,
+	        options: { blockQuote: true, lineWidth: -1 }
+	    });
+	    const end = context.end ?? [
+	        { type: 'newline', offset: -1, indent, source: '\n' }
+	    ];
+	    switch (source[0]) {
+	        case '|':
+	        case '>': {
+	            const he = source.indexOf('\n');
+	            const head = source.substring(0, he);
+	            const body = source.substring(he + 1) + '\n';
+	            const props = [
+	                { type: 'block-scalar-header', offset, indent, source: head }
+	            ];
+	            if (!addEndtoBlockProps(props, end))
+	                props.push({ type: 'newline', offset: -1, indent, source: '\n' });
+	            return { type: 'block-scalar', offset, indent, props, source: body };
+	        }
+	        case '"':
+	            return { type: 'double-quoted-scalar', offset, indent, source, end };
+	        case "'":
+	            return { type: 'single-quoted-scalar', offset, indent, source, end };
+	        default:
+	            return { type: 'scalar', offset, indent, source, end };
+	    }
+	}
+	/**
+	 * Set the value of `token` to the given string `value`, overwriting any previous contents and type that it may have.
+	 *
+	 * Best efforts are made to retain any comments previously associated with the `token`,
+	 * though all contents within a collection's `items` will be overwritten.
+	 *
+	 * Values that represent an actual string but may be parsed as a different type should use a `type` other than `'PLAIN'`,
+	 * as this function does not support any schema operations and won't check for such conflicts.
+	 *
+	 * @param token Any token. If it does not include an `indent` value, the value will be stringified as if it were an implicit key.
+	 * @param value The string representation of the value, which will have its content properly indented.
+	 * @param context.afterKey In most cases, values after a key should have an additional level of indentation.
+	 * @param context.implicitKey Being within an implicit key may affect the resolved type of the token's value.
+	 * @param context.inFlow Being within a flow collection may affect the resolved type of the token's value.
+	 * @param context.type The preferred type of the scalar token. If undefined, the previous type of the `token` will be used, defaulting to `'PLAIN'`.
+	 */
+	function setScalarValue(token, value, context = {}) {
+	    let { afterKey = false, implicitKey = false, inFlow = false, type } = context;
+	    let indent = 'indent' in token ? token.indent : null;
+	    if (afterKey && typeof indent === 'number')
+	        indent += 2;
+	    if (!type)
+	        switch (token.type) {
+	            case 'single-quoted-scalar':
+	                type = 'QUOTE_SINGLE';
+	                break;
+	            case 'double-quoted-scalar':
+	                type = 'QUOTE_DOUBLE';
+	                break;
+	            case 'block-scalar': {
+	                const header = token.props[0];
+	                if (header.type !== 'block-scalar-header')
+	                    throw new Error('Invalid block scalar header');
+	                type = header.source[0] === '>' ? 'BLOCK_FOLDED' : 'BLOCK_LITERAL';
+	                break;
+	            }
+	            default:
+	                type = 'PLAIN';
+	        }
+	    const source = stringifyString.stringifyString({ type, value }, {
+	        implicitKey: implicitKey || indent === null,
+	        indent: indent !== null && indent > 0 ? ' '.repeat(indent) : '',
+	        inFlow,
+	        options: { blockQuote: true, lineWidth: -1 }
+	    });
+	    switch (source[0]) {
+	        case '|':
+	        case '>':
+	            setBlockScalarValue(token, source);
+	            break;
+	        case '"':
+	            setFlowScalarValue(token, source, 'double-quoted-scalar');
+	            break;
+	        case "'":
+	            setFlowScalarValue(token, source, 'single-quoted-scalar');
+	            break;
+	        default:
+	            setFlowScalarValue(token, source, 'scalar');
+	    }
+	}
+	function setBlockScalarValue(token, source) {
+	    const he = source.indexOf('\n');
+	    const head = source.substring(0, he);
+	    const body = source.substring(he + 1) + '\n';
+	    if (token.type === 'block-scalar') {
+	        const header = token.props[0];
+	        if (header.type !== 'block-scalar-header')
+	            throw new Error('Invalid block scalar header');
+	        header.source = head;
+	        token.source = body;
+	    }
+	    else {
+	        const { offset } = token;
+	        const indent = 'indent' in token ? token.indent : -1;
+	        const props = [
+	            { type: 'block-scalar-header', offset, indent, source: head }
+	        ];
+	        if (!addEndtoBlockProps(props, 'end' in token ? token.end : undefined))
+	            props.push({ type: 'newline', offset: -1, indent, source: '\n' });
+	        for (const key of Object.keys(token))
+	            if (key !== 'type' && key !== 'offset')
+	                delete token[key];
+	        Object.assign(token, { type: 'block-scalar', indent, props, source: body });
+	    }
+	}
+	/** @returns `true` if last token is a newline */
+	function addEndtoBlockProps(props, end) {
+	    if (end)
+	        for (const st of end)
+	            switch (st.type) {
+	                case 'space':
+	                case 'comment':
+	                    props.push(st);
+	                    break;
+	                case 'newline':
+	                    props.push(st);
+	                    return true;
+	            }
+	    return false;
+	}
+	function setFlowScalarValue(token, source, type) {
+	    switch (token.type) {
+	        case 'scalar':
+	        case 'double-quoted-scalar':
+	        case 'single-quoted-scalar':
+	            token.type = type;
+	            token.source = source;
+	            break;
+	        case 'block-scalar': {
+	            const end = token.props.slice(1);
+	            let oa = source.length;
+	            if (token.props[0].type === 'block-scalar-header')
+	                oa -= token.props[0].source.length;
+	            for (const tok of end)
+	                tok.offset += oa;
+	            delete token.props;
+	            Object.assign(token, { type, source, end });
+	            break;
+	        }
+	        case 'block-map':
+	        case 'block-seq': {
+	            const offset = token.offset + source.length;
+	            const nl = { type: 'newline', offset, indent: token.indent, source: '\n' };
+	            delete token.items;
+	            Object.assign(token, { type, source, end: [nl] });
+	            break;
+	        }
+	        default: {
+	            const indent = 'indent' in token ? token.indent : -1;
+	            const end = 'end' in token && Array.isArray(token.end)
+	                ? token.end.filter(st => st.type === 'space' ||
+	                    st.type === 'comment' ||
+	                    st.type === 'newline')
+	                : [];
+	            for (const key of Object.keys(token))
+	                if (key !== 'type' && key !== 'offset')
+	                    delete token[key];
+	            Object.assign(token, { type, indent, source, end });
+	        }
+	    }
+	}
+
+	cstScalar.createScalarToken = createScalarToken;
+	cstScalar.resolveAsScalar = resolveAsScalar;
+	cstScalar.setScalarValue = setScalarValue;
+	return cstScalar;
+}
+
+var cstStringify = {};
+
+var hasRequiredCstStringify;
+
+function requireCstStringify () {
+	if (hasRequiredCstStringify) return cstStringify;
+	hasRequiredCstStringify = 1;
+
+	/**
+	 * Stringify a CST document, token, or collection item
+	 *
+	 * Fair warning: This applies no validation whatsoever, and
+	 * simply concatenates the sources in their logical order.
+	 */
+	const stringify = (cst) => 'type' in cst ? stringifyToken(cst) : stringifyItem(cst);
+	function stringifyToken(token) {
+	    switch (token.type) {
+	        case 'block-scalar': {
+	            let res = '';
+	            for (const tok of token.props)
+	                res += stringifyToken(tok);
+	            return res + token.source;
+	        }
+	        case 'block-map':
+	        case 'block-seq': {
+	            let res = '';
+	            for (const item of token.items)
+	                res += stringifyItem(item);
+	            return res;
+	        }
+	        case 'flow-collection': {
+	            let res = token.start.source;
+	            for (const item of token.items)
+	                res += stringifyItem(item);
+	            for (const st of token.end)
+	                res += st.source;
+	            return res;
+	        }
+	        case 'document': {
+	            let res = stringifyItem(token);
+	            if (token.end)
+	                for (const st of token.end)
+	                    res += st.source;
+	            return res;
+	        }
+	        default: {
+	            let res = token.source;
+	            if ('end' in token && token.end)
+	                for (const st of token.end)
+	                    res += st.source;
+	            return res;
+	        }
+	    }
+	}
+	function stringifyItem({ start, key, sep, value }) {
+	    let res = '';
+	    for (const st of start)
+	        res += st.source;
+	    if (key)
+	        res += stringifyToken(key);
+	    if (sep)
+	        for (const st of sep)
+	            res += st.source;
+	    if (value)
+	        res += stringifyToken(value);
+	    return res;
+	}
+
+	cstStringify.stringify = stringify;
+	return cstStringify;
+}
+
+var cstVisit = {};
+
+var hasRequiredCstVisit;
+
+function requireCstVisit () {
+	if (hasRequiredCstVisit) return cstVisit;
+	hasRequiredCstVisit = 1;
+
+	const BREAK = Symbol('break visit');
+	const SKIP = Symbol('skip children');
+	const REMOVE = Symbol('remove item');
+	/**
+	 * Apply a visitor to a CST document or item.
+	 *
+	 * Walks through the tree (depth-first) starting from the root, calling a
+	 * `visitor` function with two arguments when entering each item:
+	 *   - `item`: The current item, which included the following members:
+	 *     - `start: SourceToken[]` – Source tokens before the key or value,
+	 *       possibly including its anchor or tag.
+	 *     - `key?: Token | null` – Set for pair values. May then be `null`, if
+	 *       the key before the `:` separator is empty.
+	 *     - `sep?: SourceToken[]` – Source tokens between the key and the value,
+	 *       which should include the `:` map value indicator if `value` is set.
+	 *     - `value?: Token` – The value of a sequence item, or of a map pair.
+	 *   - `path`: The steps from the root to the current node, as an array of
+	 *     `['key' | 'value', number]` tuples.
+	 *
+	 * The return value of the visitor may be used to control the traversal:
+	 *   - `undefined` (default): Do nothing and continue
+	 *   - `visit.SKIP`: Do not visit the children of this token, continue with
+	 *      next sibling
+	 *   - `visit.BREAK`: Terminate traversal completely
+	 *   - `visit.REMOVE`: Remove the current item, then continue with the next one
+	 *   - `number`: Set the index of the next step. This is useful especially if
+	 *     the index of the current token has changed.
+	 *   - `function`: Define the next visitor for this item. After the original
+	 *     visitor is called on item entry, next visitors are called after handling
+	 *     a non-empty `key` and when exiting the item.
+	 */
+	function visit(cst, visitor) {
+	    if ('type' in cst && cst.type === 'document')
+	        cst = { start: cst.start, value: cst.value };
+	    _visit(Object.freeze([]), cst, visitor);
+	}
+	// Without the `as symbol` casts, TS declares these in the `visit`
+	// namespace using `var`, but then complains about that because
+	// `unique symbol` must be `const`.
+	/** Terminate visit traversal completely */
+	visit.BREAK = BREAK;
+	/** Do not visit the children of the current item */
+	visit.SKIP = SKIP;
+	/** Remove the current item */
+	visit.REMOVE = REMOVE;
+	/** Find the item at `path` from `cst` as the root */
+	visit.itemAtPath = (cst, path) => {
+	    let item = cst;
+	    for (const [field, index] of path) {
+	        const tok = item?.[field];
+	        if (tok && 'items' in tok) {
+	            item = tok.items[index];
+	        }
+	        else
+	            return undefined;
+	    }
+	    return item;
+	};
+	/**
+	 * Get the immediate parent collection of the item at `path` from `cst` as the root.
+	 *
+	 * Throws an error if the collection is not found, which should never happen if the item itself exists.
+	 */
+	visit.parentCollection = (cst, path) => {
+	    const parent = visit.itemAtPath(cst, path.slice(0, -1));
+	    const field = path[path.length - 1][0];
+	    const coll = parent?.[field];
+	    if (coll && 'items' in coll)
+	        return coll;
+	    throw new Error('Parent collection not found');
+	};
+	function _visit(path, item, visitor) {
+	    let ctrl = visitor(item, path);
+	    if (typeof ctrl === 'symbol')
+	        return ctrl;
+	    for (const field of ['key', 'value']) {
+	        const token = item[field];
+	        if (token && 'items' in token) {
+	            for (let i = 0; i < token.items.length; ++i) {
+	                const ci = _visit(Object.freeze(path.concat([[field, i]])), token.items[i], visitor);
+	                if (typeof ci === 'number')
+	                    i = ci - 1;
+	                else if (ci === BREAK)
+	                    return BREAK;
+	                else if (ci === REMOVE) {
+	                    token.items.splice(i, 1);
+	                    i -= 1;
+	                }
+	            }
+	            if (typeof ctrl === 'function' && field === 'key')
+	                ctrl = ctrl(item, path);
+	        }
+	    }
+	    return typeof ctrl === 'function' ? ctrl(item, path) : ctrl;
+	}
+
+	cstVisit.visit = visit;
+	return cstVisit;
+}
+
+var hasRequiredCst;
+
+function requireCst () {
+	if (hasRequiredCst) return cst;
+	hasRequiredCst = 1;
+
+	var cstScalar = requireCstScalar();
+	var cstStringify = requireCstStringify();
+	var cstVisit = requireCstVisit();
+
+	/** The byte order mark */
+	const BOM = '\u{FEFF}';
+	/** Start of doc-mode */
+	const DOCUMENT = '\x02'; // C0: Start of Text
+	/** Unexpected end of flow-mode */
+	const FLOW_END = '\x18'; // C0: Cancel
+	/** Next token is a scalar value */
+	const SCALAR = '\x1f'; // C0: Unit Separator
+	/** @returns `true` if `token` is a flow or block collection */
+	const isCollection = (token) => !!token && 'items' in token;
+	/** @returns `true` if `token` is a flow or block scalar; not an alias */
+	const isScalar = (token) => !!token &&
+	    (token.type === 'scalar' ||
+	        token.type === 'single-quoted-scalar' ||
+	        token.type === 'double-quoted-scalar' ||
+	        token.type === 'block-scalar');
+	/* istanbul ignore next */
+	/** Get a printable representation of a lexer token */
+	function prettyToken(token) {
+	    switch (token) {
+	        case BOM:
+	            return '<BOM>';
+	        case DOCUMENT:
+	            return '<DOC>';
+	        case FLOW_END:
+	            return '<FLOW_END>';
+	        case SCALAR:
+	            return '<SCALAR>';
+	        default:
+	            return JSON.stringify(token);
+	    }
+	}
+	/** Identify the type of a lexer token. May return `null` for unknown tokens. */
+	function tokenType(source) {
+	    switch (source) {
+	        case BOM:
+	            return 'byte-order-mark';
+	        case DOCUMENT:
+	            return 'doc-mode';
+	        case FLOW_END:
+	            return 'flow-error-end';
+	        case SCALAR:
+	            return 'scalar';
+	        case '---':
+	            return 'doc-start';
+	        case '...':
+	            return 'doc-end';
+	        case '':
+	        case '\n':
+	        case '\r\n':
+	            return 'newline';
+	        case '-':
+	            return 'seq-item-ind';
+	        case '?':
+	            return 'explicit-key-ind';
+	        case ':':
+	            return 'map-value-ind';
+	        case '{':
+	            return 'flow-map-start';
+	        case '}':
+	            return 'flow-map-end';
+	        case '[':
+	            return 'flow-seq-start';
+	        case ']':
+	            return 'flow-seq-end';
+	        case ',':
+	            return 'comma';
+	    }
+	    switch (source[0]) {
+	        case ' ':
+	        case '\t':
+	            return 'space';
+	        case '#':
+	            return 'comment';
+	        case '%':
+	            return 'directive-line';
+	        case '*':
+	            return 'alias';
+	        case '&':
+	            return 'anchor';
+	        case '!':
+	            return 'tag';
+	        case "'":
+	            return 'single-quoted-scalar';
+	        case '"':
+	            return 'double-quoted-scalar';
+	        case '|':
+	        case '>':
+	            return 'block-scalar-header';
+	    }
+	    return null;
+	}
+
+	cst.createScalarToken = cstScalar.createScalarToken;
+	cst.resolveAsScalar = cstScalar.resolveAsScalar;
+	cst.setScalarValue = cstScalar.setScalarValue;
+	cst.stringify = cstStringify.stringify;
+	cst.visit = cstVisit.visit;
+	cst.BOM = BOM;
+	cst.DOCUMENT = DOCUMENT;
+	cst.FLOW_END = FLOW_END;
+	cst.SCALAR = SCALAR;
+	cst.isCollection = isCollection;
+	cst.isScalar = isScalar;
+	cst.prettyToken = prettyToken;
+	cst.tokenType = tokenType;
+	return cst;
+}
+
+var lexer = {};
+
+var hasRequiredLexer;
+
+function requireLexer () {
+	if (hasRequiredLexer) return lexer;
+	hasRequiredLexer = 1;
+
+	var cst = requireCst();
+
+	/*
+	START -> stream
+
+	stream
+	  directive -> line-end -> stream
+	  indent + line-end -> stream
+	  [else] -> line-start
+
+	line-end
+	  comment -> line-end
+	  newline -> .
+	  input-end -> END
+
+	line-start
+	  doc-start -> doc
+	  doc-end -> stream
+	  [else] -> indent -> block-start
+
+	block-start
+	  seq-item-start -> block-start
+	  explicit-key-start -> block-start
+	  map-value-start -> block-start
+	  [else] -> doc
+
+	doc
+	  line-end -> line-start
+	  spaces -> doc
+	  anchor -> doc
+	  tag -> doc
+	  flow-start -> flow -> doc
+	  flow-end -> error -> doc
+	  seq-item-start -> error -> doc
+	  explicit-key-start -> error -> doc
+	  map-value-start -> doc
+	  alias -> doc
+	  quote-start -> quoted-scalar -> doc
+	  block-scalar-header -> line-end -> block-scalar(min) -> line-start
+	  [else] -> plain-scalar(false, min) -> doc
+
+	flow
+	  line-end -> flow
+	  spaces -> flow
+	  anchor -> flow
+	  tag -> flow
+	  flow-start -> flow -> flow
+	  flow-end -> .
+	  seq-item-start -> error -> flow
+	  explicit-key-start -> flow
+	  map-value-start -> flow
+	  alias -> flow
+	  quote-start -> quoted-scalar -> flow
+	  comma -> flow
+	  [else] -> plain-scalar(true, 0) -> flow
+
+	quoted-scalar
+	  quote-end -> .
+	  [else] -> quoted-scalar
+
+	block-scalar(min)
+	  newline + peek(indent < min) -> .
+	  [else] -> block-scalar(min)
+
+	plain-scalar(is-flow, min)
+	  scalar-end(is-flow) -> .
+	  peek(newline + (indent < min)) -> .
+	  [else] -> plain-scalar(min)
+	*/
+	function isEmpty(ch) {
+	    switch (ch) {
+	        case undefined:
+	        case ' ':
+	        case '\n':
+	        case '\r':
+	        case '\t':
+	            return true;
+	        default:
+	            return false;
+	    }
+	}
+	const hexDigits = new Set('0123456789ABCDEFabcdef');
+	const tagChars = new Set("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-#;/?:@&=+$_.!~*'()");
+	const flowIndicatorChars = new Set(',[]{}');
+	const invalidAnchorChars = new Set(' ,[]{}\n\r\t');
+	const isNotAnchorChar = (ch) => !ch || invalidAnchorChars.has(ch);
+	/**
+	 * Splits an input string into lexical tokens, i.e. smaller strings that are
+	 * easily identifiable by `tokens.tokenType()`.
+	 *
+	 * Lexing starts always in a "stream" context. Incomplete input may be buffered
+	 * until a complete token can be emitted.
+	 *
+	 * In addition to slices of the original input, the following control characters
+	 * may also be emitted:
+	 *
+	 * - `\x02` (Start of Text): A document starts with the next token
+	 * - `\x18` (Cancel): Unexpected end of flow-mode (indicates an error)
+	 * - `\x1f` (Unit Separator): Next token is a scalar value
+	 * - `\u{FEFF}` (Byte order mark): Emitted separately outside documents
+	 */
+	class Lexer {
+	    constructor() {
+	        /**
+	         * Flag indicating whether the end of the current buffer marks the end of
+	         * all input
+	         */
+	        this.atEnd = false;
+	        /**
+	         * Explicit indent set in block scalar header, as an offset from the current
+	         * minimum indent, so e.g. set to 1 from a header `|2+`. Set to -1 if not
+	         * explicitly set.
+	         */
+	        this.blockScalarIndent = -1;
+	        /**
+	         * Block scalars that include a + (keep) chomping indicator in their header
+	         * include trailing empty lines, which are otherwise excluded from the
+	         * scalar's contents.
+	         */
+	        this.blockScalarKeep = false;
+	        /** Current input */
+	        this.buffer = '';
+	        /**
+	         * Flag noting whether the map value indicator : can immediately follow this
+	         * node within a flow context.
+	         */
+	        this.flowKey = false;
+	        /** Count of surrounding flow collection levels. */
+	        this.flowLevel = 0;
+	        /**
+	         * Minimum level of indentation required for next lines to be parsed as a
+	         * part of the current scalar value.
+	         */
+	        this.indentNext = 0;
+	        /** Indentation level of the current line. */
+	        this.indentValue = 0;
+	        /** Position of the next \n character. */
+	        this.lineEndPos = null;
+	        /** Stores the state of the lexer if reaching the end of incpomplete input */
+	        this.next = null;
+	        /** A pointer to `buffer`; the current position of the lexer. */
+	        this.pos = 0;
+	    }
+	    /**
+	     * Generate YAML tokens from the `source` string. If `incomplete`,
+	     * a part of the last line may be left as a buffer for the next call.
+	     *
+	     * @returns A generator of lexical tokens
+	     */
+	    *lex(source, incomplete = false) {
+	        if (source) {
+	            if (typeof source !== 'string')
+	                throw TypeError('source is not a string');
+	            this.buffer = this.buffer ? this.buffer + source : source;
+	            this.lineEndPos = null;
+	        }
+	        this.atEnd = !incomplete;
+	        let next = this.next ?? 'stream';
+	        while (next && (incomplete || this.hasChars(1)))
+	            next = yield* this.parseNext(next);
+	    }
+	    atLineEnd() {
+	        let i = this.pos;
+	        let ch = this.buffer[i];
+	        while (ch === ' ' || ch === '\t')
+	            ch = this.buffer[++i];
+	        if (!ch || ch === '#' || ch === '\n')
+	            return true;
+	        if (ch === '\r')
+	            return this.buffer[i + 1] === '\n';
+	        return false;
+	    }
+	    charAt(n) {
+	        return this.buffer[this.pos + n];
+	    }
+	    continueScalar(offset) {
+	        let ch = this.buffer[offset];
+	        if (this.indentNext > 0) {
+	            let indent = 0;
+	            while (ch === ' ')
+	                ch = this.buffer[++indent + offset];
+	            if (ch === '\r') {
+	                const next = this.buffer[indent + offset + 1];
+	                if (next === '\n' || (!next && !this.atEnd))
+	                    return offset + indent + 1;
+	            }
+	            return ch === '\n' || indent >= this.indentNext || (!ch && !this.atEnd)
+	                ? offset + indent
+	                : -1;
+	        }
+	        if (ch === '-' || ch === '.') {
+	            const dt = this.buffer.substr(offset, 3);
+	            if ((dt === '---' || dt === '...') && isEmpty(this.buffer[offset + 3]))
+	                return -1;
+	        }
+	        return offset;
+	    }
+	    getLine() {
+	        let end = this.lineEndPos;
+	        if (typeof end !== 'number' || (end !== -1 && end < this.pos)) {
+	            end = this.buffer.indexOf('\n', this.pos);
+	            this.lineEndPos = end;
+	        }
+	        if (end === -1)
+	            return this.atEnd ? this.buffer.substring(this.pos) : null;
+	        if (this.buffer[end - 1] === '\r')
+	            end -= 1;
+	        return this.buffer.substring(this.pos, end);
+	    }
+	    hasChars(n) {
+	        return this.pos + n <= this.buffer.length;
+	    }
+	    setNext(state) {
+	        this.buffer = this.buffer.substring(this.pos);
+	        this.pos = 0;
+	        this.lineEndPos = null;
+	        this.next = state;
+	        return null;
+	    }
+	    peek(n) {
+	        return this.buffer.substr(this.pos, n);
+	    }
+	    *parseNext(next) {
+	        switch (next) {
+	            case 'stream':
+	                return yield* this.parseStream();
+	            case 'line-start':
+	                return yield* this.parseLineStart();
+	            case 'block-start':
+	                return yield* this.parseBlockStart();
+	            case 'doc':
+	                return yield* this.parseDocument();
+	            case 'flow':
+	                return yield* this.parseFlowCollection();
+	            case 'quoted-scalar':
+	                return yield* this.parseQuotedScalar();
+	            case 'block-scalar':
+	                return yield* this.parseBlockScalar();
+	            case 'plain-scalar':
+	                return yield* this.parsePlainScalar();
+	        }
+	    }
+	    *parseStream() {
+	        let line = this.getLine();
+	        if (line === null)
+	            return this.setNext('stream');
+	        if (line[0] === cst.BOM) {
+	            yield* this.pushCount(1);
+	            line = line.substring(1);
+	        }
+	        if (line[0] === '%') {
+	            let dirEnd = line.length;
+	            let cs = line.indexOf('#');
+	            while (cs !== -1) {
+	                const ch = line[cs - 1];
+	                if (ch === ' ' || ch === '\t') {
+	                    dirEnd = cs - 1;
+	                    break;
+	                }
+	                else {
+	                    cs = line.indexOf('#', cs + 1);
+	                }
+	            }
+	            while (true) {
+	                const ch = line[dirEnd - 1];
+	                if (ch === ' ' || ch === '\t')
+	                    dirEnd -= 1;
+	                else
+	                    break;
+	            }
+	            const n = (yield* this.pushCount(dirEnd)) + (yield* this.pushSpaces(true));
+	            yield* this.pushCount(line.length - n); // possible comment
+	            this.pushNewline();
+	            return 'stream';
+	        }
+	        if (this.atLineEnd()) {
+	            const sp = yield* this.pushSpaces(true);
+	            yield* this.pushCount(line.length - sp);
+	            yield* this.pushNewline();
+	            return 'stream';
+	        }
+	        yield cst.DOCUMENT;
+	        return yield* this.parseLineStart();
+	    }
+	    *parseLineStart() {
+	        const ch = this.charAt(0);
+	        if (!ch && !this.atEnd)
+	            return this.setNext('line-start');
+	        if (ch === '-' || ch === '.') {
+	            if (!this.atEnd && !this.hasChars(4))
+	                return this.setNext('line-start');
+	            const s = this.peek(3);
+	            if ((s === '---' || s === '...') && isEmpty(this.charAt(3))) {
+	                yield* this.pushCount(3);
+	                this.indentValue = 0;
+	                this.indentNext = 0;
+	                return s === '---' ? 'doc' : 'stream';
+	            }
+	        }
+	        this.indentValue = yield* this.pushSpaces(false);
+	        if (this.indentNext > this.indentValue && !isEmpty(this.charAt(1)))
+	            this.indentNext = this.indentValue;
+	        return yield* this.parseBlockStart();
+	    }
+	    *parseBlockStart() {
+	        const [ch0, ch1] = this.peek(2);
+	        if (!ch1 && !this.atEnd)
+	            return this.setNext('block-start');
+	        if ((ch0 === '-' || ch0 === '?' || ch0 === ':') && isEmpty(ch1)) {
+	            const n = (yield* this.pushCount(1)) + (yield* this.pushSpaces(true));
+	            this.indentNext = this.indentValue + 1;
+	            this.indentValue += n;
+	            return 'block-start';
+	        }
+	        return 'doc';
+	    }
+	    *parseDocument() {
+	        yield* this.pushSpaces(true);
+	        const line = this.getLine();
+	        if (line === null)
+	            return this.setNext('doc');
+	        let n = yield* this.pushIndicators();
+	        switch (line[n]) {
+	            case '#':
+	                yield* this.pushCount(line.length - n);
+	            // fallthrough
+	            case undefined:
+	                yield* this.pushNewline();
+	                return yield* this.parseLineStart();
+	            case '{':
+	            case '[':
+	                yield* this.pushCount(1);
+	                this.flowKey = false;
+	                this.flowLevel = 1;
+	                return 'flow';
+	            case '}':
+	            case ']':
+	                // this is an error
+	                yield* this.pushCount(1);
+	                return 'doc';
+	            case '*':
+	                yield* this.pushUntil(isNotAnchorChar);
+	                return 'doc';
+	            case '"':
+	            case "'":
+	                return yield* this.parseQuotedScalar();
+	            case '|':
+	            case '>':
+	                n += yield* this.parseBlockScalarHeader();
+	                n += yield* this.pushSpaces(true);
+	                yield* this.pushCount(line.length - n);
+	                yield* this.pushNewline();
+	                return yield* this.parseBlockScalar();
+	            default:
+	                return yield* this.parsePlainScalar();
+	        }
+	    }
+	    *parseFlowCollection() {
+	        let nl, sp;
+	        let indent = -1;
+	        do {
+	            nl = yield* this.pushNewline();
+	            if (nl > 0) {
+	                sp = yield* this.pushSpaces(false);
+	                this.indentValue = indent = sp;
+	            }
+	            else {
+	                sp = 0;
+	            }
+	            sp += yield* this.pushSpaces(true);
+	        } while (nl + sp > 0);
+	        const line = this.getLine();
+	        if (line === null)
+	            return this.setNext('flow');
+	        if ((indent !== -1 && indent < this.indentNext && line[0] !== '#') ||
+	            (indent === 0 &&
+	                (line.startsWith('---') || line.startsWith('...')) &&
+	                isEmpty(line[3]))) {
+	            // Allowing for the terminal ] or } at the same (rather than greater)
+	            // indent level as the initial [ or { is technically invalid, but
+	            // failing here would be surprising to users.
+	            const atFlowEndMarker = indent === this.indentNext - 1 &&
+	                this.flowLevel === 1 &&
+	                (line[0] === ']' || line[0] === '}');
+	            if (!atFlowEndMarker) {
+	                // this is an error
+	                this.flowLevel = 0;
+	                yield cst.FLOW_END;
+	                return yield* this.parseLineStart();
+	            }
+	        }
+	        let n = 0;
+	        while (line[n] === ',') {
+	            n += yield* this.pushCount(1);
+	            n += yield* this.pushSpaces(true);
+	            this.flowKey = false;
+	        }
+	        n += yield* this.pushIndicators();
+	        switch (line[n]) {
+	            case undefined:
+	                return 'flow';
+	            case '#':
+	                yield* this.pushCount(line.length - n);
+	                return 'flow';
+	            case '{':
+	            case '[':
+	                yield* this.pushCount(1);
+	                this.flowKey = false;
+	                this.flowLevel += 1;
+	                return 'flow';
+	            case '}':
+	            case ']':
+	                yield* this.pushCount(1);
+	                this.flowKey = true;
+	                this.flowLevel -= 1;
+	                return this.flowLevel ? 'flow' : 'doc';
+	            case '*':
+	                yield* this.pushUntil(isNotAnchorChar);
+	                return 'flow';
+	            case '"':
+	            case "'":
+	                this.flowKey = true;
+	                return yield* this.parseQuotedScalar();
+	            case ':': {
+	                const next = this.charAt(1);
+	                if (this.flowKey || isEmpty(next) || next === ',') {
+	                    this.flowKey = false;
+	                    yield* this.pushCount(1);
+	                    yield* this.pushSpaces(true);
+	                    return 'flow';
+	                }
+	            }
+	            // fallthrough
+	            default:
+	                this.flowKey = false;
+	                return yield* this.parsePlainScalar();
+	        }
+	    }
+	    *parseQuotedScalar() {
+	        const quote = this.charAt(0);
+	        let end = this.buffer.indexOf(quote, this.pos + 1);
+	        if (quote === "'") {
+	            while (end !== -1 && this.buffer[end + 1] === "'")
+	                end = this.buffer.indexOf("'", end + 2);
+	        }
+	        else {
+	            // double-quote
+	            while (end !== -1) {
+	                let n = 0;
+	                while (this.buffer[end - 1 - n] === '\\')
+	                    n += 1;
+	                if (n % 2 === 0)
+	                    break;
+	                end = this.buffer.indexOf('"', end + 1);
+	            }
+	        }
+	        // Only looking for newlines within the quotes
+	        const qb = this.buffer.substring(0, end);
+	        let nl = qb.indexOf('\n', this.pos);
+	        if (nl !== -1) {
+	            while (nl !== -1) {
+	                const cs = this.continueScalar(nl + 1);
+	                if (cs === -1)
+	                    break;
+	                nl = qb.indexOf('\n', cs);
+	            }
+	            if (nl !== -1) {
+	                // this is an error caused by an unexpected unindent
+	                end = nl - (qb[nl - 1] === '\r' ? 2 : 1);
+	            }
+	        }
+	        if (end === -1) {
+	            if (!this.atEnd)
+	                return this.setNext('quoted-scalar');
+	            end = this.buffer.length;
+	        }
+	        yield* this.pushToIndex(end + 1, false);
+	        return this.flowLevel ? 'flow' : 'doc';
+	    }
+	    *parseBlockScalarHeader() {
+	        this.blockScalarIndent = -1;
+	        this.blockScalarKeep = false;
+	        let i = this.pos;
+	        while (true) {
+	            const ch = this.buffer[++i];
+	            if (ch === '+')
+	                this.blockScalarKeep = true;
+	            else if (ch > '0' && ch <= '9')
+	                this.blockScalarIndent = Number(ch) - 1;
+	            else if (ch !== '-')
+	                break;
+	        }
+	        return yield* this.pushUntil(ch => isEmpty(ch) || ch === '#');
+	    }
+	    *parseBlockScalar() {
+	        let nl = this.pos - 1; // may be -1 if this.pos === 0
+	        let indent = 0;
+	        let ch;
+	        loop: for (let i = this.pos; (ch = this.buffer[i]); ++i) {
+	            switch (ch) {
+	                case ' ':
+	                    indent += 1;
+	                    break;
+	                case '\n':
+	                    nl = i;
+	                    indent = 0;
+	                    break;
+	                case '\r': {
+	                    const next = this.buffer[i + 1];
+	                    if (!next && !this.atEnd)
+	                        return this.setNext('block-scalar');
+	                    if (next === '\n')
+	                        break;
+	                } // fallthrough
+	                default:
+	                    break loop;
+	            }
+	        }
+	        if (!ch && !this.atEnd)
+	            return this.setNext('block-scalar');
+	        if (indent >= this.indentNext) {
+	            if (this.blockScalarIndent === -1)
+	                this.indentNext = indent;
+	            else {
+	                this.indentNext =
+	                    this.blockScalarIndent + (this.indentNext === 0 ? 1 : this.indentNext);
+	            }
+	            do {
+	                const cs = this.continueScalar(nl + 1);
+	                if (cs === -1)
+	                    break;
+	                nl = this.buffer.indexOf('\n', cs);
+	            } while (nl !== -1);
+	            if (nl === -1) {
+	                if (!this.atEnd)
+	                    return this.setNext('block-scalar');
+	                nl = this.buffer.length;
+	            }
+	        }
+	        // Trailing insufficiently indented tabs are invalid.
+	        // To catch that during parsing, we include them in the block scalar value.
+	        let i = nl + 1;
+	        ch = this.buffer[i];
+	        while (ch === ' ')
+	            ch = this.buffer[++i];
+	        if (ch === '\t') {
+	            while (ch === '\t' || ch === ' ' || ch === '\r' || ch === '\n')
+	                ch = this.buffer[++i];
+	            nl = i - 1;
+	        }
+	        else if (!this.blockScalarKeep) {
+	            do {
+	                let i = nl - 1;
+	                let ch = this.buffer[i];
+	                if (ch === '\r')
+	                    ch = this.buffer[--i];
+	                const lastChar = i; // Drop the line if last char not more indented
+	                while (ch === ' ')
+	                    ch = this.buffer[--i];
+	                if (ch === '\n' && i >= this.pos && i + 1 + indent > lastChar)
+	                    nl = i;
+	                else
+	                    break;
+	            } while (true);
+	        }
+	        yield cst.SCALAR;
+	        yield* this.pushToIndex(nl + 1, true);
+	        return yield* this.parseLineStart();
+	    }
+	    *parsePlainScalar() {
+	        const inFlow = this.flowLevel > 0;
+	        let end = this.pos - 1;
+	        let i = this.pos - 1;
+	        let ch;
+	        while ((ch = this.buffer[++i])) {
+	            if (ch === ':') {
+	                const next = this.buffer[i + 1];
+	                if (isEmpty(next) || (inFlow && flowIndicatorChars.has(next)))
+	                    break;
+	                end = i;
+	            }
+	            else if (isEmpty(ch)) {
+	                let next = this.buffer[i + 1];
+	                if (ch === '\r') {
+	                    if (next === '\n') {
+	                        i += 1;
+	                        ch = '\n';
+	                        next = this.buffer[i + 1];
+	                    }
+	                    else
+	                        end = i;
+	                }
+	                if (next === '#' || (inFlow && flowIndicatorChars.has(next)))
+	                    break;
+	                if (ch === '\n') {
+	                    const cs = this.continueScalar(i + 1);
+	                    if (cs === -1)
+	                        break;
+	                    i = Math.max(i, cs - 2); // to advance, but still account for ' #'
+	                }
+	            }
+	            else {
+	                if (inFlow && flowIndicatorChars.has(ch))
+	                    break;
+	                end = i;
+	            }
+	        }
+	        if (!ch && !this.atEnd)
+	            return this.setNext('plain-scalar');
+	        yield cst.SCALAR;
+	        yield* this.pushToIndex(end + 1, true);
+	        return inFlow ? 'flow' : 'doc';
+	    }
+	    *pushCount(n) {
+	        if (n > 0) {
+	            yield this.buffer.substr(this.pos, n);
+	            this.pos += n;
+	            return n;
+	        }
+	        return 0;
+	    }
+	    *pushToIndex(i, allowEmpty) {
+	        const s = this.buffer.slice(this.pos, i);
+	        if (s) {
+	            yield s;
+	            this.pos += s.length;
+	            return s.length;
+	        }
+	        else if (allowEmpty)
+	            yield '';
+	        return 0;
+	    }
+	    *pushIndicators() {
+	        let n = 0;
+	        loop: while (true) {
+	            switch (this.charAt(0)) {
+	                case '!':
+	                    n += yield* this.pushTag();
+	                    n += yield* this.pushSpaces(true);
+	                    continue loop;
+	                case '&':
+	                    n += yield* this.pushUntil(isNotAnchorChar);
+	                    n += yield* this.pushSpaces(true);
+	                    continue loop;
+	                case '-': // this is an error
+	                case '?': // this is an error outside flow collections
+	                case ':': {
+	                    const inFlow = this.flowLevel > 0;
+	                    const ch1 = this.charAt(1);
+	                    if (isEmpty(ch1) || (inFlow && flowIndicatorChars.has(ch1))) {
+	                        if (!inFlow)
+	                            this.indentNext = this.indentValue + 1;
+	                        else if (this.flowKey)
+	                            this.flowKey = false;
+	                        n += yield* this.pushCount(1);
+	                        n += yield* this.pushSpaces(true);
+	                        continue loop;
+	                    }
+	                }
+	            }
+	            break loop;
+	        }
+	        return n;
+	    }
+	    *pushTag() {
+	        if (this.charAt(1) === '<') {
+	            let i = this.pos + 2;
+	            let ch = this.buffer[i];
+	            while (!isEmpty(ch) && ch !== '>')
+	                ch = this.buffer[++i];
+	            return yield* this.pushToIndex(ch === '>' ? i + 1 : i, false);
+	        }
+	        else {
+	            let i = this.pos + 1;
+	            let ch = this.buffer[i];
+	            while (ch) {
+	                if (tagChars.has(ch))
+	                    ch = this.buffer[++i];
+	                else if (ch === '%' &&
+	                    hexDigits.has(this.buffer[i + 1]) &&
+	                    hexDigits.has(this.buffer[i + 2])) {
+	                    ch = this.buffer[(i += 3)];
+	                }
+	                else
+	                    break;
+	            }
+	            return yield* this.pushToIndex(i, false);
+	        }
+	    }
+	    *pushNewline() {
+	        const ch = this.buffer[this.pos];
+	        if (ch === '\n')
+	            return yield* this.pushCount(1);
+	        else if (ch === '\r' && this.charAt(1) === '\n')
+	            return yield* this.pushCount(2);
+	        else
+	            return 0;
+	    }
+	    *pushSpaces(allowTabs) {
+	        let i = this.pos - 1;
+	        let ch;
+	        do {
+	            ch = this.buffer[++i];
+	        } while (ch === ' ' || (allowTabs && ch === '\t'));
+	        const n = i - this.pos;
+	        if (n > 0) {
+	            yield this.buffer.substr(this.pos, n);
+	            this.pos = i;
+	        }
+	        return n;
+	    }
+	    *pushUntil(test) {
+	        let i = this.pos;
+	        let ch = this.buffer[i];
+	        while (!test(ch))
+	            ch = this.buffer[++i];
+	        return yield* this.pushToIndex(i, false);
+	    }
+	}
+
+	lexer.Lexer = Lexer;
+	return lexer;
+}
+
+var lineCounter = {};
+
+var hasRequiredLineCounter;
+
+function requireLineCounter () {
+	if (hasRequiredLineCounter) return lineCounter;
+	hasRequiredLineCounter = 1;
+
+	/**
+	 * Tracks newlines during parsing in order to provide an efficient API for
+	 * determining the one-indexed `{ line, col }` position for any offset
+	 * within the input.
+	 */
+	class LineCounter {
+	    constructor() {
+	        this.lineStarts = [];
+	        /**
+	         * Should be called in ascending order. Otherwise, call
+	         * `lineCounter.lineStarts.sort()` before calling `linePos()`.
+	         */
+	        this.addNewLine = (offset) => this.lineStarts.push(offset);
+	        /**
+	         * Performs a binary search and returns the 1-indexed { line, col }
+	         * position of `offset`. If `line === 0`, `addNewLine` has never been
+	         * called or `offset` is before the first known newline.
+	         */
+	        this.linePos = (offset) => {
+	            let low = 0;
+	            let high = this.lineStarts.length;
+	            while (low < high) {
+	                const mid = (low + high) >> 1; // Math.floor((low + high) / 2)
+	                if (this.lineStarts[mid] < offset)
+	                    low = mid + 1;
+	                else
+	                    high = mid;
+	            }
+	            if (this.lineStarts[low] === offset)
+	                return { line: low + 1, col: 1 };
+	            if (low === 0)
+	                return { line: 0, col: offset };
+	            const start = this.lineStarts[low - 1];
+	            return { line: low, col: offset - start + 1 };
+	        };
+	    }
+	}
+
+	lineCounter.LineCounter = LineCounter;
+	return lineCounter;
+}
+
+var parser = {};
+
+var hasRequiredParser;
+
+function requireParser () {
+	if (hasRequiredParser) return parser;
+	hasRequiredParser = 1;
+
+	var node_process = require$$0$6;
+	var cst = requireCst();
+	var lexer = requireLexer();
+
+	function includesToken(list, type) {
+	    for (let i = 0; i < list.length; ++i)
+	        if (list[i].type === type)
+	            return true;
+	    return false;
+	}
+	function findNonEmptyIndex(list) {
+	    for (let i = 0; i < list.length; ++i) {
+	        switch (list[i].type) {
+	            case 'space':
+	            case 'comment':
+	            case 'newline':
+	                break;
+	            default:
+	                return i;
+	        }
+	    }
+	    return -1;
+	}
+	function isFlowToken(token) {
+	    switch (token?.type) {
+	        case 'alias':
+	        case 'scalar':
+	        case 'single-quoted-scalar':
+	        case 'double-quoted-scalar':
+	        case 'flow-collection':
+	            return true;
+	        default:
+	            return false;
+	    }
+	}
+	function getPrevProps(parent) {
+	    switch (parent.type) {
+	        case 'document':
+	            return parent.start;
+	        case 'block-map': {
+	            const it = parent.items[parent.items.length - 1];
+	            return it.sep ?? it.start;
+	        }
+	        case 'block-seq':
+	            return parent.items[parent.items.length - 1].start;
+	        /* istanbul ignore next should not happen */
+	        default:
+	            return [];
+	    }
+	}
+	/** Note: May modify input array */
+	function getFirstKeyStartProps(prev) {
+	    if (prev.length === 0)
+	        return [];
+	    let i = prev.length;
+	    loop: while (--i >= 0) {
+	        switch (prev[i].type) {
+	            case 'doc-start':
+	            case 'explicit-key-ind':
+	            case 'map-value-ind':
+	            case 'seq-item-ind':
+	            case 'newline':
+	                break loop;
+	        }
+	    }
+	    while (prev[++i]?.type === 'space') {
+	        /* loop */
+	    }
+	    return prev.splice(i, prev.length);
+	}
+	function arrayPushArray(target, source) {
+	    // May exhaust call stack with large `source` array
+	    if (source.length < 1e5)
+	        Array.prototype.push.apply(target, source);
+	    else
+	        for (let i = 0; i < source.length; ++i)
+	            target.push(source[i]);
+	}
+	function fixFlowSeqItems(fc) {
+	    if (fc.start.type === 'flow-seq-start') {
+	        for (const it of fc.items) {
+	            if (it.sep &&
+	                !it.value &&
+	                !includesToken(it.start, 'explicit-key-ind') &&
+	                !includesToken(it.sep, 'map-value-ind')) {
+	                if (it.key)
+	                    it.value = it.key;
+	                delete it.key;
+	                if (isFlowToken(it.value)) {
+	                    if (it.value.end)
+	                        arrayPushArray(it.value.end, it.sep);
+	                    else
+	                        it.value.end = it.sep;
+	                }
+	                else
+	                    arrayPushArray(it.start, it.sep);
+	                delete it.sep;
+	            }
+	        }
+	    }
+	}
+	/**
+	 * A YAML concrete syntax tree (CST) parser
+	 *
+	 * ```ts
+	 * const src: string = ...
+	 * for (const token of new Parser().parse(src)) {
+	 *   // token: Token
+	 * }
+	 * ```
+	 *
+	 * To use the parser with a user-provided lexer:
+	 *
+	 * ```ts
+	 * function* parse(source: string, lexer: Lexer) {
+	 *   const parser = new Parser()
+	 *   for (const lexeme of lexer.lex(source))
+	 *     yield* parser.next(lexeme)
+	 *   yield* parser.end()
+	 * }
+	 *
+	 * const src: string = ...
+	 * const lexer = new Lexer()
+	 * for (const token of parse(src, lexer)) {
+	 *   // token: Token
+	 * }
+	 * ```
+	 */
+	class Parser {
+	    /**
+	     * @param onNewLine - If defined, called separately with the start position of
+	     *   each new line (in `parse()`, including the start of input).
+	     */
+	    constructor(onNewLine) {
+	        /** If true, space and sequence indicators count as indentation */
+	        this.atNewLine = true;
+	        /** If true, next token is a scalar value */
+	        this.atScalar = false;
+	        /** Current indentation level */
+	        this.indent = 0;
+	        /** Current offset since the start of parsing */
+	        this.offset = 0;
+	        /** On the same line with a block map key */
+	        this.onKeyLine = false;
+	        /** Top indicates the node that's currently being built */
+	        this.stack = [];
+	        /** The source of the current token, set in parse() */
+	        this.source = '';
+	        /** The type of the current token, set in parse() */
+	        this.type = '';
+	        // Must be defined after `next()`
+	        this.lexer = new lexer.Lexer();
+	        this.onNewLine = onNewLine;
+	    }
+	    /**
+	     * Parse `source` as a YAML stream.
+	     * If `incomplete`, a part of the last line may be left as a buffer for the next call.
+	     *
+	     * Errors are not thrown, but yielded as `{ type: 'error', message }` tokens.
+	     *
+	     * @returns A generator of tokens representing each directive, document, and other structure.
+	     */
+	    *parse(source, incomplete = false) {
+	        if (this.onNewLine && this.offset === 0)
+	            this.onNewLine(0);
+	        for (const lexeme of this.lexer.lex(source, incomplete))
+	            yield* this.next(lexeme);
+	        if (!incomplete)
+	            yield* this.end();
+	    }
+	    /**
+	     * Advance the parser by the `source` of one lexical token.
+	     */
+	    *next(source) {
+	        this.source = source;
+	        if (node_process.env.LOG_TOKENS)
+	            console.log('|', cst.prettyToken(source));
+	        if (this.atScalar) {
+	            this.atScalar = false;
+	            yield* this.step();
+	            this.offset += source.length;
+	            return;
+	        }
+	        const type = cst.tokenType(source);
+	        if (!type) {
+	            const message = `Not a YAML token: ${source}`;
+	            yield* this.pop({ type: 'error', offset: this.offset, message, source });
+	            this.offset += source.length;
+	        }
+	        else if (type === 'scalar') {
+	            this.atNewLine = false;
+	            this.atScalar = true;
+	            this.type = 'scalar';
+	        }
+	        else {
+	            this.type = type;
+	            yield* this.step();
+	            switch (type) {
+	                case 'newline':
+	                    this.atNewLine = true;
+	                    this.indent = 0;
+	                    if (this.onNewLine)
+	                        this.onNewLine(this.offset + source.length);
+	                    break;
+	                case 'space':
+	                    if (this.atNewLine && source[0] === ' ')
+	                        this.indent += source.length;
+	                    break;
+	                case 'explicit-key-ind':
+	                case 'map-value-ind':
+	                case 'seq-item-ind':
+	                    if (this.atNewLine)
+	                        this.indent += source.length;
+	                    break;
+	                case 'doc-mode':
+	                case 'flow-error-end':
+	                    return;
+	                default:
+	                    this.atNewLine = false;
+	            }
+	            this.offset += source.length;
+	        }
+	    }
+	    /** Call at end of input to push out any remaining constructions */
+	    *end() {
+	        while (this.stack.length > 0)
+	            yield* this.pop();
+	    }
+	    get sourceToken() {
+	        const st = {
+	            type: this.type,
+	            offset: this.offset,
+	            indent: this.indent,
+	            source: this.source
+	        };
+	        return st;
+	    }
+	    *step() {
+	        const top = this.peek(1);
+	        if (this.type === 'doc-end' && top?.type !== 'doc-end') {
+	            while (this.stack.length > 0)
+	                yield* this.pop();
+	            this.stack.push({
+	                type: 'doc-end',
+	                offset: this.offset,
+	                source: this.source
+	            });
+	            return;
+	        }
+	        if (!top)
+	            return yield* this.stream();
+	        switch (top.type) {
+	            case 'document':
+	                return yield* this.document(top);
+	            case 'alias':
+	            case 'scalar':
+	            case 'single-quoted-scalar':
+	            case 'double-quoted-scalar':
+	                return yield* this.scalar(top);
+	            case 'block-scalar':
+	                return yield* this.blockScalar(top);
+	            case 'block-map':
+	                return yield* this.blockMap(top);
+	            case 'block-seq':
+	                return yield* this.blockSequence(top);
+	            case 'flow-collection':
+	                return yield* this.flowCollection(top);
+	            case 'doc-end':
+	                return yield* this.documentEnd(top);
+	        }
+	        /* istanbul ignore next should not happen */
+	        yield* this.pop();
+	    }
+	    peek(n) {
+	        return this.stack[this.stack.length - n];
+	    }
+	    *pop(error) {
+	        const token = error ?? this.stack.pop();
+	        /* istanbul ignore if should not happen */
+	        if (!token) {
+	            const message = 'Tried to pop an empty stack';
+	            yield { type: 'error', offset: this.offset, source: '', message };
+	        }
+	        else if (this.stack.length === 0) {
+	            yield token;
+	        }
+	        else {
+	            const top = this.peek(1);
+	            if (token.type === 'block-scalar') {
+	                // Block scalars use their parent rather than header indent
+	                token.indent = 'indent' in top ? top.indent : 0;
+	            }
+	            else if (token.type === 'flow-collection' && top.type === 'document') {
+	                // Ignore all indent for top-level flow collections
+	                token.indent = 0;
+	            }
+	            if (token.type === 'flow-collection')
+	                fixFlowSeqItems(token);
+	            switch (top.type) {
+	                case 'document':
+	                    top.value = token;
+	                    break;
+	                case 'block-scalar':
+	                    top.props.push(token); // error
+	                    break;
+	                case 'block-map': {
+	                    const it = top.items[top.items.length - 1];
+	                    if (it.value) {
+	                        top.items.push({ start: [], key: token, sep: [] });
+	                        this.onKeyLine = true;
+	                        return;
+	                    }
+	                    else if (it.sep) {
+	                        it.value = token;
+	                    }
+	                    else {
+	                        Object.assign(it, { key: token, sep: [] });
+	                        this.onKeyLine = !it.explicitKey;
+	                        return;
+	                    }
+	                    break;
+	                }
+	                case 'block-seq': {
+	                    const it = top.items[top.items.length - 1];
+	                    if (it.value)
+	                        top.items.push({ start: [], value: token });
+	                    else
+	                        it.value = token;
+	                    break;
+	                }
+	                case 'flow-collection': {
+	                    const it = top.items[top.items.length - 1];
+	                    if (!it || it.value)
+	                        top.items.push({ start: [], key: token, sep: [] });
+	                    else if (it.sep)
+	                        it.value = token;
+	                    else
+	                        Object.assign(it, { key: token, sep: [] });
+	                    return;
+	                }
+	                /* istanbul ignore next should not happen */
+	                default:
+	                    yield* this.pop();
+	                    yield* this.pop(token);
+	            }
+	            if ((top.type === 'document' ||
+	                top.type === 'block-map' ||
+	                top.type === 'block-seq') &&
+	                (token.type === 'block-map' || token.type === 'block-seq')) {
+	                const last = token.items[token.items.length - 1];
+	                if (last &&
+	                    !last.sep &&
+	                    !last.value &&
+	                    last.start.length > 0 &&
+	                    findNonEmptyIndex(last.start) === -1 &&
+	                    (token.indent === 0 ||
+	                        last.start.every(st => st.type !== 'comment' || st.indent < token.indent))) {
+	                    if (top.type === 'document')
+	                        top.end = last.start;
+	                    else
+	                        top.items.push({ start: last.start });
+	                    token.items.splice(-1, 1);
+	                }
+	            }
+	        }
+	    }
+	    *stream() {
+	        switch (this.type) {
+	            case 'directive-line':
+	                yield { type: 'directive', offset: this.offset, source: this.source };
+	                return;
+	            case 'byte-order-mark':
+	            case 'space':
+	            case 'comment':
+	            case 'newline':
+	                yield this.sourceToken;
+	                return;
+	            case 'doc-mode':
+	            case 'doc-start': {
+	                const doc = {
+	                    type: 'document',
+	                    offset: this.offset,
+	                    start: []
+	                };
+	                if (this.type === 'doc-start')
+	                    doc.start.push(this.sourceToken);
+	                this.stack.push(doc);
+	                return;
+	            }
+	        }
+	        yield {
+	            type: 'error',
+	            offset: this.offset,
+	            message: `Unexpected ${this.type} token in YAML stream`,
+	            source: this.source
+	        };
+	    }
+	    *document(doc) {
+	        if (doc.value)
+	            return yield* this.lineEnd(doc);
+	        switch (this.type) {
+	            case 'doc-start': {
+	                if (findNonEmptyIndex(doc.start) !== -1) {
+	                    yield* this.pop();
+	                    yield* this.step();
+	                }
+	                else
+	                    doc.start.push(this.sourceToken);
+	                return;
+	            }
+	            case 'anchor':
+	            case 'tag':
+	            case 'space':
+	            case 'comment':
+	            case 'newline':
+	                doc.start.push(this.sourceToken);
+	                return;
+	        }
+	        const bv = this.startBlockValue(doc);
+	        if (bv)
+	            this.stack.push(bv);
+	        else {
+	            yield {
+	                type: 'error',
+	                offset: this.offset,
+	                message: `Unexpected ${this.type} token in YAML document`,
+	                source: this.source
+	            };
+	        }
+	    }
+	    *scalar(scalar) {
+	        if (this.type === 'map-value-ind') {
+	            const prev = getPrevProps(this.peek(2));
+	            const start = getFirstKeyStartProps(prev);
+	            let sep;
+	            if (scalar.end) {
+	                sep = scalar.end;
+	                sep.push(this.sourceToken);
+	                delete scalar.end;
+	            }
+	            else
+	                sep = [this.sourceToken];
+	            const map = {
+	                type: 'block-map',
+	                offset: scalar.offset,
+	                indent: scalar.indent,
+	                items: [{ start, key: scalar, sep }]
+	            };
+	            this.onKeyLine = true;
+	            this.stack[this.stack.length - 1] = map;
+	        }
+	        else
+	            yield* this.lineEnd(scalar);
+	    }
+	    *blockScalar(scalar) {
+	        switch (this.type) {
+	            case 'space':
+	            case 'comment':
+	            case 'newline':
+	                scalar.props.push(this.sourceToken);
+	                return;
+	            case 'scalar':
+	                scalar.source = this.source;
+	                // block-scalar source includes trailing newline
+	                this.atNewLine = true;
+	                this.indent = 0;
+	                if (this.onNewLine) {
+	                    let nl = this.source.indexOf('\n') + 1;
+	                    while (nl !== 0) {
+	                        this.onNewLine(this.offset + nl);
+	                        nl = this.source.indexOf('\n', nl) + 1;
+	                    }
+	                }
+	                yield* this.pop();
+	                break;
+	            /* istanbul ignore next should not happen */
+	            default:
+	                yield* this.pop();
+	                yield* this.step();
+	        }
+	    }
+	    *blockMap(map) {
+	        const it = map.items[map.items.length - 1];
+	        // it.sep is true-ish if pair already has key or : separator
+	        switch (this.type) {
+	            case 'newline':
+	                this.onKeyLine = false;
+	                if (it.value) {
+	                    const end = 'end' in it.value ? it.value.end : undefined;
+	                    const last = Array.isArray(end) ? end[end.length - 1] : undefined;
+	                    if (last?.type === 'comment')
+	                        end?.push(this.sourceToken);
+	                    else
+	                        map.items.push({ start: [this.sourceToken] });
+	                }
+	                else if (it.sep) {
+	                    it.sep.push(this.sourceToken);
+	                }
+	                else {
+	                    it.start.push(this.sourceToken);
+	                }
+	                return;
+	            case 'space':
+	            case 'comment':
+	                if (it.value) {
+	                    map.items.push({ start: [this.sourceToken] });
+	                }
+	                else if (it.sep) {
+	                    it.sep.push(this.sourceToken);
+	                }
+	                else {
+	                    if (this.atIndentedComment(it.start, map.indent)) {
+	                        const prev = map.items[map.items.length - 2];
+	                        const end = prev?.value?.end;
+	                        if (Array.isArray(end)) {
+	                            arrayPushArray(end, it.start);
+	                            end.push(this.sourceToken);
+	                            map.items.pop();
+	                            return;
+	                        }
+	                    }
+	                    it.start.push(this.sourceToken);
+	                }
+	                return;
+	        }
+	        if (this.indent >= map.indent) {
+	            const atMapIndent = !this.onKeyLine && this.indent === map.indent;
+	            const atNextItem = atMapIndent &&
+	                (it.sep || it.explicitKey) &&
+	                this.type !== 'seq-item-ind';
+	            // For empty nodes, assign newline-separated not indented empty tokens to following node
+	            let start = [];
+	            if (atNextItem && it.sep && !it.value) {
+	                const nl = [];
+	                for (let i = 0; i < it.sep.length; ++i) {
+	                    const st = it.sep[i];
+	                    switch (st.type) {
+	                        case 'newline':
+	                            nl.push(i);
+	                            break;
+	                        case 'space':
+	                            break;
+	                        case 'comment':
+	                            if (st.indent > map.indent)
+	                                nl.length = 0;
+	                            break;
+	                        default:
+	                            nl.length = 0;
+	                    }
+	                }
+	                if (nl.length >= 2)
+	                    start = it.sep.splice(nl[1]);
+	            }
+	            switch (this.type) {
+	                case 'anchor':
+	                case 'tag':
+	                    if (atNextItem || it.value) {
+	                        start.push(this.sourceToken);
+	                        map.items.push({ start });
+	                        this.onKeyLine = true;
+	                    }
+	                    else if (it.sep) {
+	                        it.sep.push(this.sourceToken);
+	                    }
+	                    else {
+	                        it.start.push(this.sourceToken);
+	                    }
+	                    return;
+	                case 'explicit-key-ind':
+	                    if (!it.sep && !it.explicitKey) {
+	                        it.start.push(this.sourceToken);
+	                        it.explicitKey = true;
+	                    }
+	                    else if (atNextItem || it.value) {
+	                        start.push(this.sourceToken);
+	                        map.items.push({ start, explicitKey: true });
+	                    }
+	                    else {
+	                        this.stack.push({
+	                            type: 'block-map',
+	                            offset: this.offset,
+	                            indent: this.indent,
+	                            items: [{ start: [this.sourceToken], explicitKey: true }]
+	                        });
+	                    }
+	                    this.onKeyLine = true;
+	                    return;
+	                case 'map-value-ind':
+	                    if (it.explicitKey) {
+	                        if (!it.sep) {
+	                            if (includesToken(it.start, 'newline')) {
+	                                Object.assign(it, { key: null, sep: [this.sourceToken] });
+	                            }
+	                            else {
+	                                const start = getFirstKeyStartProps(it.start);
+	                                this.stack.push({
+	                                    type: 'block-map',
+	                                    offset: this.offset,
+	                                    indent: this.indent,
+	                                    items: [{ start, key: null, sep: [this.sourceToken] }]
+	                                });
+	                            }
+	                        }
+	                        else if (it.value) {
+	                            map.items.push({ start: [], key: null, sep: [this.sourceToken] });
+	                        }
+	                        else if (includesToken(it.sep, 'map-value-ind')) {
+	                            this.stack.push({
+	                                type: 'block-map',
+	                                offset: this.offset,
+	                                indent: this.indent,
+	                                items: [{ start, key: null, sep: [this.sourceToken] }]
+	                            });
+	                        }
+	                        else if (isFlowToken(it.key) &&
+	                            !includesToken(it.sep, 'newline')) {
+	                            const start = getFirstKeyStartProps(it.start);
+	                            const key = it.key;
+	                            const sep = it.sep;
+	                            sep.push(this.sourceToken);
+	                            // @ts-expect-error type guard is wrong here
+	                            delete it.key;
+	                            // @ts-expect-error type guard is wrong here
+	                            delete it.sep;
+	                            this.stack.push({
+	                                type: 'block-map',
+	                                offset: this.offset,
+	                                indent: this.indent,
+	                                items: [{ start, key, sep }]
+	                            });
+	                        }
+	                        else if (start.length > 0) {
+	                            // Not actually at next item
+	                            it.sep = it.sep.concat(start, this.sourceToken);
+	                        }
+	                        else {
+	                            it.sep.push(this.sourceToken);
+	                        }
+	                    }
+	                    else {
+	                        if (!it.sep) {
+	                            Object.assign(it, { key: null, sep: [this.sourceToken] });
+	                        }
+	                        else if (it.value || atNextItem) {
+	                            map.items.push({ start, key: null, sep: [this.sourceToken] });
+	                        }
+	                        else if (includesToken(it.sep, 'map-value-ind')) {
+	                            this.stack.push({
+	                                type: 'block-map',
+	                                offset: this.offset,
+	                                indent: this.indent,
+	                                items: [{ start: [], key: null, sep: [this.sourceToken] }]
+	                            });
+	                        }
+	                        else {
+	                            it.sep.push(this.sourceToken);
+	                        }
+	                    }
+	                    this.onKeyLine = true;
+	                    return;
+	                case 'alias':
+	                case 'scalar':
+	                case 'single-quoted-scalar':
+	                case 'double-quoted-scalar': {
+	                    const fs = this.flowScalar(this.type);
+	                    if (atNextItem || it.value) {
+	                        map.items.push({ start, key: fs, sep: [] });
+	                        this.onKeyLine = true;
+	                    }
+	                    else if (it.sep) {
+	                        this.stack.push(fs);
+	                    }
+	                    else {
+	                        Object.assign(it, { key: fs, sep: [] });
+	                        this.onKeyLine = true;
+	                    }
+	                    return;
+	                }
+	                default: {
+	                    const bv = this.startBlockValue(map);
+	                    if (bv) {
+	                        if (bv.type === 'block-seq') {
+	                            if (!it.explicitKey &&
+	                                it.sep &&
+	                                !includesToken(it.sep, 'newline')) {
+	                                yield* this.pop({
+	                                    type: 'error',
+	                                    offset: this.offset,
+	                                    message: 'Unexpected block-seq-ind on same line with key',
+	                                    source: this.source
+	                                });
+	                                return;
+	                            }
+	                        }
+	                        else if (atMapIndent) {
+	                            map.items.push({ start });
+	                        }
+	                        this.stack.push(bv);
+	                        return;
+	                    }
+	                }
+	            }
+	        }
+	        yield* this.pop();
+	        yield* this.step();
+	    }
+	    *blockSequence(seq) {
+	        const it = seq.items[seq.items.length - 1];
+	        switch (this.type) {
+	            case 'newline':
+	                if (it.value) {
+	                    const end = 'end' in it.value ? it.value.end : undefined;
+	                    const last = Array.isArray(end) ? end[end.length - 1] : undefined;
+	                    if (last?.type === 'comment')
+	                        end?.push(this.sourceToken);
+	                    else
+	                        seq.items.push({ start: [this.sourceToken] });
+	                }
+	                else
+	                    it.start.push(this.sourceToken);
+	                return;
+	            case 'space':
+	            case 'comment':
+	                if (it.value)
+	                    seq.items.push({ start: [this.sourceToken] });
+	                else {
+	                    if (this.atIndentedComment(it.start, seq.indent)) {
+	                        const prev = seq.items[seq.items.length - 2];
+	                        const end = prev?.value?.end;
+	                        if (Array.isArray(end)) {
+	                            arrayPushArray(end, it.start);
+	                            end.push(this.sourceToken);
+	                            seq.items.pop();
+	                            return;
+	                        }
+	                    }
+	                    it.start.push(this.sourceToken);
+	                }
+	                return;
+	            case 'anchor':
+	            case 'tag':
+	                if (it.value || this.indent <= seq.indent)
+	                    break;
+	                it.start.push(this.sourceToken);
+	                return;
+	            case 'seq-item-ind':
+	                if (this.indent !== seq.indent)
+	                    break;
+	                if (it.value || includesToken(it.start, 'seq-item-ind'))
+	                    seq.items.push({ start: [this.sourceToken] });
+	                else
+	                    it.start.push(this.sourceToken);
+	                return;
+	        }
+	        if (this.indent > seq.indent) {
+	            const bv = this.startBlockValue(seq);
+	            if (bv) {
+	                this.stack.push(bv);
+	                return;
+	            }
+	        }
+	        yield* this.pop();
+	        yield* this.step();
+	    }
+	    *flowCollection(fc) {
+	        const it = fc.items[fc.items.length - 1];
+	        if (this.type === 'flow-error-end') {
+	            let top;
+	            do {
+	                yield* this.pop();
+	                top = this.peek(1);
+	            } while (top?.type === 'flow-collection');
+	        }
+	        else if (fc.end.length === 0) {
+	            switch (this.type) {
+	                case 'comma':
+	                case 'explicit-key-ind':
+	                    if (!it || it.sep)
+	                        fc.items.push({ start: [this.sourceToken] });
+	                    else
+	                        it.start.push(this.sourceToken);
+	                    return;
+	                case 'map-value-ind':
+	                    if (!it || it.value)
+	                        fc.items.push({ start: [], key: null, sep: [this.sourceToken] });
+	                    else if (it.sep)
+	                        it.sep.push(this.sourceToken);
+	                    else
+	                        Object.assign(it, { key: null, sep: [this.sourceToken] });
+	                    return;
+	                case 'space':
+	                case 'comment':
+	                case 'newline':
+	                case 'anchor':
+	                case 'tag':
+	                    if (!it || it.value)
+	                        fc.items.push({ start: [this.sourceToken] });
+	                    else if (it.sep)
+	                        it.sep.push(this.sourceToken);
+	                    else
+	                        it.start.push(this.sourceToken);
+	                    return;
+	                case 'alias':
+	                case 'scalar':
+	                case 'single-quoted-scalar':
+	                case 'double-quoted-scalar': {
+	                    const fs = this.flowScalar(this.type);
+	                    if (!it || it.value)
+	                        fc.items.push({ start: [], key: fs, sep: [] });
+	                    else if (it.sep)
+	                        this.stack.push(fs);
+	                    else
+	                        Object.assign(it, { key: fs, sep: [] });
+	                    return;
+	                }
+	                case 'flow-map-end':
+	                case 'flow-seq-end':
+	                    fc.end.push(this.sourceToken);
+	                    return;
+	            }
+	            const bv = this.startBlockValue(fc);
+	            /* istanbul ignore else should not happen */
+	            if (bv)
+	                this.stack.push(bv);
+	            else {
+	                yield* this.pop();
+	                yield* this.step();
+	            }
+	        }
+	        else {
+	            const parent = this.peek(2);
+	            if (parent.type === 'block-map' &&
+	                ((this.type === 'map-value-ind' && parent.indent === fc.indent) ||
+	                    (this.type === 'newline' &&
+	                        !parent.items[parent.items.length - 1].sep))) {
+	                yield* this.pop();
+	                yield* this.step();
+	            }
+	            else if (this.type === 'map-value-ind' &&
+	                parent.type !== 'flow-collection') {
+	                const prev = getPrevProps(parent);
+	                const start = getFirstKeyStartProps(prev);
+	                fixFlowSeqItems(fc);
+	                const sep = fc.end.splice(1, fc.end.length);
+	                sep.push(this.sourceToken);
+	                const map = {
+	                    type: 'block-map',
+	                    offset: fc.offset,
+	                    indent: fc.indent,
+	                    items: [{ start, key: fc, sep }]
+	                };
+	                this.onKeyLine = true;
+	                this.stack[this.stack.length - 1] = map;
+	            }
+	            else {
+	                yield* this.lineEnd(fc);
+	            }
+	        }
+	    }
+	    flowScalar(type) {
+	        if (this.onNewLine) {
+	            let nl = this.source.indexOf('\n') + 1;
+	            while (nl !== 0) {
+	                this.onNewLine(this.offset + nl);
+	                nl = this.source.indexOf('\n', nl) + 1;
+	            }
+	        }
+	        return {
+	            type,
+	            offset: this.offset,
+	            indent: this.indent,
+	            source: this.source
+	        };
+	    }
+	    startBlockValue(parent) {
+	        switch (this.type) {
+	            case 'alias':
+	            case 'scalar':
+	            case 'single-quoted-scalar':
+	            case 'double-quoted-scalar':
+	                return this.flowScalar(this.type);
+	            case 'block-scalar-header':
+	                return {
+	                    type: 'block-scalar',
+	                    offset: this.offset,
+	                    indent: this.indent,
+	                    props: [this.sourceToken],
+	                    source: ''
+	                };
+	            case 'flow-map-start':
+	            case 'flow-seq-start':
+	                return {
+	                    type: 'flow-collection',
+	                    offset: this.offset,
+	                    indent: this.indent,
+	                    start: this.sourceToken,
+	                    items: [],
+	                    end: []
+	                };
+	            case 'seq-item-ind':
+	                return {
+	                    type: 'block-seq',
+	                    offset: this.offset,
+	                    indent: this.indent,
+	                    items: [{ start: [this.sourceToken] }]
+	                };
+	            case 'explicit-key-ind': {
+	                this.onKeyLine = true;
+	                const prev = getPrevProps(parent);
+	                const start = getFirstKeyStartProps(prev);
+	                start.push(this.sourceToken);
+	                return {
+	                    type: 'block-map',
+	                    offset: this.offset,
+	                    indent: this.indent,
+	                    items: [{ start, explicitKey: true }]
+	                };
+	            }
+	            case 'map-value-ind': {
+	                this.onKeyLine = true;
+	                const prev = getPrevProps(parent);
+	                const start = getFirstKeyStartProps(prev);
+	                return {
+	                    type: 'block-map',
+	                    offset: this.offset,
+	                    indent: this.indent,
+	                    items: [{ start, key: null, sep: [this.sourceToken] }]
+	                };
+	            }
+	        }
+	        return null;
+	    }
+	    atIndentedComment(start, indent) {
+	        if (this.type !== 'comment')
+	            return false;
+	        if (this.indent <= indent)
+	            return false;
+	        return start.every(st => st.type === 'newline' || st.type === 'space');
+	    }
+	    *documentEnd(docEnd) {
+	        if (this.type !== 'doc-mode') {
+	            if (docEnd.end)
+	                docEnd.end.push(this.sourceToken);
+	            else
+	                docEnd.end = [this.sourceToken];
+	            if (this.type === 'newline')
+	                yield* this.pop();
+	        }
+	    }
+	    *lineEnd(token) {
+	        switch (this.type) {
+	            case 'comma':
+	            case 'doc-start':
+	            case 'doc-end':
+	            case 'flow-seq-end':
+	            case 'flow-map-end':
+	            case 'map-value-ind':
+	                yield* this.pop();
+	                yield* this.step();
+	                break;
+	            case 'newline':
+	                this.onKeyLine = false;
+	            // fallthrough
+	            case 'space':
+	            case 'comment':
+	            default:
+	                // all other values are errors
+	                if (token.end)
+	                    token.end.push(this.sourceToken);
+	                else
+	                    token.end = [this.sourceToken];
+	                if (this.type === 'newline')
+	                    yield* this.pop();
+	        }
+	    }
+	}
+
+	parser.Parser = Parser;
+	return parser;
+}
+
+var publicApi = {};
+
+var hasRequiredPublicApi;
+
+function requirePublicApi () {
+	if (hasRequiredPublicApi) return publicApi;
+	hasRequiredPublicApi = 1;
+
+	var composer = requireComposer();
+	var Document = requireDocument();
+	var errors = requireErrors();
+	var log = requireLog();
+	var identity = requireIdentity();
+	var lineCounter = requireLineCounter();
+	var parser = requireParser();
+
+	function parseOptions(options) {
+	    const prettyErrors = options.prettyErrors !== false;
+	    const lineCounter$1 = options.lineCounter || (prettyErrors && new lineCounter.LineCounter()) || null;
+	    return { lineCounter: lineCounter$1, prettyErrors };
+	}
+	/**
+	 * Parse the input as a stream of YAML documents.
+	 *
+	 * Documents should be separated from each other by `...` or `---` marker lines.
+	 *
+	 * @returns If an empty `docs` array is returned, it will be of type
+	 *   EmptyStream and contain additional stream information. In
+	 *   TypeScript, you should use `'empty' in docs` as a type guard for it.
+	 */
+	function parseAllDocuments(source, options = {}) {
+	    const { lineCounter, prettyErrors } = parseOptions(options);
+	    const parser$1 = new parser.Parser(lineCounter?.addNewLine);
+	    const composer$1 = new composer.Composer(options);
+	    const docs = Array.from(composer$1.compose(parser$1.parse(source)));
+	    if (prettyErrors && lineCounter)
+	        for (const doc of docs) {
+	            doc.errors.forEach(errors.prettifyError(source, lineCounter));
+	            doc.warnings.forEach(errors.prettifyError(source, lineCounter));
+	        }
+	    if (docs.length > 0)
+	        return docs;
+	    return Object.assign([], { empty: true }, composer$1.streamInfo());
+	}
+	/** Parse an input string into a single YAML.Document */
+	function parseDocument(source, options = {}) {
+	    const { lineCounter, prettyErrors } = parseOptions(options);
+	    const parser$1 = new parser.Parser(lineCounter?.addNewLine);
+	    const composer$1 = new composer.Composer(options);
+	    // `doc` is always set by compose.end(true) at the very latest
+	    let doc = null;
+	    for (const _doc of composer$1.compose(parser$1.parse(source), true, source.length)) {
+	        if (!doc)
+	            doc = _doc;
+	        else if (doc.options.logLevel !== 'silent') {
+	            doc.errors.push(new errors.YAMLParseError(_doc.range.slice(0, 2), 'MULTIPLE_DOCS', 'Source contains multiple documents; please use YAML.parseAllDocuments()'));
+	            break;
+	        }
+	    }
+	    if (prettyErrors && lineCounter) {
+	        doc.errors.forEach(errors.prettifyError(source, lineCounter));
+	        doc.warnings.forEach(errors.prettifyError(source, lineCounter));
+	    }
+	    return doc;
+	}
+	function parse(src, reviver, options) {
+	    let _reviver = undefined;
+	    if (typeof reviver === 'function') {
+	        _reviver = reviver;
+	    }
+	    else if (options === undefined && reviver && typeof reviver === 'object') {
+	        options = reviver;
+	    }
+	    const doc = parseDocument(src, options);
+	    if (!doc)
+	        return null;
+	    doc.warnings.forEach(warning => log.warn(doc.options.logLevel, warning));
+	    if (doc.errors.length > 0) {
+	        if (doc.options.logLevel !== 'silent')
+	            throw doc.errors[0];
+	        else
+	            doc.errors = [];
+	    }
+	    return doc.toJS(Object.assign({ reviver: _reviver }, options));
+	}
+	function stringify(value, replacer, options) {
+	    let _replacer = null;
+	    if (typeof replacer === 'function' || Array.isArray(replacer)) {
+	        _replacer = replacer;
+	    }
+	    else if (options === undefined && replacer) {
+	        options = replacer;
+	    }
+	    if (typeof options === 'string')
+	        options = options.length;
+	    if (typeof options === 'number') {
+	        const indent = Math.round(options);
+	        options = indent < 1 ? undefined : indent > 8 ? { indent: 8 } : { indent };
+	    }
+	    if (value === undefined) {
+	        const { keepUndefined } = options ?? replacer ?? {};
+	        if (!keepUndefined)
+	            return undefined;
+	    }
+	    if (identity.isDocument(value) && !_replacer)
+	        return value.toString(options);
+	    return new Document.Document(value, _replacer, options).toString(options);
+	}
+
+	publicApi.parse = parse;
+	publicApi.parseAllDocuments = parseAllDocuments;
+	publicApi.parseDocument = parseDocument;
+	publicApi.stringify = stringify;
+	return publicApi;
+}
+
+var hasRequiredDist;
+
+function requireDist () {
+	if (hasRequiredDist) return dist;
+	hasRequiredDist = 1;
+
+	var composer = requireComposer();
+	var Document = requireDocument();
+	var Schema = requireSchema();
+	var errors = requireErrors();
+	var Alias = requireAlias();
+	var identity = requireIdentity();
+	var Pair = requirePair();
+	var Scalar = requireScalar();
+	var YAMLMap = requireYAMLMap();
+	var YAMLSeq = requireYAMLSeq();
+	var cst = requireCst();
+	var lexer = requireLexer();
+	var lineCounter = requireLineCounter();
+	var parser = requireParser();
+	var publicApi = requirePublicApi();
+	var visit = requireVisit();
+
+
+
+	dist.Composer = composer.Composer;
+	dist.Document = Document.Document;
+	dist.Schema = Schema.Schema;
+	dist.YAMLError = errors.YAMLError;
+	dist.YAMLParseError = errors.YAMLParseError;
+	dist.YAMLWarning = errors.YAMLWarning;
+	dist.Alias = Alias.Alias;
+	dist.isAlias = identity.isAlias;
+	dist.isCollection = identity.isCollection;
+	dist.isDocument = identity.isDocument;
+	dist.isMap = identity.isMap;
+	dist.isNode = identity.isNode;
+	dist.isPair = identity.isPair;
+	dist.isScalar = identity.isScalar;
+	dist.isSeq = identity.isSeq;
+	dist.Pair = Pair.Pair;
+	dist.Scalar = Scalar.Scalar;
+	dist.YAMLMap = YAMLMap.YAMLMap;
+	dist.YAMLSeq = YAMLSeq.YAMLSeq;
+	dist.CST = cst;
+	dist.Lexer = lexer.Lexer;
+	dist.LineCounter = lineCounter.LineCounter;
+	dist.Parser = parser.Parser;
+	dist.parse = publicApi.parse;
+	dist.parseAllDocuments = publicApi.parseAllDocuments;
+	dist.parseDocument = publicApi.parseDocument;
+	dist.stringify = publicApi.stringify;
+	dist.visit = visit.visit;
+	dist.visitAsync = visit.visitAsync;
+	return dist;
+}
+
+var distExports = requireDist();
+
+// The only entry points for structured-text parsing of lockfiles (SPEC §9).
+// YAML: core schema, no tags of any kind, no anchors/aliases, no merge keys,
+// unique keys. Anything unusual is rejected rather than interpreted.
+/** Real lockfiles nest ~4 deep. yaml's composer is superlinear on deep flow nesting. */
+const MAX_FLOW_DEPTH = 64;
+const MAX_INDENT = 256;
+const reason = firstLine;
+/**
+ * Linear pre-pass using yaml's own Lexer (same tokenisation as the parser), so
+ * quoted brackets and comments are not miscounted. Rejects deep flow nesting and
+ * deep indentation before the composer, which takes minutes on ~100 KB of
+ * `{a: {a: …}}` and cannot be interrupted (design D4).
+ */
+function assertShallow(text) {
+    let depth = 0;
+    for (const token of new distExports.Lexer().lex(text)) {
+        if (token === '{' || token === '[') {
+            depth++;
+            if (depth > MAX_FLOW_DEPTH)
+                throw new SafeParseError(`YAML nesting deeper than ${MAX_FLOW_DEPTH}`);
+        }
+        else if (token === '}' || token === ']') {
+            depth = Math.max(0, depth - 1);
         }
     }
-    await Promise.all(batchCves(misses).map(async (batch) => {
-        const fail = (code, cause) => {
-            for (const cve of batch)
-                if (!results.has(cve))
-                    results.set(cve, { status: 'unknown', code, cause });
+    let lineStart = 0;
+    while (lineStart < text.length) {
+        let i = lineStart;
+        while (text.charCodeAt(i) === 0x20)
+            i++;
+        if (i - lineStart > MAX_INDENT)
+            throw new SafeParseError(`YAML indentation deeper than ${MAX_INDENT} columns`);
+        const next = text.indexOf('\n', i);
+        lineStart = next === -1 ? text.length : next + 1;
+    }
+}
+function parseYamlSafe(text) {
+    try {
+        assertShallow(text);
+        const doc = distExports.parseDocument(text, {
+            schema: 'core',
+            customTags: [],
+            merge: false,
+            // yaml's uniqueKeys check is quadratic (40k keys: 32 s); duplicates are
+            // detected below in linear time instead.
+            uniqueKeys: false,
+            prettyErrors: false,
+            strict: true,
+        });
+        const problem = doc.errors[0] ?? doc.warnings[0];
+        if (problem)
+            throw new SafeParseError(`invalid YAML: ${reason(problem)}`);
+        distExports.visit(doc, (key, node) => {
+            if (distExports.isAlias(node))
+                throw new SafeParseError('YAML aliases are not allowed');
+            if (distExports.isNode(node)) {
+                if (node.tag !== undefined)
+                    throw new SafeParseError(`YAML tags are not allowed (${node.tag})`);
+                if (node.anchor !== undefined)
+                    throw new SafeParseError('YAML anchors are not allowed');
+            }
+            if (distExports.isMap(node)) {
+                const seen = new Set();
+                for (const item of node.items) {
+                    if (!distExports.isScalar(item.key))
+                        throw new SafeParseError('YAML complex keys are not allowed');
+                    const k = String(item.key.value);
+                    if (seen.has(k))
+                        throw new SafeParseError(`duplicate YAML key: ${k.slice(0, 80)}`);
+                    seen.add(k);
+                }
+            }
+            if (distExports.isPair(node) && distExports.isScalar(node.key) && node.key.value === '<<') {
+                throw new SafeParseError('YAML merge keys are not allowed');
+            }
+            return undefined;
+        });
+        return doc.toJS({ maxAliasCount: 0 });
+    }
+    catch (error) {
+        if (error instanceof SafeParseError)
+            throw error;
+        throw new SafeParseError(`invalid YAML: ${reason(error)}`);
+    }
+}
+
+// Source diagnostic catalogue (M2 and M3 requirements.md → "Source diagnostic catalogue").
+// Every failure in src/sources becomes one of these; nothing is dropped silently.
+const MAX_SUBJECTS = 50;
+const MAX_MESSAGE_CHARS = 200;
+/** Causes produced by the HTTP client for any failed request. `http-<n>` is matched by prefix. */
+const REQUEST_CAUSES = [
+    'network',
+    'timeout',
+    'too-large',
+    'invalid-json',
+    'schema',
+    'content-type',
+    'redirect-refused',
+    'not-https',
+    'host-refused',
+    'circuit-open',
+    'deadline',
+    'internal',
+];
+const request = (impact, source) => ({
+    impact,
+    source,
+    causes: REQUEST_CAUSES,
+    http: true,
+});
+const CATALOGUE = {
+    'osv-unavailable': request('unverified', 'osv'),
+    'osv-incomplete': {
+        impact: 'unverified',
+        source: 'osv',
+        causes: ['limit', 'schema'],
+        http: false,
+    },
+    'osv-record-unavailable': {
+        ...request('degraded', 'osv'),
+        causes: [...REQUEST_CAUSES, 'invalid-id'],
+    },
+    'osv-record-mismatch': { impact: 'degraded', source: 'osv', causes: ['schema'], http: false },
+    'too-many-packages': { impact: 'unverified', source: 'osv', causes: ['limit'], http: false },
+    'too-many-advisories': { impact: 'degraded', source: 'osv', causes: ['limit'], http: false },
+    'kev-unavailable': request('degraded', 'kev'),
+    'epss-unavailable': request('degraded', 'epss'),
+    'epss-incomplete': { impact: 'degraded', source: 'epss', causes: ['limit'], http: false },
+    'cvss-unparseable': { impact: 'degraded', source: 'osv', causes: ['unparseable'], http: false },
+    'version-unorderable': {
+        impact: 'degraded',
+        source: 'osv',
+        causes: ['unorderable'],
+        http: false,
+    },
+    'cache-rejected': {
+        impact: 'info',
+        source: 'cache',
+        causes: ['schema', 'stale', 'key-mismatch'],
+        http: false,
+    },
+    // M3 (registry data and trust checks)
+    'npm-unavailable': request('unverified', 'npm'),
+    'npm-version-unavailable': request('degraded', 'npm'),
+    'npm-downloads-unavailable': request('degraded', 'npm'),
+    'pypi-unavailable': request('unverified', 'pypi'),
+    'pypi-version-unavailable': request('degraded', 'pypi'),
+    'pypi-provenance-unavailable': {
+        ...request('degraded', 'pypi'),
+        causes: [...REQUEST_CAUSES, 'limit'],
+    },
+    'too-many-registry-lookups': {
+        impact: 'unverified',
+        source: 'registry',
+        causes: ['limit'],
+        http: false,
+    },
+    'not-looked-up': {
+        impact: 'unverified',
+        source: 'registry',
+        causes: ['private-source'],
+        http: false,
+    },
+    'publish-time-invalid': {
+        impact: 'degraded',
+        source: 'registry',
+        causes: ['clock-skew', 'schema'],
+        http: false,
+    },
+    'popular-list-invalid': {
+        impact: 'degraded',
+        source: 'popular',
+        causes: ['schema'],
+        http: false,
+    },
+};
+function isAllowedCause(code, cause) {
+    const row = CATALOGUE[code];
+    return row.causes.includes(cause) || (row.http && /^http-\d{3}$/.test(cause));
+}
+function truncate$1(text) {
+    const chars = Array.from(text);
+    return chars.length > MAX_MESSAGE_CHARS
+        ? `${chars.slice(0, MAX_MESSAGE_CHARS - 1).join('')}…`
+        : text;
+}
+/** Builds a diagnostic; throws on a cause outside the catalogue row (a programming error). */
+function sourceDiagnostic(code, cause, subjects, message) {
+    if (!isAllowedCause(code, cause)) {
+        throw new Error(`cause "${cause}" is not allowed for ${code}`);
+    }
+    const row = CATALOGUE[code];
+    return {
+        code,
+        impact: row.impact,
+        source: row.source,
+        cause,
+        subjects: subjects.slice(0, MAX_SUBJECTS),
+        subjectCount: subjects.length,
+        message: truncate$1(message),
+    };
+}
+/** Stable identity of one DependencyChange: `lockfile\0name\0version`. */
+function changeKey(change) {
+    return `${change.lockfile}\u0000${change.pkg.name}\u0000${change.pkg.version}`;
+}
+
+// Cache for public API responses (SPEC §4 TTLs, §9 cache integrity; design D3).
+// Entries are keyed per source, UTC date and the SHA-256 of a canonical request
+// identity, and every read is revalidated with the same zod schema as the live
+// response. M2 ships only an in-run memory store: a persistent store needs its
+// own trust boundary (M6), because other steps in a PR workflow run PR code and
+// could write a well-formed lie that validation cannot detect.
+const HOUR = 3_600_000;
+const TTL_MS = Object.freeze({
+    osvq: 6 * HOUR,
+    osvr: 6 * HOUR,
+    kev: 24 * HOUR,
+    epss: 24 * HOUR,
+    npm: 24 * HOUR,
+    npmv: 24 * HOUR,
+    npmdl: 24 * HOUR,
+    pypi: 24 * HOUR,
+    pypiv: 24 * HOUR,
+    pypiprov: 24 * HOUR,
+});
+class MemoryStore {
+    map = new Map();
+    get(key) {
+        return Promise.resolve(this.map.get(key) ?? null);
+    }
+    set(key, text) {
+        this.map.set(key, text);
+        return Promise.resolve();
+    }
+    delete(key) {
+        this.map.delete(key);
+        return Promise.resolve();
+    }
+}
+/** `<source>-<YYYY-MM-DD UTC>-<sha256 hex>`; never contains request text (M2-AC4.2). */
+function cacheKey(source, identity, now) {
+    const day = new Date(now).toISOString().slice(0, 10);
+    const hash = createHash('sha256').update(`${source}\u0000${identity}`).digest('hex');
+    return `${source}-${day}-${hash}`;
+}
+const ENVELOPE_VERSION = 1;
+class Cache {
+    store;
+    now;
+    onRejected;
+    debug;
+    constructor(store, now, onRejected, 
+    /** Debug line sink (M2-AC1.10); null disables. Lines never carry the identity. */
+    debug = null) {
+        this.store = store;
+        this.now = now;
+        this.onRejected = onRejected;
+        this.debug = debug;
+    }
+    /** The validated payload, or null on a miss or a rejected entry (M2-AC4.3). */
+    async get(source, identity, schema) {
+        const now = this.now();
+        const key = cacheKey(source, identity, now);
+        const text = await this.store.get(key);
+        if (text === null) {
+            this.debug?.(`depgate: cache miss ${source}`);
+            return null;
+        }
+        const reject = async (cause) => {
+            this.debug?.(`depgate: cache miss ${source} (rejected: ${cause})`);
+            await this.store.delete(key);
+            this.onRejected(sourceDiagnostic('cache-rejected', cause, [], `cached ${source} entry rejected (${cause}); refetched`));
+            return null;
         };
-        const res = await http.getJson(`${EPSS_URL}${batch.join(',')}`, epssEnvelopeSchema);
-        if (!res.ok)
-            return fail('epss-unavailable', res.cause);
-        const wanted = new Set(batch);
-        const rows = [];
-        for (const raw of res.value.data) {
-            const r = validate(epssRowSchema, raw);
-            if (!r.ok || !wanted.has(r.value.cve))
-                return fail('epss-unavailable', 'schema');
-            rows.push({ raw, row: r.value });
+        let envelope;
+        try {
+            envelope = JSON.parse(text);
         }
-        for (const { raw, row } of rows) {
-            results.set(row.cve, { status: 'scored', row });
-            date ??= row.date;
-            await cache.set('epss', row.cve, epssCacheItemSchema, raw);
+        catch {
+            return reject('schema');
         }
-        const complete = res.value.total <= res.value.data.length;
-        for (const cve of batch) {
-            if (results.has(cve))
-                continue;
-            if (complete) {
-                results.set(cve, { status: 'none' });
-                await cache.set('epss', cve, epssCacheItemSchema, { none: true });
-            }
-            else {
-                results.set(cve, { status: 'unknown', code: 'epss-incomplete', cause: 'limit' });
-            }
+        if (typeof envelope !== 'object' || envelope === null)
+            return reject('schema');
+        const e = envelope;
+        if (e.v !== ENVELOPE_VERSION || typeof e.storedAt !== 'number' || typeof e.key !== 'string') {
+            return reject('schema');
         }
-    }));
-    return { results, date };
+        if (e.key !== key)
+            return reject('key-mismatch');
+        if (e.storedAt > now || now - e.storedAt > TTL_MS[source])
+            return reject('stale');
+        const checked = schema.safeParse(e.payload);
+        if (!checked.success)
+            return reject('schema');
+        this.debug?.(`depgate: cache hit ${source}`);
+        return checked.data;
+    }
+    /** Stores the raw live payload, only if it passes the same schema (M2-AC4.5). */
+    async set(source, identity, schema, payload) {
+        if (!schema.safeParse(payload).success)
+            return;
+        const now = this.now();
+        const key = cacheKey(source, identity, now);
+        await this.store.set(key, JSON.stringify({ v: ENVELOPE_VERSION, key, storedAt: now, payload }));
+    }
 }
 
 // The only network call site in depgate (M2 design D1). It has no allowlist of
@@ -37474,8 +46087,9 @@ async function send(fetchImpl, url, init, opts) {
 // a per-host circuit breaker, a run-wide abort (deadline), strict JSON + zod.
 // Failures are typed causes; nothing partially trusted is ever returned. M3 adds
 // getJsonOrNotFound: the only way to learn "this does not exist", and only from a
-// clean 404 (M3 design D5), because `not-found` blocks in M4.
-/** Every host depgate may contact (M2 + M3). README "Network access" lists the same set (test-enforced). */
+// clean 404 (M3 design D5), because `not-found` blocks in M4. M4 adds getGitHubJson,
+// the only method that sends a token: to api.github.com, refusing every redirect.
+/** Every host depgate may contact (M2 to M4). README "Network access" lists the same set (test-enforced). */
 const ALLOWED_HOSTS = Object.freeze(new Set([
     'api.osv.dev',
     'api.first.org',
@@ -37483,6 +46097,7 @@ const ALLOWED_HOSTS = Object.freeze(new Set([
     'registry.npmjs.org',
     'api.npmjs.org',
     'pypi.org',
+    'api.github.com',
 ]));
 /** Largest 404 body considered for a not-found signature match. */
 const MAX_NOT_FOUND_BYTES = 4096;
@@ -37494,6 +46109,8 @@ const MAX_RETRY_AFTER_MS = 10_000;
 const MAX_CONCURRENT = 8;
 const MAX_REDIRECTS = 3;
 const BREAKER_THRESHOLD = 5;
+const GITHUB_ORIGIN = 'https://api.github.com';
+const GITHUB_API_VERSION = '2026-03-10';
 const FIXED_HEADERS = { Accept: 'application/json', 'User-Agent': 'depgate' };
 /** M2-AC1.2: HTTPS, allowlisted host, no credentials, default port. */
 function checkUrl(raw, base) {
@@ -37630,7 +46247,9 @@ function createHttpClient(partial = {}) {
                 if ([301, 302, 303, 307, 308].includes(status)) {
                     log(init.method, current, String(status), started, 0, attempt);
                     const location = res.headers.get('location');
-                    const next = location === null ? null : checkUrl(location, current);
+                    const next = location === null || 'Authorization' in request.headers
+                        ? null
+                        : checkUrl(location, current);
                     if (next === null || !next.ok || hop + 1 > MAX_REDIRECTS) {
                         return {
                             ok: false,
@@ -37746,8 +46365,2376 @@ function createHttpClient(partial = {}) {
             headers: { ...FIXED_HEADERS, 'Content-Type': 'application/json' },
             body: JSON.stringify(body),
         }, schema)),
+        getGitHubJson: async (path, token, schema) => {
+            const url = URL.parse(path, GITHUB_ORIGIN);
+            if (!path.startsWith('/') || url?.origin !== GITHUB_ORIGIN)
+                return { ok: false, cause: 'host-refused' };
+            return plain(await request(url.href, {
+                method: 'GET',
+                headers: {
+                    ...FIXED_HEADERS,
+                    Accept: 'application/vnd.github+json',
+                    'X-GitHub-Api-Version': GITHUB_API_VERSION,
+                    Authorization: `Bearer ${token}`,
+                },
+            }, schema));
+        },
         abortAll: () => run.abort(),
     };
+}
+
+// Registry facts: the contract between the registry sources (npm.ts, pypi.ts) and
+// the trust rules (src/trust). Sources fill it from validated responses or
+// projections; rules read it. Every gap is explicit (null or a cause), never a
+// reassuring default (M3 design → Types, D5–D7).
+/** npm names keep their case (legacy `JSONStream`); PyPI names are PEP 503-normalised by M1. */
+const lookupKey = (ecosystem, lookupName) => `${ecosystem}\u0000${lookupName}`;
+
+// zod schemas for every response M2 reads (design D2). They validate each field
+// M2 uses, with types and bounds; unknown keys are stripped so new upstream fields
+// don't break depgate, but a known field of the wrong type rejects the whole
+// response (SPEC §4: reject rather than guess). The cache stores raw live items and
+// revalidates them with these same item schemas (M2-AC4.3).
+const MAX_TEXT = 1024 * 1024;
+const MAX_FIELD$1 = 64 * 1024;
+const MAX_ITEMS = 100_000;
+/** Advisory ids and aliases (M2-AC2.5, M2-AC3.1). */
+const ADVISORY_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
+const CVE_ID = /^CVE-\d{4}-\d{4,19}$/;
+const TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/;
+const DATE$2 = /^\d{4}-\d{2}-\d{2}$/;
+const PROBABILITY = /^(0(\.\d+)?|1(\.0+)?)$/;
+const text$1 = (max = MAX_FIELD$1) => string$1().max(max);
+const id = string$1().regex(ADVISORY_ID);
+const timestamp = string$1().max(64).regex(TIMESTAMP);
+// --- OSV -------------------------------------------------------------------
+const osvEventSchema = object({
+    introduced: text$1(256).optional(),
+    fixed: text$1(256).optional(),
+    last_affected: text$1(256).optional(),
+    limit: text$1(256).optional(),
+})
+    .refine((e) => [e.introduced, e.fixed, e.last_affected, e.limit].filter((v) => v !== undefined).length === 1, { message: 'an event has exactly one of introduced, fixed, last_affected, limit' });
+const osvRangeSchema = object({
+    type: text$1(64),
+    repo: text$1(2048).optional(),
+    events: array(osvEventSchema).min(1).max(MAX_ITEMS),
+});
+const osvSeveritySchema = object({ type: text$1(64), score: text$1(512) });
+const osvAffectedSchema = object({
+    package: object({ ecosystem: text$1(256), name: text$1(1024), purl: text$1(2048).optional() })
+        .optional(),
+    severity: array(osvSeveritySchema).max(100).optional(),
+    ranges: array(osvRangeSchema).max(10_000).optional(),
+    versions: array(text$1(1024)).max(MAX_ITEMS).optional(),
+});
+const osvRecordSchema = object({
+    id,
+    modified: timestamp,
+    published: timestamp.optional(),
+    withdrawn: timestamp.optional(),
+    aliases: array(id).max(1000).optional(),
+    summary: text$1(MAX_TEXT).optional(),
+    severity: array(osvSeveritySchema).max(100).optional(),
+    affected: array(osvAffectedSchema).max(10_000).optional(),
+    database_specific: object({ severity: unknown$1().optional() }).optional(),
+});
+/** One querybatch result. Ids are pattern-checked by the caller, so a bad id is kept, not lost. */
+const osvQueryResultSchema = object({
+    vulns: array(object({ id: text$1(256), modified: timestamp }))
+        .max(MAX_ITEMS)
+        .optional(),
+    next_page_token: text$1(4096).optional(),
+});
+const osvQueryBatchSchema = object({
+    results: array(osvQueryResultSchema).max(1000),
+});
+// --- EPSS ------------------------------------------------------------------
+const epssRowSchema = object({
+    cve: string$1().regex(CVE_ID),
+    epss: string$1().max(32).regex(PROBABILITY).transform(Number),
+    percentile: string$1().max(32).regex(PROBABILITY).transform(Number),
+    date: string$1().regex(DATE$2),
+});
+const epssResponseSchema = object({
+    status: literal('OK'),
+    total: number().int().nonnegative(),
+    offset: number().int().nonnegative(),
+    limit: number().int().nonnegative(),
+    data: array(epssRowSchema).max(10_000),
+});
+// --- KEV -------------------------------------------------------------------
+const kevItemSchema = object({
+    cveID: string$1().regex(CVE_ID),
+    vendorProject: text$1(),
+    product: text$1(),
+    vulnerabilityName: text$1(),
+    dateAdded: string$1().regex(DATE$2),
+    shortDescription: text$1(),
+    requiredAction: text$1(),
+    dueDate: string$1().regex(DATE$2),
+    knownRansomwareCampaignUse: text$1(64).optional(),
+});
+const kevFeedSchema = object({
+    catalogVersion: text$1(64),
+    dateReleased: text$1(64),
+    count: number().int().nonnegative(),
+    vulnerabilities: array(kevItemSchema).max(MAX_ITEMS),
+})
+    .refine((f) => f.count === f.vulnerabilities.length, {
+    message: 'count must equal vulnerabilities.length',
+});
+/** Never throws; a failure carries only the cause (no response text reaches diagnostics). */
+function validate(schema, value) {
+    const result = schema.safeParse(value);
+    return result.success ? { ok: true, value: result.data } : { ok: false, cause: 'schema' };
+}
+/** EPSS envelope with rows left raw, so each row can be validated and cached as received. */
+const epssEnvelopeSchema = epssResponseSchema.extend({
+    data: array(unknown$1()).max(10_000),
+});
+/** Cached EPSS item: the raw live row, or a marker that a complete batch had no row. */
+const epssCacheItemSchema = union([epssRowSchema, object({ none: literal(true) })]);
+
+// PEP 440 parsing and ordering (PyPI), for fix selection (design D8). Pure; no
+// dependency. Follows the PEP 440 appendix regex (case-insensitive, implicit forms)
+// and the ordering used by the reference implementation: the public version is
+// compared first; the local label only breaks ties.
+const MAX_CHARS$1 = 256;
+const PEP440 = /^\s*v?(?:(?:(\d+)!)?(\d+(?:\.\d+)*)([-_.]?(a|b|c|rc|alpha|beta|pre|preview)[-_.]?(\d+)?)?((?:-(\d+))|(?:[-_.]?(post|rev|r)[-_.]?(\d+)?))?([-_.]?(dev)[-_.]?(\d+)?)?)(?:\+([a-z0-9]+(?:[-_.][a-z0-9]+)*))?\s*$/i;
+function preLetter(raw) {
+    const l = raw.toLowerCase();
+    if (l === 'a' || l === 'alpha')
+        return 'a';
+    if (l === 'b' || l === 'beta')
+        return 'b';
+    return 'rc'; // c, rc, pre, preview
+}
+function parsePep440(value) {
+    if (value.length === 0 || value.length > MAX_CHARS$1)
+        return null;
+    const m = PEP440.exec(value);
+    if (!m)
+        return null;
+    const release = (m[2] ?? '').split('.').map((p) => BigInt(p));
+    while (release.length > 1 && release.at(-1) === 0n)
+        release.pop();
+    const postNumber = m[7] ?? m[9];
+    return {
+        epoch: BigInt(m[1] ?? 0),
+        release,
+        pre: m[4] === undefined ? null : [preLetter(m[4]), BigInt(m[5] ?? 0)],
+        post: m[6] === undefined ? null : BigInt(postNumber ?? 0),
+        dev: m[10] === undefined ? null : BigInt(m[12] ?? 0),
+        local: m[13] === undefined
+            ? null
+            : m[13]
+                .toLowerCase()
+                .split(/[-_.]/)
+                .map((s) => (/^\d+$/.test(s) ? BigInt(s) : s)),
+    };
+}
+function cmp(a, b) {
+    return a < b ? -1 : a > b ? 1 : 0;
+}
+const PRE_RANK = { a: 0, b: 1, rc: 2 };
+const NEG = Number.NEGATIVE_INFINITY;
+const POS = Number.POSITIVE_INFINITY;
+/** Sort key for the pre-release slot (dev-only releases sort before any pre-release). */
+function preKey(v) {
+    if (v.pre === null && v.post === null && v.dev !== null)
+        return [NEG, 0n];
+    if (v.pre === null)
+        return [POS, 0n];
+    return [PRE_RANK[v.pre[0]], v.pre[1]];
+}
+function compareLocal(a, b) {
+    if (a === null || b === null)
+        return a === b ? 0 : a === null ? -1 : 1;
+    const n = Math.min(a.length, b.length);
+    for (let i = 0; i < n; i++) {
+        const x = a[i] ?? '';
+        const y = b[i] ?? '';
+        if (typeof x === 'bigint' && typeof y === 'bigint') {
+            if (x !== y)
+                return cmp(x, y);
+        }
+        else if (typeof x === 'bigint') {
+            return 1; // numeric segments sort after alphanumeric ones
+        }
+        else if (typeof y === 'bigint') {
+            return -1;
+        }
+        else if (x !== y) {
+            return cmp(x, y);
+        }
+    }
+    return a.length - b.length;
+}
+function comparePep440(a, b) {
+    let c = cmp(a.epoch, b.epoch);
+    if (c !== 0)
+        return c;
+    const n = Math.max(a.release.length, b.release.length);
+    for (let i = 0; i < n; i++) {
+        c = cmp(a.release[i] ?? 0n, b.release[i] ?? 0n);
+        if (c !== 0)
+            return c;
+    }
+    const [pa, pna] = preKey(a);
+    const [pb, pnb] = preKey(b);
+    c = cmp(pa, pb) || cmp(pna, pnb);
+    if (c !== 0)
+        return c;
+    c = cmp(a.post ?? NEG, b.post ?? NEG);
+    if (c !== 0)
+        return c;
+    c = cmp(a.dev ?? POS, b.dev ?? POS);
+    if (c !== 0)
+        return c;
+    return compareLocal(a.local, b.local);
+}
+
+// zod schemas and projections for the registry responses M3 reads (design D10,
+// D12). Top levels are validated loosely so one odd historic version cannot reject
+// a whole packument; only the versions a run needs are validated strictly. Records
+// with registry-chosen keys (versions, time, releases, scripts) are never copied
+// into plain objects: they are read with own-property checks, so `__proto__` or
+// `constructor` keys stay data. The cache stores projections, revalidated on read;
+// no projection can express "not found" (AC1.5).
+/** Longest registry string kept (deprecation messages, script commands; AC2.6). */
+const MAX_KEPT = 1000;
+const MAX_FIELD = 64 * 1024;
+const MAX_VERSION = 256;
+const MAX_FILES = 1000;
+const MAX_FILENAME = 255;
+/**
+ * Not-found signatures per endpoint (design D5), confirmed from the responses
+ * recorded on 2026-12-13 (test/fixtures/sources/2026-12-13/). Two depend on the
+ * request, so they are built per call: npm answers a missing version with the JSON
+ * string `"version not found: <version>"`, and PyPI answers a file without PEP 740
+ * provenance with `{"message":"No provenance available for <filename>"}`.
+ */
+const NOT_FOUND = Object.freeze({
+    npmPackument: { key: 'error', value: 'Not found' },
+    pypiProject: { key: 'message', value: 'Not Found' },
+    pypiRelease: { key: 'message', value: 'Not Found' },
+    npmVersion: (version) => ({
+        string: `version not found: ${version}`,
+    }),
+    pypiIntegrity: (filename) => ({
+        key: 'message',
+        value: `No provenance available for ${filename}`,
+    }),
+});
+const INSTALL_SCRIPTS = [
+    'preinstall',
+    'install',
+    'postinstall',
+];
+// --- helpers -----------------------------------------------------------------
+function isPlainObject(value) {
+    return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+/** Own enumerable property of a plain object, else undefined (never the prototype chain). */
+function own(obj, key) {
+    if (!isPlainObject(obj) || !Object.hasOwn(obj, key))
+        return undefined;
+    return Object.getOwnPropertyDescriptor(obj, key)?.value;
+}
+/**
+ * A version string that is safe as one URL path segment: `.` and `..` would be
+ * collapsed by URL resolution (`/left-pad/..` is the registry root), so they are
+ * never requested (evaluation finding FD-2).
+ */
+function isSafeSegment(value) {
+    return value !== '.' && value !== '..' && value.length > 0;
+}
+function isTimestamp(value) {
+    return typeof value === 'string' && value.length <= 64 && TIMESTAMP.test(value);
+}
+/** At most MAX_KEPT code points, with `…` when cut. */
+function truncate(text) {
+    const chars = Array.from(text);
+    return chars.length > MAX_KEPT ? `${chars.slice(0, MAX_KEPT - 1).join('')}…` : text;
+}
+const plainObject = custom(isPlainObject);
+const timestampOrNull = string$1().max(64).regex(TIMESTAMP).nullable();
+const kept = string$1().max(MAX_KEPT);
+// --- npm ---------------------------------------------------------------------
+/** Full packument, top level only (AC2.1). `time` and `versions` stay raw objects. */
+const npmPackumentSchema = object({
+    name: string$1().min(1).max(214),
+    time: plainObject.optional(),
+    versions: plainObject.optional(),
+});
+/** One version object (packument entry or per-version manifest), strict on what M3 reads. */
+const npmVersionSchema = object({
+    scripts: plainObject.optional(),
+    deprecated: string$1().max(MAX_FIELD).optional(),
+    dist: object({
+        attestations: object({
+            url: string$1().max(2048).optional(),
+            provenance: object({ predicateType: string$1().max(512) }).optional(),
+        })
+            .optional(),
+    })
+        .optional(),
+});
+const npmVersionEntrySchema = union([
+    object({
+        version: string$1().max(MAX_VERSION),
+        ok: literal(true),
+        published: timestampOrNull,
+        scripts: object({
+            preinstall: kept.optional(),
+            install: kept.optional(),
+            postinstall: kept.optional(),
+        }),
+        provenance: boolean(),
+        deprecated: kept.nullable(),
+    }),
+    object({ version: string$1().max(MAX_VERSION), ok: literal(false) }),
+]);
+const npmProjectionSchema = object({
+    name: string$1().min(1).max(214),
+    created: timestampOrNull,
+    versions: array(npmVersionEntrySchema).max(100),
+});
+/** Version object → entry. `published` comes from the packument's `time` (null for manifests). */
+function npmEntry(version, raw, published) {
+    const parsed = npmVersionSchema.safeParse(raw);
+    if (!parsed.success)
+        return { version, ok: false };
+    const scripts = {};
+    for (const name of INSTALL_SCRIPTS) {
+        const value = own(parsed.data.scripts, name);
+        if (value === undefined)
+            continue;
+        if (typeof value !== 'string' || value.length > MAX_FIELD)
+            return { version, ok: false };
+        scripts[name] = truncate(value);
+    }
+    const deprecated = parsed.data.deprecated;
+    return {
+        version,
+        ok: true,
+        published: isTimestamp(published) ? published : null,
+        scripts,
+        provenance: parsed.data.dist?.attestations?.provenance !== undefined,
+        deprecated: deprecated === undefined || deprecated === '' ? null : truncate(deprecated),
+    };
+}
+/** Projection of the versions this run needs that the packument has (design D10). */
+function projectNpm(p, needed) {
+    const created = own(p.time, 'created');
+    const versions = [];
+    for (const version of needed) {
+        const raw = own(p.versions, version);
+        if (raw === undefined)
+            continue;
+        versions.push(npmEntry(version, raw, own(p.time, version)));
+    }
+    return { name: p.name, created: isTimestamp(created) ? created : null, versions };
+}
+/**
+ * Per-version manifest (`/{name}/{version}`) → entry without a publish time (AC2.2).
+ * The manifest must name exactly this package and version: a dist-tag such as
+ * `latest` in the lockfile would otherwise return another version's manifest.
+ */
+function projectNpmVersion(name, version, manifest) {
+    if (own(manifest, 'name') !== name || own(manifest, 'version') !== version)
+        return { version, ok: false };
+    return npmEntry(version, manifest, undefined);
+}
+/** Any JSON for the per-version manifest; projected (and validated) by projectNpmVersion. */
+const npmManifestSchema = plainObject;
+const npmDownloadsSchema = object({
+    downloads: number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
+    start: string$1().max(32),
+    end: string$1().max(32),
+    package: string$1().min(1).max(214),
+});
+// --- PyPI --------------------------------------------------------------------
+const pypiFileSchema = object({
+    filename: string$1().min(1).max(MAX_FILENAME),
+    upload_time_iso_8601: unknown$1().optional(),
+    yanked: boolean().optional(),
+});
+const pypiFilesSchema = array(pypiFileSchema).max(MAX_FILES);
+const pypiProjectSchema = object({
+    info: object({
+        name: string$1().min(1).max(256),
+        version: string$1().max(MAX_VERSION).optional(),
+    }),
+    releases: plainObject.optional(),
+});
+const pypiReleaseSchema = object({
+    info: object({ name: string$1().min(1).max(256), version: string$1().max(MAX_VERSION) }),
+    urls: pypiFilesSchema,
+});
+const pypiIntegritySchema = object({
+    version: literal(1),
+    attestation_bundles: array(unknown$1()).min(1).max(100),
+});
+const projectedFile = object({
+    filename: string$1().min(1).max(MAX_FILENAME),
+    uploaded: timestampOrNull,
+});
+const pypiProjectionSchema = object({
+    name: string$1().min(1).max(256),
+    hasReleases: boolean(),
+    /** false when `releases` is missing or any entry failed validation (first publish unknown). */
+    releasesValid: boolean(),
+    firstPublished: timestampOrNull,
+    versions: array(object({
+        requested: string$1().max(MAX_VERSION),
+        /** The `releases` key (PyPI's own version string), used in integrity URLs. */
+        key: string$1().max(MAX_VERSION),
+        files: array(projectedFile).max(MAX_FILES),
+    }))
+        .max(100),
+});
+const pypiReleaseProjectionSchema = object({
+    name: string$1().min(1).max(256),
+    version: string$1().max(MAX_VERSION),
+    files: array(projectedFile).max(MAX_FILES),
+});
+/** Cached only after a validated 200 (D10); a 404 is never cached. */
+const provenanceCacheSchema = object({ hasProvenance: literal(true) });
+function projectFiles(raw) {
+    const parsed = pypiFilesSchema.safeParse(raw);
+    if (!parsed.success)
+        return null;
+    return parsed.data.map((f) => ({
+        filename: f.filename,
+        uploaded: isTimestamp(f.upload_time_iso_8601) ? f.upload_time_iso_8601 : null,
+    }));
+}
+/** The releases key for `version`: exact, else PEP 440-equal (AC3.4). */
+function releaseKey(releases, version) {
+    if (Object.hasOwn(releases, version))
+        return version;
+    const want = parsePep440(version);
+    if (want === null)
+        return null;
+    for (const key of Object.keys(releases)) {
+        const got = parsePep440(key);
+        if (got !== null && comparePep440(got, want) === 0)
+            return key;
+    }
+    return null;
+}
+function projectPypi(p, needed) {
+    const releases = p.releases;
+    if (releases === undefined) {
+        return {
+            name: p.info.name,
+            hasReleases: false,
+            releasesValid: false,
+            firstPublished: null,
+            versions: [],
+        };
+    }
+    let valid = true;
+    let first = null;
+    for (const key of Object.keys(releases)) {
+        const files = projectFiles(own(releases, key));
+        if (files === null) {
+            valid = false;
+            continue;
+        }
+        for (const f of files) {
+            if (f.uploaded === null) {
+                valid = false;
+                continue;
+            }
+            const at = Date.parse(f.uploaded);
+            if (first === null || at < first.at)
+                first = { at, text: f.uploaded };
+        }
+    }
+    const versions = [];
+    for (const requested of needed) {
+        const key = releaseKey(releases, requested);
+        if (key === null)
+            continue;
+        const files = projectFiles(own(releases, key));
+        if (files !== null)
+            versions.push({ requested, key, files });
+    }
+    return {
+        name: p.info.name,
+        hasReleases: true,
+        releasesValid: valid,
+        firstPublished: valid && first !== null ? first.text : null,
+        versions,
+    };
+}
+function projectPypiRelease(r) {
+    return {
+        name: r.info.name,
+        version: r.info.version,
+        files: projectFiles(r.urls) ?? [],
+    };
+}
+
+// npm registry source (SPEC §4 npm rows; M3 design D1, D2, D5, D6, D10). One
+// lookup per package name (case preserved): the full packument, per-version
+// manifests only when the packument is over the size cap or lacks a needed
+// version, and weekly downloads when asked. Returns facts with explicit gaps;
+// `not-found` only from a clean 404 (never from the cache).
+const REGISTRY = 'https://registry.npmjs.org/';
+const DOWNLOADS = 'https://api.npmjs.org/downloads/point/last-week/';
+/** `@scope/pkg` → `@scope%2fpkg` (npm CLI form, AC2.7); versions path-encoded. */
+function npmPackumentUrl(name, version) {
+    const encoded = name.startsWith('@')
+        ? `@${encodeURIComponent(name.slice(1)).replace(/%2F/g, '%2f')}`
+        : encodeURIComponent(name);
+    return version === undefined
+        ? `${REGISTRY}${encoded}`
+        : `${REGISTRY}${encoded}/${encodeURIComponent(version)}`;
+}
+/** Scoped names unencoded: the point API accepts them as-is (verified 2026-12-12). */
+function npmDownloadsUrl(name) {
+    return name.startsWith('@')
+        ? `${DOWNLOADS}@${name
+            .slice(1)
+            .split('/')
+            .map((s) => encodeURIComponent(s))
+            .join('/')}`
+        : `${DOWNLOADS}${encodeURIComponent(name)}`;
+}
+function toFacts(entry, timeCause) {
+    const installScripts = {};
+    for (const [k, v] of Object.entries(entry.scripts))
+        if (v !== undefined)
+            installScripts[k] = v;
+    return {
+        published: entry.published,
+        ...(entry.published === null ? { publishedCause: timeCause } : {}),
+        installScripts,
+        hasProvenance: entry.provenance,
+        deprecated: entry.deprecated ?? undefined,
+    };
+}
+const entryLookup = (entry, timeCause) => entry.ok
+    ? { status: 'found', facts: toFacts(entry, timeCause) }
+    : { status: 'unknown', cause: 'schema' };
+/** Per-version manifest: cached entry, else live (clean 404 → not-found, D6). */
+async function fetchVersion(name, version, timeCause, http, cache, signature) {
+    if (!isSafeSegment(version))
+        return { status: 'unknown', cause: 'schema' };
+    const identity = `${name}\u0000${version}`;
+    const cached = await cache.get('npmv', identity, npmVersionEntrySchema);
+    if (cached !== null && cached.version === version)
+        return entryLookup(cached, timeCause);
+    const res = await http.getJsonOrNotFound(npmPackumentUrl(name, version), npmManifestSchema, signature);
+    if (!res.ok)
+        return 'notFound' in res ? { status: 'not-found' } : { status: 'unknown', cause: res.cause };
+    const entry = projectNpmVersion(name, version, res.value);
+    await cache.set('npmv', identity, npmVersionEntrySchema, entry);
+    return entryLookup(entry, timeCause);
+}
+async function packumentProjection(name, needed, http, cache, signature) {
+    const identity = `${name}\u0000${needed.join(',')}`;
+    const cached = await cache.get('npm', identity, npmProjectionSchema);
+    if (cached !== null && cached.name === name)
+        return cached;
+    const res = await http.getJsonOrNotFound(npmPackumentUrl(name), npmPackumentSchema, signature);
+    if (!res.ok)
+        return 'notFound' in res ? { notFound: true } : { cause: res.cause };
+    if (res.value.name !== name)
+        return { cause: 'schema' };
+    const projection = projectNpm(res.value, needed);
+    await cache.set('npm', identity, npmProjectionSchema, projection);
+    return projection;
+}
+async function fetchDownloads(name, http, cache) {
+    const cached = await cache.get('npmdl', name, npmDownloadsSchema);
+    if (cached !== null && cached.package === name)
+        return { weekly: cached.downloads };
+    const res = await http.getJson(npmDownloadsUrl(name), npmDownloadsSchema);
+    if (!res.ok)
+        return { cause: res.cause };
+    if (res.value.package !== name)
+        return { cause: 'schema' };
+    await cache.set('npmdl', name, npmDownloadsSchema, res.value);
+    return { weekly: res.value.downloads };
+}
+async function fetchNpm(name, needs, http, cache, signatures = {}) {
+    const packumentSig = signatures.npmPackument === undefined ? NOT_FOUND.npmPackument : signatures.npmPackument;
+    const versionSig = (version) => signatures.npmVersion === undefined ? NOT_FOUND.npmVersion(version) : signatures.npmVersion;
+    const needed = [...new Set(needs.versions)].sort();
+    const packument = await packumentProjection(name, needed, http, cache, packumentSig);
+    if ('notFound' in packument)
+        return { status: 'not-found' };
+    const versions = new Map();
+    let firstPublished;
+    let firstPublishedCause;
+    if ('cause' in packument) {
+        // D1: a body over the cap is an answer (the package exists), not an absence.
+        if (packument.cause !== 'too-large')
+            return { status: 'unknown', cause: packument.cause };
+        firstPublished = null;
+        firstPublishedCause = 'too-large';
+        for (const version of needed)
+            versions.set(version, await fetchVersion(name, version, 'too-large', http, cache, versionSig(version)));
+    }
+    else {
+        firstPublished = packument.created;
+        if (firstPublished === null)
+            firstPublishedCause = 'schema';
+        const entries = new Map(packument.versions.map((e) => [e.version, e]));
+        for (const version of needed) {
+            const entry = entries.get(version);
+            versions.set(version, entry === undefined
+                ? await fetchVersion(name, version, 'schema', http, cache, versionSig(version))
+                : entryLookup(entry, 'schema'));
+        }
+    }
+    let weeklyDownloads = null;
+    let downloadsCause;
+    if (needs.downloads) {
+        const d = await fetchDownloads(name, http, cache);
+        if ('weekly' in d)
+            weeklyDownloads = d.weekly;
+        else
+            downloadsCause = d.cause;
+    }
+    return {
+        status: 'found',
+        firstPublished,
+        ...(firstPublishedCause === undefined ? {} : { firstPublishedCause }),
+        versions,
+        weeklyDownloads,
+        ...(downloadsCause === undefined ? {} : { downloadsCause }),
+    };
+}
+
+// Package-name and version validation, PEP 503 normalisation, and origin /
+// registry classification (design D6). Names and URLs here come from PR-controlled
+// lockfiles: validate, never trust.
+/** PEP 503: lowercase, runs of `-`, `_`, `.` become one `-`. */
+function normalisePypiName(name) {
+    return name.toLowerCase().replace(/[-_.]+/g, '-');
+}
+
+// PyPI source (SPEC §4 PyPI row; M3 design D3, D4, D5, D6, D10). One lookup per
+// PEP 503 name: the project JSON (`releases` for first publish and version times),
+// the release JSON when `releases` is missing or lacks a needed version, and PEP 740
+// provenance per file for changed versions. `not-found` only from a clean 404.
+const PYPI = 'https://pypi.org/';
+const MAX_PROVENANCE_FILES = 20;
+const MAX_PROVENANCE_REQUESTS = 200;
+/** Wheel and sdist names: no path separators, query or fragment characters (AC3.5). */
+const FILENAME = /^[A-Za-z0-9][A-Za-z0-9._+!-]{0,254}$/;
+const provenanceBudget = (n = MAX_PROVENANCE_REQUESTS) => ({
+    remaining: n,
+});
+const enc = encodeURIComponent;
+/** The release PyPI returned is the one requested (PEP 440 equality, e.g. 1.0 == 1.0.0). */
+function samePep440(got, want) {
+    if (got === want)
+        return true;
+    const a = parsePep440(got);
+    const b = parsePep440(want);
+    return a !== null && b !== null && comparePep440(a, b) === 0;
+}
+const pypiProjectUrl = (name, version) => version === undefined
+    ? `${PYPI}pypi/${enc(name)}/json`
+    : `${PYPI}pypi/${enc(name)}/${enc(version)}/json`;
+const pypiIntegrityUrl = (name, version, filename) => `${PYPI}integrity/${enc(name)}/${enc(version)}/${enc(filename)}/provenance`;
+/** Earliest valid upload time; null if there are no files or any time is invalid. */
+function earliest(files) {
+    let best = null;
+    for (const f of files) {
+        if (f.uploaded === null)
+            return null;
+        const at = Date.parse(f.uploaded);
+        if (best === null || at < best.at)
+            best = { at, text: f.uploaded };
+    }
+    return best?.text ?? null;
+}
+async function projectProjection(name, needed, http, cache, signature) {
+    const identity = `${name}\u0000${needed.join(',')}`;
+    const cached = await cache.get('pypi', identity, pypiProjectionSchema);
+    if (cached !== null && normalisePypiName(cached.name) === name)
+        return cached;
+    const res = await http.getJsonOrNotFound(pypiProjectUrl(name), pypiProjectSchema, signature);
+    if (!res.ok)
+        return 'notFound' in res ? { notFound: true } : { cause: res.cause };
+    if (normalisePypiName(res.value.info.name) !== name)
+        return { cause: 'schema' };
+    const projection = projectPypi(res.value, needed);
+    await cache.set('pypi', identity, pypiProjectionSchema, projection);
+    return projection;
+}
+/** Release JSON (AC3.3, AC3.4): files, or a confirmed absence. */
+async function fetchRelease(name, version, http, cache, signature) {
+    if (!isSafeSegment(version))
+        return { cause: 'schema' };
+    const identity = `${name}\u0000${version}`;
+    const cached = await cache.get('pypiv', identity, pypiReleaseProjectionSchema);
+    if (cached !== null && normalisePypiName(cached.name) === name)
+        return { key: cached.version, files: cached.files };
+    const res = await http.getJsonOrNotFound(pypiProjectUrl(name, version), pypiReleaseSchema, signature);
+    if (!res.ok)
+        return 'notFound' in res ? { notFound: true } : { cause: res.cause };
+    if (normalisePypiName(res.value.info.name) !== name ||
+        !samePep440(res.value.info.version, version))
+        return { cause: 'schema' };
+    const projection = projectPypiRelease(res.value);
+    await cache.set('pypiv', identity, pypiReleaseProjectionSchema, projection);
+    return { key: projection.version, files: projection.files };
+}
+/** PEP 740 for one version: any 200 → true; every file a clean 404 → false; else unknown. */
+async function provenanceOf(name, key, files, http, cache, signature, budget) {
+    if (files.length === 0)
+        return { cause: 'schema' };
+    if (files.length > MAX_PROVENANCE_FILES)
+        return { cause: 'limit' };
+    if (!files.every((f) => FILENAME.test(f.filename)))
+        return { cause: 'schema' };
+    for (const f of files) {
+        const identity = `${name}\u0000${key}\u0000${f.filename}`;
+        if ((await cache.get('pypiprov', identity, provenanceCacheSchema)) !== null)
+            return { has: true };
+        if (budget.remaining <= 0)
+            return { cause: 'limit' };
+        budget.remaining -= 1;
+        const res = await http.getJsonOrNotFound(pypiIntegrityUrl(name, key, f.filename), pypiIntegritySchema, signature(f.filename));
+        if (res.ok) {
+            await cache.set('pypiprov', identity, provenanceCacheSchema, { hasProvenance: true });
+            return { has: true };
+        }
+        if (!('notFound' in res))
+            return { cause: res.cause };
+    }
+    return { has: false };
+}
+async function fetchPypi(name, needs, http, cache, signatures = {}, budget = provenanceBudget()) {
+    const sig = {
+        pypiProject: signatures.pypiProject === undefined ? NOT_FOUND.pypiProject : signatures.pypiProject,
+        pypiRelease: signatures.pypiRelease === undefined ? NOT_FOUND.pypiRelease : signatures.pypiRelease,
+        pypiIntegrity: (filename) => signatures.pypiIntegrity === undefined
+            ? NOT_FOUND.pypiIntegrity(filename)
+            : signatures.pypiIntegrity,
+    };
+    const needed = [...new Set(needs.versions)].sort();
+    const wantsProvenance = new Set(needs.provenance);
+    const p = await projectProjection(name, needed, http, cache, sig.pypiProject);
+    if ('notFound' in p)
+        return { status: 'not-found' };
+    if ('cause' in p)
+        return { status: 'unknown', cause: p.cause };
+    const present = new Map(p.versions.map((v) => [v.requested, v]));
+    const versions = new Map();
+    for (const version of needed) {
+        let key;
+        let files;
+        const hit = present.get(version);
+        if (hit !== undefined) {
+            key = hit.key;
+            files = hit.files;
+        }
+        else {
+            const r = await fetchRelease(name, version, http, cache, sig.pypiRelease);
+            if ('notFound' in r) {
+                versions.set(version, { status: 'not-found' });
+                continue;
+            }
+            if ('cause' in r) {
+                versions.set(version, { status: 'unknown', cause: r.cause });
+                continue;
+            }
+            key = r.key;
+            files = r.files;
+        }
+        const published = earliest(files);
+        const facts = {
+            published,
+            ...(published === null ? { publishedCause: 'schema' } : {}),
+            installScripts: null,
+            hasProvenance: null,
+            deprecated: null,
+        };
+        if (wantsProvenance.has(version)) {
+            const prov = await provenanceOf(name, key, files, http, cache, sig.pypiIntegrity, budget);
+            if ('has' in prov)
+                facts.hasProvenance = prov.has;
+            else
+                facts.provenanceCause = prov.cause;
+        }
+        versions.set(version, { status: 'found', facts });
+    }
+    const firstPublished = p.releasesValid ? p.firstPublished : null;
+    return {
+        status: 'found',
+        firstPublished,
+        ...(firstPublished === null ? { firstPublishedCause: 'schema' } : {}),
+        versions,
+        weeklyDownloads: null,
+    };
+}
+
+// Core domain types. Extension points for v0.2 (reachability, more ecosystems)
+// live here so later milestones don't need to reshape them.
+/** SPEC §5 order; every ChangeTrust has one check per rule in this order. */
+const TRUST_RULES = Object.freeze([
+    'not-found',
+    'malicious',
+    'typosquat',
+    'new-package',
+    'fresh-version',
+    'provenance-regression',
+    'install-scripts',
+    'low-adoption',
+    'deprecated',
+]);
+
+// Shared input and gates for the nine trust rules (M3 design → Data flow). Each rule
+// is a pure function of RuleInput; the gates turn missing registry data into the
+// right status so no rule ever reports `passed` on data it did not see.
+const DAY_MS$1 = 86_400_000;
+const HOUR_MS = 3_600_000;
+/** A publish time later than now + 5 minutes is clock skew (M3-AC5.6). */
+const SKEW_MS = 5 * 60_000;
+const DEFAULT_OPTIONS = Object.freeze({
+    newPackageDays: 30,
+    freshVersionDays: 3,
+    lowAdoptionWeekly: 100,
+    allowScopes: Object.freeze([]),
+    allowPackages: Object.freeze([]),
+});
+const notApplicable = (rule) => ({ rule, status: 'not-applicable' });
+const unknown = (rule, cause) => ({
+    rule,
+    status: 'unknown',
+    cause,
+});
+/** The change's npm scope is allow-listed (M3-AC5.14). */
+function allowScoped(change, opts) {
+    const { name, ecosystem } = change.pkg;
+    if (ecosystem !== 'npm' || !name.startsWith('@'))
+        return false;
+    const scope = name.slice(0, name.indexOf('/')).toLowerCase();
+    return opts.allowScopes.some((s) => s.toLowerCase() === scope);
+}
+/** The change's name is in `allow-packages`: exact for npm, PEP 503 for PyPI (M4-AC3.8). */
+function allowNamed(change, opts) {
+    const { name, ecosystem } = change.pkg;
+    if (ecosystem === 'npm')
+        return opts.allowPackages.includes(name);
+    const wanted = normalisePypiName(name);
+    return opts.allowPackages.some((p) => normalisePypiName(p) === wanted);
+}
+/** Why `typosquat`, `low-adoption` and the private-source warning do not apply, or null. */
+function allowListed(change, opts) {
+    if (allowScoped(change, opts))
+        return 'allow-scope';
+    return allowNamed(change, opts) ? 'allow-package' : null;
+}
+/**
+ * Package-level gate for registry-based rules: a TrustCheck when the registry
+ * data is missing or the package does not exist, else the found lookup.
+ */
+function packageGate(input, rule) {
+    if (input.skip !== null)
+        return unknown(rule, input.skip);
+    const pkg = input.pkg;
+    if (pkg === null)
+        return unknown(rule, 'internal');
+    if (pkg.status === 'unknown')
+        return unknown(rule, pkg.cause);
+    if (pkg.status === 'not-found')
+        return { rule, status: 'skipped', reason: 'not-found' };
+    return pkg;
+}
+/** Version-level gate on top of packageGate (M3-AC5.12 for a version-level not-found). */
+function versionGate(input, rule, version) {
+    const pkg = packageGate(input, rule);
+    if ('rule' in pkg)
+        return pkg;
+    const v = pkg.versions.get(version);
+    if (v === undefined)
+        return unknown(rule, 'internal');
+    if (v.status === 'unknown')
+        return unknown(rule, v.cause);
+    if (v.status === 'not-found')
+        return { rule, status: 'skipped', reason: 'not-found' };
+    return v.facts;
+}
+/** Age check shared by new-package and fresh-version (M3-AC5.4 – AC5.6). */
+function ageOf(published, now) {
+    const at = Date.parse(published);
+    if (Number.isNaN(at))
+        return { ok: false, cause: 'schema' };
+    if (at > now + SKEW_MS)
+        return { ok: false, cause: 'clock-skew' };
+    return { ok: true, ageMs: Math.max(0, now - at) };
+}
+
+// `low-adoption` (SPEC §5; M3-AC5.10, AC5.14): an added npm package with fewer than
+// `lowAdoptionWeekly` weekly downloads. Allow-listed scopes skip it.
+function lowAdoption(input) {
+    const rule = 'low-adoption';
+    const { change } = input;
+    if (change.pkg.ecosystem !== 'npm' || change.kind !== 'added')
+        return notApplicable(rule);
+    const allowed = allowListed(input.change, input.opts);
+    if (allowed !== null)
+        return { rule, status: 'skipped', reason: allowed };
+    const pkg = packageGate(input, rule);
+    if ('rule' in pkg)
+        return pkg;
+    if (pkg.weeklyDownloads === null)
+        return unknown(rule, pkg.downloadsCause ?? 'internal');
+    if (pkg.weeklyDownloads >= input.opts.lowAdoptionWeekly)
+        return { rule, status: 'passed' };
+    return { rule, status: 'flagged', evidence: { rule, weeklyDownloads: pkg.weeklyDownloads } };
+}
+
+// `new-package` (SPEC §5; M3-AC5.4, AC5.6): first published less than
+// `newPackageDays` ago. Package-level, so a version-level not-found does not skip it.
+function newPackage(input) {
+    const rule = 'new-package';
+    if (input.change.kind !== 'added')
+        return notApplicable(rule);
+    const pkg = packageGate(input, rule);
+    if ('rule' in pkg)
+        return pkg;
+    if (pkg.firstPublished === null)
+        return unknown(rule, pkg.firstPublishedCause ?? 'internal');
+    const age = ageOf(pkg.firstPublished, input.now);
+    if (!age.ok)
+        return unknown(rule, age.cause);
+    if (age.ageMs >= input.opts.newPackageDays * DAY_MS$1)
+        return { rule, status: 'passed' };
+    return {
+        rule,
+        status: 'flagged',
+        evidence: { rule, firstPublished: pkg.firstPublished, ageDays: Math.floor(age.ageMs / DAY_MS$1) },
+    };
+}
+
+// `deprecated` (SPEC §5; M3-AC5.11): the resolved npm version has a non-empty
+// `deprecated` message. The message is kept raw for M5 and never logged.
+function deprecated(input) {
+    const rule = 'deprecated';
+    if (input.change.pkg.ecosystem !== 'npm')
+        return notApplicable(rule);
+    const facts = versionGate(input, rule, input.change.pkg.version);
+    if ('rule' in facts)
+        return facts;
+    if (facts.deprecated === null)
+        return unknown(rule, 'schema');
+    if (facts.deprecated === undefined || facts.deprecated === '')
+        return { rule, status: 'passed' };
+    return { rule, status: 'flagged', evidence: { rule, message: facts.deprecated } };
+}
+
+// `fresh-version` (SPEC §5; M3-AC5.5, AC5.6): the resolved version was published
+// less than `freshVersionDays` ago (release cooldown).
+function freshVersion(input) {
+    const rule = 'fresh-version';
+    const facts = versionGate(input, rule, input.change.pkg.version);
+    if ('rule' in facts)
+        return facts;
+    if (facts.published === null)
+        return unknown(rule, facts.publishedCause ?? 'internal');
+    const age = ageOf(facts.published, input.now);
+    if (!age.ok)
+        return unknown(rule, age.cause);
+    if (age.ageMs >= input.opts.freshVersionDays * DAY_MS$1)
+        return { rule, status: 'passed' };
+    return {
+        rule,
+        status: 'flagged',
+        evidence: { rule, published: facts.published, ageHours: Math.floor(age.ageMs / HOUR_MS) },
+    };
+}
+
+// `install-scripts` (SPEC §5; M3-AC5.9): the resolved npm version declares
+// preinstall/install/postinstall; `introduced` says whether the previous version
+// had none. Script text is kept for M5 and never logged.
+const hasAny = (s) => INSTALL_SCRIPTS.some((name) => (s[name] ?? '') !== '');
+function installScripts(input) {
+    const rule = 'install-scripts';
+    const { change } = input;
+    if (change.pkg.ecosystem !== 'npm')
+        return notApplicable(rule);
+    const facts = versionGate(input, rule, change.pkg.version);
+    if ('rule' in facts)
+        return facts;
+    if (facts.installScripts === null)
+        return unknown(rule, 'schema');
+    const scripts = {};
+    for (const name of INSTALL_SCRIPTS) {
+        const cmd = facts.installScripts[name];
+        if (cmd !== undefined && cmd !== '')
+            scripts[name] = cmd;
+    }
+    if (!hasAny(scripts))
+        return { rule, status: 'passed' };
+    let introduced = null;
+    const previous = change.previousVersion;
+    if (change.kind === 'changed' && previous !== undefined && previous !== change.pkg.version) {
+        const before = versionGate(input, rule, previous);
+        if (!('rule' in before) && before.installScripts !== null)
+            introduced = !hasAny(before.installScripts);
+    }
+    return { rule, status: 'flagged', evidence: { rule, scripts, introduced } };
+}
+
+// `malicious` (SPEC §5; M3-AC5.2): reuses the M2 report's MAL- advisory groups. No
+// request of its own. Runs for every origin, because M2 queries OSV for all of them.
+function malicious(input) {
+    const rule = 'malicious';
+    const vuln = input.vuln;
+    if (vuln === undefined)
+        return unknown(rule, 'internal');
+    const ids = vuln.advisories.filter((g) => g.malicious).map((g) => g.primaryId);
+    if (ids.length > 0)
+        return { rule, status: 'flagged', evidence: { rule, advisoryIds: ids } };
+    if (vuln.status === 'unknown')
+        return unknown(rule, 'osv-unknown');
+    return { rule, status: 'passed' };
+}
+
+// Optimal-string-alignment Damerau–Levenshtein distance (M3 design D8): insert,
+// delete, substitute, and swap of two adjacent characters, each costing 1, with no
+// substring edited twice. Banded and early-exiting at `limit`, so checking one name
+// against a 5 000-name list stays cheap (M3-AC6.9). Built in; no dependency.
+/** Limit for a pair: 1 when the shorter name has at most 4 characters, else 2 (SPEC §5). */
+function limitFor(a, b) {
+    return Math.min(a.length, b.length) <= 4 ? 1 : 2;
+}
+/**
+ * OSA distance between `a` and `b`, or `limit + 1` as soon as it must exceed
+ * `limit`. Names are ASCII (validated by M1 and the popular-list schema), so
+ * UTF-16 code units are characters.
+ */
+// Scratch rows reused across calls (names are short; grown on demand).
+let rowA = new Int32Array(64);
+let rowB = new Int32Array(64);
+let rowC = new Int32Array(64);
+function osaDistance(a, b, limit) {
+    const over = limit + 1;
+    if (Math.abs(a.length - b.length) > limit)
+        return over;
+    if (a === b)
+        return 0;
+    const n = a.length;
+    const m = b.length;
+    if (rowA.length < m + 1) {
+        rowA = new Int32Array(m + 1);
+        rowB = new Int32Array(m + 1);
+        rowC = new Int32Array(m + 1);
+    }
+    let prev2 = rowA;
+    let prev = rowB;
+    let cur = rowC;
+    for (let j = 0; j <= m; j++) {
+        prev[j] = j;
+        prev2[j] = 0;
+    }
+    for (let i = 1; i <= n; i++) {
+        cur[0] = i;
+        let rowMin = i;
+        const ai = a.charCodeAt(i - 1);
+        for (let j = 1; j <= m; j++) {
+            const bj = b.charCodeAt(j - 1);
+            const cost = ai === bj ? 0 : 1;
+            let v = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost);
+            if (i > 1 && j > 1 && ai === b.charCodeAt(j - 2) && a.charCodeAt(i - 2) === bj) {
+                v = Math.min(v, prev2[j - 2] + 1);
+            }
+            cur[j] = v;
+            if (v < rowMin)
+                rowMin = v;
+        }
+        if (rowMin > limit)
+            return over;
+        const t = prev2;
+        prev2 = prev;
+        prev = cur;
+        cur = t;
+    }
+    const d = prev[m];
+    return d > limit ? over : d;
+}
+
+// Popular-package lists (SPEC §5; M3 design D9). The bundled `data/popular-*.json`
+// files are validated with `popularListSchema` once per run; `buildPopular` is the
+// maintainer-time transform behind `npm run update-popular` (it never runs in the
+// action, and rollup drops it from the bundle because nothing there calls it).
+//
+// Self-contained on purpose (imports only zod): scripts/update-popular.ts imports
+// this file directly under Node's type stripping, which cannot resolve the `.js`
+// specifiers used elsewhere in src/. The name rules below mirror
+// src/lockfiles/names.ts; test/trust/popular.test.ts proves they agree.
+const MIN_POPULAR = 1000;
+const MAX_POPULAR = 5000;
+const NPM_NAME = /^(?:@[a-z0-9][a-z0-9._~-]*\/)?[a-z0-9_~-][a-z0-9._~-]*$/;
+const PYPI_NORMALISED = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/;
+const DATE$1 = /^\d{4}-\d{2}-\d{2}$/;
+/** npm: lowercase. PyPI: PEP 503. Used for distance and list membership only. */
+function normaliseForMatch(ecosystem, name) {
+    return ecosystem === 'npm' ? name.toLowerCase() : name.toLowerCase().replace(/[-_.]+/g, '-');
+}
+function validName(ecosystem, name) {
+    return ecosystem === 'npm'
+        ? name.length <= 214 && NPM_NAME.test(name)
+        : name.length <= 256 && PYPI_NORMALISED.test(name);
+}
+const entrySchema = object({
+    name: string$1().min(1).max(256),
+    downloads: number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
+});
+const popularListSchema = object({
+    schema: literal(1),
+    ecosystem: _enum(['npm', 'PyPI']),
+    source: string$1().min(1).max(500),
+    retrieved: string$1().regex(DATE$1),
+    period: string$1().min(1).max(64),
+    packages: array(entrySchema).min(MIN_POPULAR).max(MAX_POPULAR),
+})
+    .superRefine((list, ctx) => {
+    const seen = new Set();
+    let prev = null;
+    for (const [i, entry] of list.packages.entries()) {
+        const fail = (message) => ctx.addIssue({ code: 'custom', path: ['packages', i], message });
+        if (!validName(list.ecosystem, entry.name))
+            fail('invalid name');
+        if (normaliseForMatch(list.ecosystem, entry.name) !== entry.name)
+            fail('name not normalised');
+        if (seen.has(entry.name))
+            fail('duplicate name');
+        seen.add(entry.name);
+        if (prev !== null &&
+            (entry.downloads > prev.downloads ||
+                (entry.downloads === prev.downloads && entry.name < prev.name))) {
+            fail('not sorted by downloads (descending), then name');
+        }
+        prev = entry;
+    }
+});
+/** Validated list, or null (M3-AC6.2: typosquat unknown for that ecosystem). */
+function parsePopular(raw, ecosystem) {
+    const parsed = popularListSchema.safeParse(raw);
+    return parsed.success && parsed.data.ecosystem === ecosystem ? parsed.data : null;
+}
+object({
+    rows: array(object({ project: string$1().max(256), download_count: number().int().nonnegative() })),
+});
+array(object({
+    name: string$1().max(214),
+    downloads: number().int().nonnegative().max(Number.MAX_SAFE_INTEGER).nullable(),
+    downloads_period: string$1().max(64).nullable(),
+}));
+
+// `typosquat` and "did you mean" (SPEC §5, §15; M3 design D8). Name-only and local:
+// it also runs for private-source changes (dependency confusion), never sends a
+// request, and treats a name on the popular list as legitimate.
+const MAX_TARGETS = 3;
+/** npm: a target only if the candidate has < 1 % of its weekly downloads. */
+const DOWNLOAD_RATIO = 100;
+function indexPopular(list) {
+    const byLength = new Map();
+    for (const p of list.packages) {
+        const bucket = byLength.get(p.name.length);
+        if (bucket)
+            bucket.push(p);
+        else
+            byLength.set(p.name.length, [p]);
+    }
+    return {
+        ecosystem: list.ecosystem,
+        retrieved: list.retrieved,
+        names: new Set(list.packages.map((p) => p.name)),
+        entries: list.packages,
+        byLength,
+    };
+}
+const byDistanceThenDownloads = (a, b) => a.distance - b.distance ||
+    b.downloads - a.downloads ||
+    (a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
+/** Every popular name within the limit of `name`, best first. Empty if `name` is popular. */
+function nearMatches(index, name) {
+    const candidate = normaliseForMatch(index.ecosystem, name);
+    if (index.names.has(candidate))
+        return [];
+    const out = [];
+    // The limit is at most 2, so only names within 2 characters of the candidate's length can match.
+    for (let len = candidate.length - 2; len <= candidate.length + 2; len++) {
+        for (const e of index.byLength.get(len) ?? []) {
+            const limit = limitFor(candidate, e.name);
+            const distance = osaDistance(candidate, e.name, limit);
+            if (distance <= limit)
+                out.push({ name: e.name, distance, downloads: e.downloads });
+        }
+    }
+    return out.sort(byDistanceThenDownloads);
+}
+/** "Did you mean" for a not-found name (M3-AC6.5). */
+function suggest(index, name) {
+    return index === null ? [] : nearMatches(index, name).slice(0, MAX_TARGETS);
+}
+function typosquat(input) {
+    const rule = 'typosquat';
+    if (input.change.kind !== 'added')
+        return notApplicable(rule);
+    if (input.pkg?.status === 'not-found')
+        return { rule, status: 'skipped', reason: 'not-found' };
+    const allowed = allowListed(input.change, input.opts);
+    if (allowed !== null)
+        return { rule, status: 'skipped', reason: allowed };
+    if (input.popular === null)
+        return unknown(rule, 'schema');
+    let matches = nearMatches(input.popular, input.change.pkg.name);
+    let candidateDownloads = null;
+    if (input.change.pkg.ecosystem === 'npm') {
+        candidateDownloads = input.pkg?.status === 'found' ? input.pkg.weeklyDownloads : null;
+        if (candidateDownloads !== null) {
+            const c = candidateDownloads;
+            matches = matches.filter((m) => c * DOWNLOAD_RATIO < m.downloads);
+        }
+    }
+    if (matches.length === 0)
+        return { rule, status: 'passed' };
+    return {
+        rule,
+        status: 'flagged',
+        evidence: { rule, targets: matches.slice(0, MAX_TARGETS), candidateDownloads },
+    };
+}
+
+// `not-found` (SPEC §5; M3-AC5.1): a package or version the registry answered with
+// a clean 404 for. Only an added package is flagged; the version-level status of a
+// changed package still reaches M4 through ChangeTrust.registry.
+function notFound(input) {
+    const rule = 'not-found';
+    if (input.change.kind !== 'added')
+        return notApplicable(rule);
+    if (input.skip !== null)
+        return unknown(rule, input.skip);
+    const pkg = input.pkg;
+    if (pkg === null)
+        return unknown(rule, 'internal');
+    if (pkg.status === 'unknown')
+        return unknown(rule, pkg.cause);
+    if (pkg.status === 'not-found') {
+        return {
+            rule,
+            status: 'flagged',
+            evidence: {
+                rule,
+                level: 'package',
+                suggestions: suggest(input.popular, input.change.pkg.name),
+            },
+        };
+    }
+    const v = pkg.versions.get(input.change.pkg.version);
+    if (v === undefined)
+        return unknown(rule, 'internal');
+    if (v.status === 'unknown')
+        return unknown(rule, v.cause);
+    if (v.status === 'not-found')
+        return { rule, status: 'flagged', evidence: { rule, level: 'version', suggestions: [] } };
+    return { rule, status: 'passed' };
+}
+
+// `provenance-regression` (SPEC §5; M3-AC5.7, AC5.8): the previous version had a
+// provenance attestation (npm dist.attestations, PyPI PEP 740) and the new one has
+// none. Provenance proves where a package was built, not that it is safe.
+function provenanceRegression(input) {
+    const rule = 'provenance-regression';
+    const { change } = input;
+    const previous = change.previousVersion;
+    if (change.kind !== 'changed' || previous === undefined || previous === change.pkg.version)
+        return notApplicable(rule);
+    const before = versionGate(input, rule, previous);
+    if ('rule' in before)
+        return before;
+    const after = versionGate(input, rule, change.pkg.version);
+    if ('rule' in after)
+        return after;
+    if (before.hasProvenance === null)
+        return unknown(rule, before.provenanceCause ?? 'internal');
+    if (!before.hasProvenance)
+        return { rule, status: 'passed' };
+    if (after.hasProvenance === null)
+        return unknown(rule, after.provenanceCause ?? 'internal');
+    if (after.hasProvenance)
+        return { rule, status: 'passed' };
+    return { rule, status: 'flagged', evidence: { rule, previousVersion: previous } };
+}
+
+// M3 orchestration (design → Architecture). `fetchRegistryFacts` does the I/O
+// (runs alongside the M2 lookup); `evaluateTrust` is pure: facts + M2 report +
+// popular lists → TrustReport. Both catch internally and never reject (AC7.5), and
+// neither error path can produce `not-found`.
+const MAX_LOOKUPS = 2000;
+const DEADLINE_MS$1 = 120_000;
+// --- options -----------------------------------------------------------------
+class TrustOptionsError extends Error {
+}
+const NPM_SCOPE = /^@[a-z0-9][a-z0-9._~-]*$/i;
+/** SPEC §5/§7 defaults; M4 passes config here (M3-AC5.13). Invalid scopes throw (AC5.14). */
+function resolveOptions(partial = {}) {
+    const opts = { ...DEFAULT_OPTIONS, ...partial };
+    for (const scope of opts.allowScopes) {
+        if (!NPM_SCOPE.test(scope))
+            throw new TrustOptionsError(`invalid npm scope in allowScopes: ${scope}`);
+    }
+    for (const key of ['newPackageDays', 'freshVersionDays', 'lowAdoptionWeekly']) {
+        if (!Number.isFinite(opts[key]) || opts[key] < 0)
+            throw new TrustOptionsError(`invalid ${key}: ${String(opts[key])}`);
+    }
+    return opts;
+}
+// --- applicability (Overview table; AC7.2) ------------------------------------
+const ADDED_ONLY = new Set([
+    'not-found',
+    'typosquat',
+    'new-package',
+    'low-adoption',
+]);
+const NPM_ONLY = new Set(['install-scripts', 'low-adoption', 'deprecated']);
+const REGISTRY_BASED = new Set([
+    'not-found',
+    'new-package',
+    'fresh-version',
+    'provenance-regression',
+    'install-scripts',
+    'low-adoption',
+    'deprecated',
+]);
+function applies(rule, change) {
+    if (ADDED_ONLY.has(rule) && change.kind !== 'added')
+        return false;
+    if (NPM_ONLY.has(rule) && change.pkg.ecosystem !== 'npm')
+        return false;
+    if (rule === 'provenance-regression')
+        return (change.kind === 'changed' &&
+            change.previousVersion !== undefined &&
+            change.previousVersion !== change.pkg.version);
+    return true;
+}
+const isPublic = (c) => c.origin === 'registry' && c.registry === null;
+const keyOf = (c) => lookupKey(c.pkg.ecosystem, c.pkg.name);
+async function fetchRegistryFacts(changes, options = DEFAULT_OPTIONS, deps = {}) {
+    const lookups = new Map();
+    const skipped = new Map();
+    const needs = new Map();
+    // Partition (D7) and collect the union of needs per lookup name (AC1.7).
+    for (const c of changes) {
+        if (!isPublic(c)) {
+            skipped.set(c, 'private-source');
+            continue;
+        }
+        const key = keyOf(c);
+        let n = needs.get(key);
+        if (n === undefined) {
+            if (needs.size >= MAX_LOOKUPS) {
+                skipped.set(c, 'limit');
+                continue;
+            }
+            n = {
+                ecosystem: c.pkg.ecosystem,
+                name: c.pkg.name,
+                versions: new Set(),
+                downloads: false,
+                provenance: new Set(),
+            };
+            needs.set(key, n);
+        }
+        n.versions.add(c.pkg.version);
+        const prev = c.kind === 'changed' ? c.previousVersion : undefined;
+        if (prev !== undefined && prev !== c.pkg.version) {
+            n.versions.add(prev);
+            n.provenance.add(prev).add(c.pkg.version);
+        }
+        if (c.pkg.ecosystem === 'npm' && c.kind === 'added' && allowListed(c, options) === null)
+            n.downloads = true;
+    }
+    if (needs.size === 0)
+        return { lookups, skipped, diagnostics: [] };
+    const now = deps.now ?? Date.now;
+    const http = deps.http ?? createHttpClient({ now });
+    // M3-AC1.6: a rejected cache hit is dropped, refetched and reported.
+    const rejected = new Map();
+    const cache = deps.cache ??
+        new Cache(deps.store ?? new MemoryStore(), now, (d) => rejected.set(d.cause, (rejected.get(d.cause) ?? 0) + 1), isDebug() ? (l) => debug(l) : null);
+    const diagnostics = () => [...rejected].map(([cause, count]) => sourceDiagnostic('cache-rejected', cause, [], `${String(count)} cached registry entr${count === 1 ? 'y' : 'ies'} rejected (${cause}) and refetched`));
+    const deadline = setTimeout(() => http.abortAll(), DEADLINE_MS$1);
+    const budget = provenanceBudget();
+    try {
+        // One failing lookup must not hide the others (evaluation finding CQ-2).
+        const entries = [...needs];
+        const settled = await Promise.allSettled(entries.map(([, n]) => {
+            const versions = [...n.versions];
+            return n.ecosystem === 'npm'
+                ? fetchNpm(n.name, { versions, downloads: n.downloads }, http, cache, deps.signatures)
+                : fetchPypi(n.name, { versions, provenance: [...n.provenance] }, http, cache, deps.signatures, budget);
+        }));
+        for (const [i, result] of settled.entries()) {
+            const key = entries[i]?.[0] ?? '';
+            if (result.status === 'fulfilled') {
+                lookups.set(key, result.value);
+            }
+            else {
+                debug(`depgate: internal error in registry lookup: ${result.reason instanceof Error ? (result.reason.stack ?? result.reason.message) : String(result.reason)}`);
+                lookups.set(key, { status: 'unknown', cause: 'internal' });
+            }
+        }
+        return { lookups, skipped, diagnostics: diagnostics() };
+    }
+    catch (error) {
+        debug(`depgate: internal error in registry lookup: ${error instanceof Error ? (error.stack ?? error.message) : String(error)}`);
+        for (const key of needs.keys())
+            if (!lookups.has(key))
+                lookups.set(key, { status: 'unknown', cause: 'internal' });
+        return { lookups, skipped, diagnostics: diagnostics() };
+    }
+    finally {
+        clearTimeout(deadline);
+    }
+}
+// --- evaluation ----------------------------------------------------------------
+const n$1 = (count, what) => `${String(count)} ${what}${count === 1 ? '' : 's'}`;
+const TRUST_MESSAGES = {
+    'npm-unavailable': (c, k) => `npm registry lookup failed for ${n$1(k, 'package')} (${c}); trust checks could not be verified`,
+    'npm-version-unavailable': (c, k) => `npm version data unavailable for ${n$1(k, 'package')} (${c})`,
+    'npm-downloads-unavailable': (c, k) => `npm download counts unavailable for ${n$1(k, 'package')} (${c})`,
+    'pypi-unavailable': (c, k) => `PyPI lookup failed for ${n$1(k, 'package')} (${c}); trust checks could not be verified`,
+    'pypi-version-unavailable': (c, k) => `PyPI release data unavailable for ${n$1(k, 'package')} (${c})`,
+    'pypi-provenance-unavailable': (c, k) => `PyPI provenance (PEP 740) unavailable for ${n$1(k, 'package')} (${c})`,
+    'too-many-registry-lookups': (_c, k) => `${n$1(k, 'package')} not looked up: over the ${String(MAX_LOOKUPS)}-name registry limit`,
+    'not-looked-up': (_c, k) => `${n$1(k, 'package')} from a custom registry, git or URL not looked up on public registries`,
+    'publish-time-invalid': (c, k) => `invalid publish time for ${n$1(k, 'package')} (${c})`,
+    'popular-list-invalid': () => 'bundled popular-package list invalid; typosquat checks unavailable',
+};
+class Sink {
+    buckets = new Map();
+    add(code, cause, subject) {
+        const k = `${code}\u0000${cause}`;
+        const b = this.buckets.get(k) ?? { code, cause, subjects: [] };
+        if (subject !== null && !b.subjects.includes(subject))
+            b.subjects.push(subject);
+        this.buckets.set(k, b);
+    }
+    all() {
+        return [...this.buckets.values()].map((b) => sourceDiagnostic(b.code, b.cause, b.subjects, TRUST_MESSAGES[b.code](b.cause, b.subjects.length)));
+    }
+}
+const RULES = {
+    'not-found': notFound,
+    malicious,
+    typosquat,
+    'new-package': newPackage,
+    'fresh-version': freshVersion,
+    'provenance-regression': provenanceRegression,
+    'install-scripts': installScripts,
+    'low-adoption': lowAdoption,
+    deprecated,
+};
+function registryStatus(c, pkg, skip) {
+    if (skip === 'private-source')
+        return { status: 'not-looked-up', cause: 'private-source' };
+    if (skip === 'limit')
+        return { status: 'unknown', cause: 'limit' };
+    if (pkg === null)
+        return { status: 'unknown', cause: 'internal' };
+    if (pkg.status === 'unknown')
+        return { status: 'unknown', cause: pkg.cause };
+    if (pkg.status === 'not-found')
+        return { status: 'not-found', level: 'package' };
+    const v = pkg.versions.get(c.pkg.version);
+    if (v?.status === 'not-found')
+        return { status: 'not-found', level: 'version' };
+    return { status: 'found' };
+}
+function diagnose(sink, c, pkg, skip, checks) {
+    const key = changeKey(c);
+    const eco = c.pkg.ecosystem === 'npm' ? 'npm' : 'pypi';
+    if (skip === 'private-source')
+        sink.add('not-looked-up', 'private-source', key);
+    if (skip === 'limit')
+        sink.add('too-many-registry-lookups', 'limit', key);
+    if (pkg?.status === 'unknown')
+        sink.add(`${eco}-unavailable`, pkg.cause, key);
+    if (pkg?.status === 'found') {
+        const versions = [c.pkg.version];
+        if (c.kind === 'changed' && c.previousVersion !== undefined)
+            versions.push(c.previousVersion);
+        for (const v of versions) {
+            const l = pkg.versions.get(v);
+            if (l?.status === 'unknown')
+                sink.add(`${eco}-version-unavailable`, l.cause, key);
+            if (l?.status === 'found') {
+                if (l.facts.publishedCause === 'schema')
+                    sink.add('publish-time-invalid', 'schema', key);
+                const pc = l.facts.provenanceCause;
+                if (pc !== undefined && eco === 'pypi')
+                    sink.add('pypi-provenance-unavailable', pc, key);
+            }
+        }
+        if (pkg.firstPublishedCause === 'schema' && c.kind === 'added')
+            sink.add('publish-time-invalid', 'schema', key);
+        if (pkg.downloadsCause !== undefined && eco === 'npm')
+            sink.add('npm-downloads-unavailable', pkg.downloadsCause, key);
+    }
+    if (checks.some((ch) => ch.status === 'unknown' && ch.cause === 'clock-skew'))
+        sink.add('publish-time-invalid', 'clock-skew', key);
+}
+const allUnknown = (c) => TRUST_RULES.map((rule) => applies(rule, c)
+    ? { rule, status: 'unknown', cause: 'internal' }
+    : { rule, status: 'not-applicable' });
+function evaluateTrust(changes, vulns, facts, deps, options = DEFAULT_OPTIONS) {
+    const now = (deps.now ?? Date.now)();
+    const sink = new Sink();
+    const index = (eco, raw) => {
+        const list = parsePopular(raw, eco);
+        return list === null ? null : indexPopular(list);
+    };
+    const popular = { npm: index('npm', deps.popular.npm), PyPI: index('PyPI', deps.popular.pypi) };
+    try {
+        const byIdentity = new Map();
+        const byKey = new Map();
+        for (const v of vulns.changes) {
+            byIdentity.set(v.change, v);
+            byKey.set(changeKey(v.change), v);
+        }
+        const out = changes.map((c) => {
+            const skip = facts.skipped.get(c) ?? null;
+            const pkg = skip === null ? (facts.lookups.get(keyOf(c)) ?? null) : null;
+            const input = {
+                change: c,
+                pkg,
+                skip,
+                vuln: byIdentity.get(c) ?? byKey.get(changeKey(c)),
+                popular: popular[c.pkg.ecosystem],
+                opts: options,
+                now,
+            };
+            const checks = TRUST_RULES.map((rule) => applies(rule, c) ? RULES[rule](input) : { rule, status: 'not-applicable' });
+            // AC4.2: never `passed` for a registry check without registry data.
+            if (skip !== null) {
+                for (const [i, ch] of checks.entries()) {
+                    if (REGISTRY_BASED.has(ch.rule) && ch.status === 'passed')
+                        checks[i] = { rule: ch.rule, status: 'unknown', cause: skip };
+                }
+            }
+            diagnose(sink, c, pkg, skip, checks);
+            return { change: c, registry: registryStatus(c, pkg, skip), checks };
+        });
+        for (const eco of ['npm', 'PyPI']) {
+            if (popular[eco] === null && changes.some((c) => c.pkg.ecosystem === eco))
+                sink.add('popular-list-invalid', 'schema', null);
+        }
+        return {
+            changes: out,
+            diagnostics: [...facts.diagnostics, ...sink.all()],
+            popular: { npm: popular.npm?.retrieved ?? null, pypi: popular.PyPI?.retrieved ?? null },
+        };
+    }
+    catch (error) {
+        debug(`depgate: internal error in trust evaluation: ${error instanceof Error ? (error.stack ?? error.message) : String(error)}`);
+        const ecos = new Set(changes.map((c) => c.pkg.ecosystem));
+        const diags = [...ecos].map((e) => sourceDiagnostic(e === 'npm' ? 'npm-unavailable' : 'pypi-unavailable', 'internal', changes.filter((c) => c.pkg.ecosystem === e).map(changeKey), 'internal error'));
+        return {
+            changes: changes.map((c) => ({
+                change: c,
+                registry: { status: 'unknown', cause: 'internal' },
+                checks: allUnknown(c),
+            })),
+            diagnostics: diags,
+            popular: { npm: popular.npm?.retrieved ?? null, pypi: popular.PyPI?.retrieved ?? null },
+        };
+    }
+}
+
+// `.github/depgate.yml` (SPEC §7; M4 design D1–D3). The policy comes from the base
+// branch tip only. The PR's copy is validated so a broken config is caught before it
+// merges, but it never influences the run. A config that cannot be read fails the
+// run: silently using the defaults could drop a stricter policy.
+const CONFIG_PATH = '.github/depgate.yml';
+const MAX_CONFIG_BYTES = 64 * 1024;
+const MAX_LIST = 1000;
+class ConfigError extends Error {
+    name = 'ConfigError';
+}
+const DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
+function isCalendarDate(text) {
+    const m = DATE.exec(text);
+    if (!m)
+        return false;
+    const at = new Date(`${text}T00:00:00Z`);
+    return !Number.isNaN(at.getTime()) && at.toISOString().slice(0, 10) === text;
+}
+const cvss = number().min(0).max(10);
+const count$1 = number().min(0);
+const text = (max) => string$1()
+    .max(max)
+    .refine((v) => v.trim() !== '', 'must not be empty');
+const schema$2 = strictObject({
+    mode: _enum(['warn', 'enforce']).optional(),
+    'fail-closed': boolean().optional(),
+    'dev-deps-warn-only': boolean().optional(),
+    thresholds: strictObject({
+        'cvss-block': cvss.optional(),
+        'epss-block': number().min(0).max(1).optional(),
+        'epss-cvss-floor': cvss.optional(),
+        'new-package-days': count$1.optional(),
+        'fresh-version-days': count$1.optional(),
+        'low-adoption-weekly': count$1.optional(),
+    })
+        .optional(),
+    trust: strictObject({
+        'allow-scopes': array(string$1().max(214).regex(NPM_SCOPE, 'must be an npm scope such as "@mycompany"'))
+            .max(MAX_LIST)
+            .optional(),
+        'allow-packages': array(text(214)).max(MAX_LIST).optional(),
+    })
+        .optional(),
+    ignore: array(strictObject({
+        id: text(200),
+        reason: text(500),
+        expires: string$1().refine(isCalendarDate, 'must be a real date in YYYY-MM-DD form'),
+    }))
+        .max(MAX_LIST)
+        .optional(),
+});
+const fail = (problem) => {
+    throw new ConfigError(`Invalid ${CONFIG_PATH}: ${problem}`);
+};
+function keyPath(path) {
+    let out = '';
+    for (const part of path)
+        out +=
+            typeof part === 'number' ? `[${String(part)}]` : `${out === '' ? '' : '.'}${String(part)}`;
+    return out;
+}
+/** Validates config text. Throws ConfigError with the file name and the exact key. */
+function parseConfig(content) {
+    let raw;
+    try {
+        raw = parseYamlSafe(content);
+    }
+    catch (error) {
+        return fail(sanitizeForLog(error instanceof Error ? error.message : String(error)));
+    }
+    if (raw === null || raw === undefined)
+        return {};
+    const parsed = schema$2.safeParse(raw);
+    if (parsed.success)
+        return parsed.data;
+    const issue = parsed.error.issues[0];
+    if (issue === undefined)
+        return fail('validation failed');
+    if (issue.code === 'unrecognized_keys') {
+        const key = sanitizeForLog(keyPath([...issue.path, issue.keys[0] ?? '']));
+        return fail(`unknown key "${key}"`);
+    }
+    if (issue.path.length === 0)
+        return fail('the file must be a mapping of settings');
+    return fail(`"${sanitizeForLog(keyPath(issue.path))}": ${sanitizeForLog(issue.message)}`);
+}
+/** Action inputs > config > defaults (M4-AC1.2). */
+function resolvePolicy(inputs, config) {
+    const c = config ?? {};
+    const t = c.thresholds ?? {};
+    const defaults = resolveOptions();
+    return {
+        mode: inputs.mode ?? c.mode ?? 'warn',
+        failClosed: inputs.failClosed ?? c['fail-closed'] ?? false,
+        devDepsWarnOnly: c['dev-deps-warn-only'] ?? true,
+        thresholds: {
+            cvssBlock: t['cvss-block'] ?? 9,
+            epssBlock: t['epss-block'] ?? 0.1,
+            epssCvssFloor: t['epss-cvss-floor'] ?? 7,
+        },
+        trust: resolveOptions({
+            newPackageDays: t['new-package-days'] ?? defaults.newPackageDays,
+            freshVersionDays: t['fresh-version-days'] ?? defaults.freshVersionDays,
+            lowAdoptionWeekly: t['low-adoption-weekly'] ?? defaults.lowAdoptionWeekly,
+            allowScopes: c.trust?.['allow-scopes'] ?? [],
+            allowPackages: c.trust?.['allow-packages'] ?? [],
+        }),
+        ignore: c.ignore ?? [],
+        source: config === null ? 'default' : 'base',
+    };
+}
+/** null when the file does not exist at that commit. */
+async function readConfig(git, sha) {
+    const size = await git.blobSize(sha, CONFIG_PATH);
+    if (size === null)
+        return null;
+    if (size > MAX_CONFIG_BYTES)
+        return fail(`the file is ${String(size)} bytes (limit ${String(MAX_CONFIG_BYTES)})`);
+    return parseConfig(await git.show(sha, CONFIG_PATH));
+}
+async function loadPolicy(git, pr, inputs) {
+    let config;
+    try {
+        // blobSize cannot tell a missing file from a missing commit, so check the commit first.
+        await git.assertCommit(pr.baseSha);
+        config = await readConfig(git, pr.baseSha);
+    }
+    catch (error) {
+        if (error instanceof GitError)
+            throw new ConfigError(`Could not read ${CONFIG_PATH} from the base branch: ${sanitizeForLog(error.message)}. ${error.hint}`);
+        throw error;
+    }
+    const policy = resolvePolicy(inputs, config);
+    let changedInPr = false;
+    let prConfigError = null;
+    try {
+        const mergeBase = await git.mergeBase(pr.baseSha, pr.headSha);
+        changedInPr = (await git.diffRaw(mergeBase, pr.headSha)).some((e) => e.newPath === CONFIG_PATH || (e.oldPath === CONFIG_PATH && e.status !== 'C'));
+        if (changedInPr)
+            await readConfig(git, pr.headSha);
+    }
+    catch (error) {
+        // A git failure here is reported by the lockfile diff, which runs the same commands.
+        if (error instanceof ConfigError)
+            prConfigError = error.message;
+        else if (!(error instanceof GitError))
+            throw error;
+    }
+    return { policy, changedInPr, prConfigError };
+}
+
+// Logs the trust report (M3-AC7.4). Every line starts with `depgate: `; names,
+// versions, lockfiles and popular names go through sanitizeForLog; script commands
+// and deprecation messages (registry text) are never logged.
+const MAX_LINES$2 = 500;
+const like = (m) => `${sanitizeForLog(m.name)} (distance ${String(m.distance)})`;
+function describeEvidence(e) {
+    switch (e.rule) {
+        case 'not-found':
+            return `${e.level}, ${e.suggestions.length > 0 ? `did you mean ${e.suggestions.map((m) => sanitizeForLog(m.name)).join(', ')}` : 'no suggestion'}`;
+        case 'malicious':
+            return e.advisoryIds.map(sanitizeForLog).join(', ');
+        case 'typosquat':
+            return `like ${e.targets.map(like).join(', ')}; ${e.candidateDownloads === null ? 'downloads unknown' : `${String(e.candidateDownloads)} weekly downloads`}`;
+        case 'new-package':
+            return `first published ${sanitizeForLog(e.firstPublished)}, ${String(e.ageDays)} days ago`;
+        case 'fresh-version':
+            return `published ${sanitizeForLog(e.published)}, ${String(e.ageHours)} hours ago`;
+        case 'provenance-regression':
+            return `${sanitizeForLog(e.previousVersion)} had provenance`;
+        case 'install-scripts':
+            return `${Object.keys(e.scripts).map(sanitizeForLog).join(', ')}; ${e.introduced === null ? 'previous unknown' : e.introduced ? 'newly added' : 'already present'}`;
+        case 'low-adoption':
+            return `${String(e.weeklyDownloads)} weekly downloads`;
+        case 'deprecated':
+            return 'deprecated';
+    }
+}
+function logTrust(report, logLine, group) {
+    if (report.changes.length === 0)
+        return;
+    const flagged = new Map();
+    let unknown = 0;
+    let notLookedUp = 0;
+    const lines = [];
+    for (const ct of report.changes) {
+        if (ct.registry.status === 'not-looked-up')
+            notLookedUp += 1;
+        for (const ch of ct.checks) {
+            if (ch.status === 'unknown')
+                unknown += 1;
+            if (ch.status !== 'flagged')
+                continue;
+            flagged.set(ch.rule, (flagged.get(ch.rule) ?? 0) + 1);
+            const c = ct.change;
+            lines.push(`${ch.rule} ${sanitizeForLog(c.pkg.name)}@${sanitizeForLog(c.pkg.version)} in ${sanitizeForLog(c.lockfile)}: ${describeEvidence(ch.evidence)}`);
+        }
+    }
+    group.start('depgate: trust checks');
+    const perRule = TRUST_RULES.filter((r) => flagged.has(r))
+        .map((r) => `${r} ${String(flagged.get(r))}`)
+        .join(', ');
+    logLine(`${String(report.changes.length)} package(s), flagged: ${perRule === '' ? 'none' : perRule}; ${String(unknown)} unknown check(s), ${String(notLookedUp)} not looked up, ${String(report.diagnostics.length)} diagnostic(s)`);
+    for (const line of lines.slice(0, MAX_LINES$2))
+        logLine(line);
+    if (lines.length > MAX_LINES$2)
+        logLine(`… ${String(lines.length - MAX_LINES$2)} more trust finding(s) not shown`);
+    for (const d of report.diagnostics)
+        logLine(`${d.code} (${d.source}, ${d.impact}, ${sanitizeForLog(d.cause)}): ${sanitizeForLog(d.message)}`);
+    group.end();
+}
+
+// The decision engine (SPEC §6; M4 design → Decision table). Pure: facts from M1–M3
+// plus the policy → findings and one decision. Order: rules, downgrades, ignores, then
+// (applyOverride) the label. Reasons are raw text; they are sanitised when logged or
+// rendered.
+/** Below this CVSS score an advisory creates no finding (SPEC §6). */
+const CVSS_WARN = 4;
+const DAY_MS = 86_400_000;
+const VULN_BLOCKS = new Set(['kev', 'cvss', 'epss']);
+/**
+ * Weight of a lockfile diagnostic with impact `degraded`; `unverified` ones are always
+ * `gate` (M4-AC4.1, AC4.5). Exhaustive by type, so a new code must be judged here.
+ */
+const DEGRADED_LOCKFILE = {
+    'too-large': 'none',
+    'too-many-lockfiles': 'none',
+    'budget-exhausted': 'none',
+    'too-many-entries': 'none',
+    'parse-timeout': 'none',
+    malformed: 'none',
+    'unsupported-version': 'none',
+    'invalid-entry': 'none',
+    unpinned: 'none',
+    'extra-index-url': 'warn',
+    'manifest-unavailable': 'none',
+    'baseline-unavailable': 'warn',
+    'not-regular-file': 'none',
+    'git-error': 'none',
+};
+/** `gate` when the gap could hide a block (M4-AC4.1 – AC4.4, design D4). */
+const SOURCE = {
+    'osv-unavailable': 'gate',
+    'osv-incomplete': 'gate',
+    'osv-record-unavailable': 'gate',
+    'osv-record-mismatch': 'gate',
+    'too-many-packages': 'gate',
+    'too-many-advisories': 'gate',
+    'kev-unavailable': 'gate',
+    'epss-unavailable': 'gate',
+    'epss-incomplete': 'gate',
+    'cvss-unparseable': 'gate',
+    'version-unorderable': 'gate',
+    'cache-rejected': 'none',
+    'npm-unavailable': 'gate',
+    'npm-version-unavailable': 'warn',
+    'npm-downloads-unavailable': 'warn',
+    'pypi-unavailable': 'gate',
+    'pypi-version-unavailable': 'warn',
+    'pypi-provenance-unavailable': 'warn',
+    'too-many-registry-lookups': 'gate',
+    'not-looked-up': 'none',
+    'publish-time-invalid': 'warn',
+    'popular-list-invalid': 'warn',
+};
+function lockfileWeight(d) {
+    if (d.impact === 'degraded')
+        return DEGRADED_LOCKFILE[d.code];
+    return d.side === 'base' ? 'warn' : 'gate';
+}
+// --- findings -----------------------------------------------------------------
+const unverifiedSeverity = (weight, policy) => weight === 'gate' && policy.failClosed ? 'block' : 'warn';
+const infra = (reason, severity, change = null) => ({ change, source: 'infra', rule: 'could-not-verify', severity, reason });
+function advisoryFinding(entry, a, policy) {
+    const t = policy.thresholds;
+    const score = a.cvss?.score ?? null;
+    const epss = a.epss.status === 'scored' ? a.epss.score : null;
+    const fixable = a.fixed !== null;
+    const rules = [];
+    if (a.kev.status === 'listed')
+        rules.push('kev');
+    if (score !== null && fixable) {
+        if (score >= t.cvssBlock)
+            rules.push('cvss');
+        if (epss !== null && epss >= t.epssBlock && score >= t.epssCvssFloor)
+            rules.push('epss');
+    }
+    if (rules.length === 0) {
+        if (score !== null ? score < CVSS_WARN : a.severityLabel === 'LOW')
+            return null;
+    }
+    const parts = [a.cves[0] !== undefined && a.cves[0] !== a.primaryId ? a.cves[0] : a.primaryId];
+    if (rules.length > 0)
+        parts.push(`blocked by ${rules.join(', ')}`);
+    if (a.kev.status === 'listed')
+        parts.push('known exploited (KEV)');
+    parts.push(score === null ? 'severity unknown' : `CVSS ${String(score)}`);
+    if (epss !== null)
+        parts.push(`EPSS ${String(epss)}`);
+    if (!fixable)
+        parts.push(a.details ? 'no fixed version' : 'fix unknown');
+    else if (entry.fixAll !== null && entry.fixAll !== a.fixed)
+        parts.push(`${entry.fixAll} fixes every known advisory`);
+    if (entry.basis === 'claimed-version')
+        parts.push("version as claimed by the lockfile's source");
+    return {
+        change: entry.change,
+        source: 'vulnerability',
+        rule: rules[0] ?? 'vulnerability',
+        severity: rules.length > 0 ? 'block' : 'warn',
+        reason: parts.join(' · '),
+        ...(a.fixed === null ? {} : { fix: a.fixed }),
+        advisoryIds: [...new Set([a.primaryId, ...a.ids, ...a.cves])],
+    };
+}
+const isPrivate = (c) => c.origin !== 'registry' || c.registry !== null;
+function trustFindings(ct, vulns, change, policy) {
+    const out = [];
+    const add = (f) => out.push({ change, source: 'trust', ...f });
+    // From the M2 report itself, so a failure in the trust checks cannot hide malware.
+    const malicious = (vulns?.advisories ?? []).filter((a) => a.malicious);
+    if (malicious.length > 0) {
+        const ids = [...new Set(malicious.flatMap((a) => [a.primaryId, ...a.ids]))];
+        add({
+            rule: 'malicious',
+            severity: 'block',
+            reason: `listed as malicious: ${malicious.map((a) => a.primaryId).join(', ')}`,
+            fix: 'remove this package',
+            advisoryIds: ids,
+        });
+    }
+    for (const check of ct?.checks ?? []) {
+        if (check.status !== 'flagged')
+            continue;
+        const e = check.evidence;
+        if (e.rule === 'malicious') {
+            if (malicious.length === 0)
+                add({
+                    rule: 'malicious',
+                    severity: 'block',
+                    reason: `listed as malicious: ${e.advisoryIds.join(', ')}`,
+                    fix: 'remove this package',
+                    advisoryIds: e.advisoryIds,
+                });
+        }
+        else if (e.rule === 'not-found') {
+            const best = e.suggestions[0]?.name;
+            add({
+                rule: 'not-found',
+                severity: 'block',
+                reason: e.level === 'package'
+                    ? 'this package does not exist on the registry'
+                    : 'this version does not exist on the registry',
+                fix: best !== undefined
+                    ? `did you mean ${best}? Otherwise remove it`
+                    : e.level === 'package'
+                        ? 'remove this package'
+                        : 'use a published version',
+            });
+        }
+        else {
+            add({ rule: check.rule, severity: 'warn', reason: describeEvidence(e) });
+        }
+    }
+    if (change.kind === 'changed' && ct?.registry.status === 'not-found')
+        add({
+            rule: 'not-found',
+            severity: 'warn',
+            reason: `this ${ct.registry.level} does not exist on the registry`,
+            fix: 'use a published version',
+        });
+    if (isPrivate(change) &&
+        (change.kind === 'added' || change.previousSource !== undefined) &&
+        allowListed(change, policy.trust) === null) {
+        const from = change.origin === 'registry' ? 'a custom registry' : `a ${change.origin} source`;
+        add({
+            rule: 'private-source',
+            severity: 'warn',
+            reason: `${change.previousSource === undefined ? 'comes from' : 'now comes from'} ${from}, so it was not checked against the public registry`,
+            fix: 'if this is expected, add it to trust.allow-scopes or trust.allow-packages',
+        });
+    }
+    return out;
+}
+/** Whether a diagnostic already explains a problem with this change. */
+function covers(d, keys) {
+    if (SOURCE[d.code] === 'none')
+        return false;
+    return (d.subjects.length === 0 ||
+        d.subjectCount > d.subjects.length ||
+        d.subjects.some((s) => keys.includes(s)));
+}
+/** M4-AC4.7: an unknown result that no diagnostic explains still gets a finding. */
+function unexplained(change, v, ct, input) {
+    const key = changeKey(change);
+    const what = [];
+    let gate = false;
+    if (v === undefined || v.status === 'unknown') {
+        const keys = [key, ...(v?.advisories ?? []).flatMap((a) => [a.primaryId, ...a.ids])];
+        if (!input.vulns.diagnostics.some((d) => covers(d, keys))) {
+            what.push('vulnerabilities');
+            gate = true;
+        }
+    }
+    const unknown = (ct?.checks ?? []).filter((c) => c.status === 'unknown' &&
+        c.cause !== 'private-source' &&
+        // Follows from the vulnerability status, reported above or by a diagnostic.
+        c.rule !== 'malicious');
+    if (ct === undefined || unknown.length > 0) {
+        // A warning-only diagnostic must not stand in for "does it exist?", which can block.
+        const canBlock = ct === undefined || unknown.some((c) => c.rule === 'not-found');
+        const needsGate = canBlock && input.policy.failClosed;
+        if (!input.trust.diagnostics.some((d) => covers(d, [key]) && (!needsGate || SOURCE[d.code] === 'gate'))) {
+            what.push(ct === undefined ? 'trust checks' : unknown.map((c) => c.rule).join(', '));
+            if (canBlock)
+                gate = true;
+        }
+    }
+    if (what.length === 0)
+        return null;
+    return infra(`could not verify: ${what.join('; ')}`, unverifiedSeverity(gate ? 'gate' : 'warn', input.policy), change);
+}
+// --- downgrades and ignores -----------------------------------------------------
+function downgrade(f, policy) {
+    if (f.severity !== 'block' || f.change === null || !VULN_BLOCKS.has(f.rule))
+        return f;
+    if (policy.devDepsWarnOnly && f.change.scope === 'development')
+        return { ...f, severity: 'warn', downgraded: 'dev-dependency' };
+    if (f.change.baselineUnavailable)
+        return { ...f, severity: 'warn', downgraded: 'baseline-unavailable' };
+    return f;
+}
+const expired = (expires, now) => now >= Date.parse(`${expires}T00:00:00Z`) + DAY_MS;
+// --- result ---------------------------------------------------------------------
+const compare = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+/** Run-level findings first within a severity, then by location, package and rule. */
+function order(a, b) {
+    const rank = (f) => (f.severity === 'block' ? 0 : 1);
+    return (rank(a) - rank(b) ||
+        compare(a.change?.lockfile ?? '', b.change?.lockfile ?? '') ||
+        compare(a.change?.pkg.name ?? '', b.change?.pkg.name ?? '') ||
+        compare(a.change?.pkg.version ?? '', b.change?.pkg.version ?? '') ||
+        compare(a.rule, b.rule) ||
+        compare(a.reason, b.reason));
+}
+function result(findings, ignored, override) {
+    const sorted = [...findings].sort(order);
+    const decision = sorted[0]?.severity ?? 'allow';
+    return { decision, findings: sorted, ignored, override };
+}
+function decide(input) {
+    const { diff, vulns, trust, policy, now } = input;
+    const all = [];
+    if (input.unreadable)
+        all.push(infra(`could not read the pull request: ${input.unreadable}`, unverifiedSeverity('gate', policy)));
+    if (input.prConfigError !== null)
+        all.push({
+            change: null,
+            source: 'infra',
+            rule: 'config',
+            severity: 'warn',
+            reason: `this PR's policy file would fail every later PR once merged. ${input.prConfigError}`,
+        });
+    for (const d of diff.diagnostics) {
+        const weight = lockfileWeight(d);
+        if (weight === 'none')
+            continue;
+        const where = d.lockfile === '' ? '' : `${d.lockfile}: `;
+        all.push(infra(`${where}${d.message} (${d.code})`, unverifiedSeverity(weight, policy)));
+    }
+    for (const d of [...vulns.diagnostics, ...trust.diagnostics]) {
+        const weight = SOURCE[d.code];
+        if (weight !== 'none')
+            all.push(infra(`${d.message} (${d.code})`, unverifiedSeverity(weight, policy)));
+    }
+    const vulnOf = new Map(vulns.changes.map((v) => [v.change, v]));
+    const trustOf = new Map(trust.changes.map((t) => [t.change, t]));
+    for (const change of diff.changes) {
+        const v = vulnOf.get(change);
+        const ct = trustOf.get(change);
+        for (const a of v?.advisories ?? []) {
+            if (a.malicious || v === undefined)
+                continue;
+            const f = advisoryFinding(v, a, policy);
+            if (f !== null)
+                all.push(f);
+        }
+        all.push(...trustFindings(ct, v, change, policy));
+        const gap = unexplained(change, v, ct, input);
+        if (gap !== null)
+            all.push(gap);
+    }
+    const active = policy.ignore.filter((i) => !expired(i.expires, now));
+    const findings = [];
+    const ignored = [];
+    for (const raw of all) {
+        const f = downgrade(raw, policy);
+        // Only vulnerabilities can be ignored; malicious findings have source `trust`.
+        const ids = f.source === 'vulnerability' ? (f.advisoryIds ?? []) : [];
+        const hit = active.find((i) => ids.some((id) => id.toLowerCase() === i.id.toLowerCase()));
+        if (hit)
+            ignored.push({ finding: f, reason: hit.reason, expires: hit.expires });
+        else
+            findings.push(f);
+    }
+    for (const i of policy.ignore) {
+        if (expired(i.expires, now))
+            findings.push({
+                change: null,
+                source: 'infra',
+                rule: 'ignore-expired',
+                severity: 'warn',
+                reason: `the ignore for ${i.id} expired on ${i.expires} and no longer applies`,
+                fix: 'remove it from .github/depgate.yml or renew it',
+            });
+    }
+    ignored.sort((a, b) => order(a.finding, b.finding));
+    return result(findings, ignored, null);
+}
+/** M4-AC6.2 – AC6.4: the label turns blocks into warnings, or the blocks stay. */
+function applyOverride(before, label) {
+    if (label.status === 'absent')
+        return before;
+    if (label.status === 'unverified')
+        return result([
+            ...before.findings,
+            {
+                change: null,
+                source: 'infra',
+                rule: 'override-unverified',
+                severity: 'warn',
+                reason: `could not check the depgate:accept-risk label (${label.cause}); blocks stay in place`,
+            },
+        ], before.ignored, null);
+    return result(before.findings.map((f) => f.severity === 'block' ? { ...f, severity: 'warn', downgraded: 'accept-risk' } : f), before.ignored, { actor: label.actor, at: label.at });
+}
+
+// Logs the decision (M4-AC7.3). Every line starts with `depgate: `; every string from
+// the PR, a registry, the config or the GitHub API goes through sanitizeForLog.
+const MAX_LINES$1 = 500;
+const DOWNGRADES = {
+    'dev-dependency': 'development dependency',
+    'baseline-unavailable': 'base lockfile unreadable',
+    'accept-risk': 'risk accepted',
+};
+function count(result) {
+    const blocked = result.findings.filter((f) => f.severity === 'block').length;
+    return { blocked, warned: result.findings.length - blocked };
+}
+function describe(f) {
+    const c = f.change;
+    const what = c === null ? '' : ` ${sanitizeForLog(c.pkg.name)}@${sanitizeForLog(c.pkg.version)} in ${sanitizeForLog(c.lockfile)}`;
+    const fix = f.fix === undefined ? '' : `; fix: ${sanitizeForLog(f.fix)}`;
+    const why = f.downgraded === undefined ? '' : ` [warning only: ${DOWNGRADES[f.downgraded]}]`;
+    return `${f.severity} ${sanitizeForLog(f.rule)}${what}: ${sanitizeForLog(f.reason)}${fix}${why}`;
+}
+function logDecision(result, policy, logLine, group) {
+    const { blocked, warned } = count(result);
+    const total = `decision: ${result.decision} (${String(blocked)} blocking, ${String(warned)} warning(s), ${String(result.ignored.length)} ignored)`;
+    if (result.findings.length === 0 && result.ignored.length === 0) {
+        logLine(total);
+        return;
+    }
+    group.start('depgate: decision');
+    logLine(`${total}; mode ${policy.mode}, fail-closed ${String(policy.failClosed)}, policy from ${policy.source === 'base' ? '.github/depgate.yml on the base branch' : 'defaults and inputs'}`);
+    if (result.override !== null)
+        logLine(`risk accepted with the depgate:accept-risk label by ${sanitizeForLog(result.override.actor)} at ${sanitizeForLog(result.override.at)}`);
+    for (const f of result.findings.slice(0, MAX_LINES$1))
+        logLine(describe(f));
+    if (result.findings.length > MAX_LINES$1)
+        logLine(`… ${String(result.findings.length - MAX_LINES$1)} more finding(s) not shown`);
+    for (const i of result.ignored.slice(0, MAX_LINES$1))
+        logLine(`ignored until ${sanitizeForLog(i.expires)} (${sanitizeForLog(i.reason)}): ${describe(i.finding)}`);
+    if (result.ignored.length > MAX_LINES$1)
+        logLine(`… ${String(result.ignored.length - MAX_LINES$1)} more ignored finding(s) not shown`);
+    group.end();
+}
+
+// The `depgate:accept-risk` label (SPEC §6; M4 design D9). The label list says
+// whether the override applies; the timeline says who applied it. Both come from the
+// GitHub API, never from the event payload. Anything unclear is `unverified`, and the
+// blocks stay. Never throws.
+const ACCEPT_RISK_LABEL = 'depgate:accept-risk';
+const API_URL = 'https://api.github.com';
+const PER_PAGE = 100;
+const MAX_PAGES$1 = 10;
+const page = array(looseObject({})).max(PER_PAGE);
+const labelSchema = looseObject({ name: string$1() });
+const labelEvent = looseObject({
+    event: _enum(['labeled', 'unlabeled']),
+    label: looseObject({ name: string$1() }),
+});
+const datedEvent = looseObject({
+    id: number().int(),
+    actor: looseObject({ login: string$1().min(1).max(100) }),
+    created_at: datetime(),
+});
+// GitHub label names are case-insensitive.
+const isOurs = (name) => name.toLowerCase() === ACCEPT_RISK_LABEL;
+const unverified = (cause) => ({ status: 'unverified', cause });
+/** Reads every page. `shortPageEnds`: a page under 100 items is the last one. */
+async function readAll(http, path, token, shortPageEnds) {
+    const items = [];
+    for (let n = 1; n <= MAX_PAGES$1; n++) {
+        const query = `?per_page=${String(PER_PAGE)}&page=${String(n)}`;
+        const result = await http.getGitHubJson(`${path}${query}`, token, page);
+        if (!result.ok)
+            return result;
+        items.push(...result.value);
+        if (result.value.length === 0 || (shortPageEnds && result.value.length < PER_PAGE))
+            return { ok: true, items };
+    }
+    return { ok: false, cause: `more than ${String(MAX_PAGES$1)} pages` };
+}
+async function readOverride(target, deps = {}) {
+    const { repository, number, token } = target;
+    if ((target.apiUrl ?? API_URL) !== API_URL)
+        return unverified('only github.com is supported');
+    if (repository === null || number === null)
+        return unverified('the repository or pull request number is missing');
+    if (!/^[\x21-\x7e]+$/.test(token))
+        return unverified('no usable github-token');
+    const http = deps.http ?? createHttpClient();
+    const issue = `/repos/${repository}/issues/${String(number)}`;
+    const labels = await readAll(http, `${issue}/labels`, token, true);
+    if (!labels.ok)
+        return unverified(labels.cause);
+    const names = labels.items.map((l) => labelSchema.safeParse(l));
+    if (names.some((l) => !l.success))
+        return unverified('schema');
+    if (!names.some((l) => l.success && isOurs(l.data.name)))
+        return { status: 'absent' };
+    // The order of timeline events is undocumented and filtered pages may be short, so
+    // read until an empty page and compare timestamps.
+    const timeline = await readAll(http, `${issue}/timeline`, token, false);
+    if (!timeline.ok)
+        return unverified(timeline.cause);
+    let latest = null;
+    for (const item of timeline.items) {
+        const ours = labelEvent.safeParse(item);
+        if (!ours.success || !isOurs(ours.data.label.name))
+            continue;
+        const dated = datedEvent.safeParse(item);
+        if (!dated.success)
+            return unverified('schema');
+        const { id, actor, created_at: at } = dated.data;
+        const newer = latest === null ? 1 : Date.parse(at) - Date.parse(latest.at) || id - latest.id;
+        if (newer > 0)
+            latest = { event: ours.data.event, id, actor: actor.login, at };
+    }
+    if (latest === null)
+        return unverified('the timeline does not show who added the label');
+    if (latest.event === 'unlabeled')
+        return unverified('the label was just removed');
+    return { status: 'applied', actor: latest.actor, at: latest.at };
+}
+
+// Logs the vulnerability report (M2-AC6.4). Every line starts with the fixed
+// prefix `depgate: `; every PR- or source-derived string goes through
+// sanitizeForLog; advisory summary/details text is never logged.
+const MAX_LINES = 500;
+function describeGroup(c, g) {
+    const parts = [];
+    if (g.malicious)
+        parts.push('MALICIOUS');
+    if (!g.details)
+        parts.push('details unavailable');
+    parts.push(g.cvss
+        ? `CVSS ${String(g.cvss.score)} (v${g.cvss.version})`
+        : `CVSS n/a${g.severityLabel ? ` (${g.severityLabel})` : ''}`);
+    parts.push(g.kev.status === 'listed' ? `KEV listed (${sanitizeForLog(g.kev.cve)})` : `KEV ${g.kev.status}`);
+    parts.push(g.epss.status === 'scored' ? `EPSS ${g.epss.score.toFixed(3)}` : `EPSS ${g.epss.status}`);
+    parts.push(g.fixed ? `fix ${sanitizeForLog(g.fixed)}` : 'no fix known');
+    return `${sanitizeForLog(g.primaryId)} ${sanitizeForLog(c.change.pkg.name)}@${sanitizeForLog(c.change.pkg.version)} in ${sanitizeForLog(c.change.lockfile)}: ${parts.join(', ')}`;
+}
+function describeDiagnostic$1(d) {
+    return `${d.code} (${d.source}, ${d.impact}, ${sanitizeForLog(d.cause)}): ${sanitizeForLog(d.message)}`;
+}
+function logVulnerabilities(report, logLine, group) {
+    if (report.changes.length === 0)
+        return;
+    const groups = report.changes.flatMap((c) => c.advisories);
+    const unknown = report.changes.filter((c) => c.status === 'unknown').length;
+    group.start('depgate: vulnerability data');
+    logLine(`${String(report.changes.length - unknown)} package(s) checked, ${String(unknown)} unknown, ${String(groups.length)} advisory group(s), ${String(groups.filter((g) => g.malicious).length)} malicious, ${String(groups.filter((g) => g.kev.status === 'listed').length)} KEV-listed, ${String(report.diagnostics.length)} diagnostic(s)`);
+    const lines = [];
+    for (const c of report.changes) {
+        for (const g of c.advisories)
+            lines.push(describeGroup(c, g));
+        if (c.advisories.length > 0 && c.fixAll !== null) {
+            lines.push(`${sanitizeForLog(c.change.pkg.name)}@${sanitizeForLog(c.change.pkg.version)} in ${sanitizeForLog(c.change.lockfile)}: every known advisory fixed in ${sanitizeForLog(c.fixAll)}`);
+        }
+    }
+    for (const line of lines.slice(0, MAX_LINES))
+        logLine(line);
+    if (lines.length > MAX_LINES)
+        logLine(`… ${String(lines.length - MAX_LINES)} more advisory line(s) not shown`);
+    for (const d of report.diagnostics)
+        logLine(describeDiagnostic$1(d));
+    group.end();
+}
+
+// FIRST EPSS (SPEC §4; M2-AC3.5). Only CVE ids are sent, in batches of at most
+// 100 CVEs and 2 000 characters (the documented `cve` limit). A response whose
+// `total` exceeds its rows is truncated: the missing CVEs are unknown, never "none".
+const EPSS_URL = 'https://api.first.org/data/v1/epss?cve=';
+const MAX_BATCH = 100;
+const MAX_PARAM_CHARS = 2000;
+/** Splits sorted CVEs into batches of ≤ 100 ids and ≤ 2 000 characters. */
+function batchCves(cves) {
+    const batches = [];
+    let current = [];
+    let length = 0;
+    for (const cve of cves) {
+        const extra = (current.length === 0 ? 0 : 1) + cve.length;
+        if (current.length > 0 && (current.length >= MAX_BATCH || length + extra > MAX_PARAM_CHARS)) {
+            batches.push(current);
+            current = [];
+            length = 0;
+        }
+        length += (current.length === 0 ? 0 : 1) + cve.length;
+        current.push(cve);
+    }
+    if (current.length > 0)
+        batches.push(current);
+    return batches;
+}
+async function loadEpss(http, cache, cves) {
+    const results = new Map();
+    let date = null;
+    const misses = [];
+    for (const cve of [...new Set(cves)].sort()) {
+        const cached = await cache.get('epss', cve, epssCacheItemSchema);
+        if (cached === null)
+            misses.push(cve);
+        else if ('none' in cached)
+            results.set(cve, { status: 'none' });
+        else {
+            results.set(cve, { status: 'scored', row: cached });
+            date ??= cached.date;
+        }
+    }
+    await Promise.all(batchCves(misses).map(async (batch) => {
+        const fail = (code, cause) => {
+            for (const cve of batch)
+                if (!results.has(cve))
+                    results.set(cve, { status: 'unknown', code, cause });
+        };
+        const res = await http.getJson(`${EPSS_URL}${batch.join(',')}`, epssEnvelopeSchema);
+        if (!res.ok)
+            return fail('epss-unavailable', res.cause);
+        const wanted = new Set(batch);
+        const rows = [];
+        for (const raw of res.value.data) {
+            const r = validate(epssRowSchema, raw);
+            if (!r.ok || !wanted.has(r.value.cve))
+                return fail('epss-unavailable', 'schema');
+            rows.push({ raw, row: r.value });
+        }
+        for (const { raw, row } of rows) {
+            results.set(row.cve, { status: 'scored', row });
+            date ??= row.date;
+            await cache.set('epss', row.cve, epssCacheItemSchema, raw);
+        }
+        const complete = res.value.total <= res.value.data.length;
+        for (const cve of batch) {
+            if (results.has(cve))
+                continue;
+            if (complete) {
+                results.set(cve, { status: 'none' });
+                await cache.set('epss', cve, epssCacheItemSchema, { none: true });
+            }
+            else {
+                results.set(cve, { status: 'unknown', code: 'epss-incomplete', cause: 'limit' });
+            }
+        }
+    }));
+    return { results, date };
 }
 
 /*!
@@ -38466,14 +49453,6 @@ function pickScore(severity) {
     return { score: best, unparseable };
 }
 
-// Package-name and version validation, PEP 503 normalisation, and origin /
-// registry classification (design D6). Names and URLs here come from PR-controlled
-// lockfiles: validate, never trust.
-/** PEP 503: lowercase, runs of `-`, `_`, `.` become one `-`. */
-function normalisePypiName(name) {
-    return name.toLowerCase().replace(/[-_.]+/g, '-');
-}
-
 // OSV.dev source (SPEC §4; design D4). querybatch for every (ecosystem, name,
 // version) triple — whatever the lockfile says about origin or registry — then one
 // GET /v1/vulns/{id} per distinct advisory id. Returns raw outcomes; lookup.ts
@@ -38622,105 +49601,6 @@ function matchAffected(record, ecosystem, name) {
             return false;
         return (ecosystem === 'PyPI' ? normalisePypiName(pkg.name) : pkg.name) === want;
     });
-}
-
-// PEP 440 parsing and ordering (PyPI), for fix selection (design D8). Pure; no
-// dependency. Follows the PEP 440 appendix regex (case-insensitive, implicit forms)
-// and the ordering used by the reference implementation: the public version is
-// compared first; the local label only breaks ties.
-const MAX_CHARS$1 = 256;
-const PEP440 = /^\s*v?(?:(?:(\d+)!)?(\d+(?:\.\d+)*)([-_.]?(a|b|c|rc|alpha|beta|pre|preview)[-_.]?(\d+)?)?((?:-(\d+))|(?:[-_.]?(post|rev|r)[-_.]?(\d+)?))?([-_.]?(dev)[-_.]?(\d+)?)?)(?:\+([a-z0-9]+(?:[-_.][a-z0-9]+)*))?\s*$/i;
-function preLetter(raw) {
-    const l = raw.toLowerCase();
-    if (l === 'a' || l === 'alpha')
-        return 'a';
-    if (l === 'b' || l === 'beta')
-        return 'b';
-    return 'rc'; // c, rc, pre, preview
-}
-function parsePep440(value) {
-    if (value.length === 0 || value.length > MAX_CHARS$1)
-        return null;
-    const m = PEP440.exec(value);
-    if (!m)
-        return null;
-    const release = (m[2] ?? '').split('.').map((p) => BigInt(p));
-    while (release.length > 1 && release.at(-1) === 0n)
-        release.pop();
-    const postNumber = m[7] ?? m[9];
-    return {
-        epoch: BigInt(m[1] ?? 0),
-        release,
-        pre: m[4] === undefined ? null : [preLetter(m[4]), BigInt(m[5] ?? 0)],
-        post: m[6] === undefined ? null : BigInt(postNumber ?? 0),
-        dev: m[10] === undefined ? null : BigInt(m[12] ?? 0),
-        local: m[13] === undefined
-            ? null
-            : m[13]
-                .toLowerCase()
-                .split(/[-_.]/)
-                .map((s) => (/^\d+$/.test(s) ? BigInt(s) : s)),
-    };
-}
-function cmp(a, b) {
-    return a < b ? -1 : a > b ? 1 : 0;
-}
-const PRE_RANK = { a: 0, b: 1, rc: 2 };
-const NEG = Number.NEGATIVE_INFINITY;
-const POS = Number.POSITIVE_INFINITY;
-/** Sort key for the pre-release slot (dev-only releases sort before any pre-release). */
-function preKey(v) {
-    if (v.pre === null && v.post === null && v.dev !== null)
-        return [NEG, 0n];
-    if (v.pre === null)
-        return [POS, 0n];
-    return [PRE_RANK[v.pre[0]], v.pre[1]];
-}
-function compareLocal(a, b) {
-    if (a === null || b === null)
-        return a === b ? 0 : a === null ? -1 : 1;
-    const n = Math.min(a.length, b.length);
-    for (let i = 0; i < n; i++) {
-        const x = a[i] ?? '';
-        const y = b[i] ?? '';
-        if (typeof x === 'bigint' && typeof y === 'bigint') {
-            if (x !== y)
-                return cmp(x, y);
-        }
-        else if (typeof x === 'bigint') {
-            return 1; // numeric segments sort after alphanumeric ones
-        }
-        else if (typeof y === 'bigint') {
-            return -1;
-        }
-        else if (x !== y) {
-            return cmp(x, y);
-        }
-    }
-    return a.length - b.length;
-}
-function comparePep440(a, b) {
-    let c = cmp(a.epoch, b.epoch);
-    if (c !== 0)
-        return c;
-    const n = Math.max(a.release.length, b.release.length);
-    for (let i = 0; i < n; i++) {
-        c = cmp(a.release[i] ?? 0n, b.release[i] ?? 0n);
-        if (c !== 0)
-            return c;
-    }
-    const [pa, pna] = preKey(a);
-    const [pb, pnb] = preKey(b);
-    c = cmp(pa, pb) || cmp(pna, pnb);
-    if (c !== 0)
-        return c;
-    c = cmp(a.post ?? NEG, b.post ?? NEG);
-    if (c !== 0)
-        return c;
-    c = cmp(a.dev ?? POS, b.dev ?? POS);
-    if (c !== 0)
-        return c;
-    return compareLocal(a.local, b.local);
 }
 
 // Strict SemVer 2.0.0 parsing and precedence (npm), for fix selection (design D8).
@@ -39130,7 +50010,7 @@ async function loadKev(http, cache) {
 // failure becomes a typed diagnostic and an `unknown` status, never a reassuring
 // default. Bounded by a 120 s run deadline and the client's circuit breaker.
 const MAX_CHANGES = 10_000;
-const DEADLINE_MS$1 = 120_000;
+const DEADLINE_MS = 120_000;
 /** Groups subjects by (code, cause) into one diagnostic each. */
 class DiagnosticSink {
     buckets = new Map();
@@ -39150,20 +50030,20 @@ class DiagnosticSink {
         return out;
     }
 }
-const n$1 = (count, what) => `${String(count)} ${what}${count === 1 ? '' : 's'}`;
+const n = (count, what) => `${String(count)} ${what}${count === 1 ? '' : 's'}`;
 const MESSAGES = {
-    'osv-unavailable': (c, k) => `OSV lookup failed for ${n$1(k, 'package')} (${c}); vulnerabilities could not be verified`,
-    'osv-incomplete': (c, k) => `OSV results incomplete for ${n$1(k, 'package')} (${c})`,
-    'osv-record-unavailable': (c, k) => `OSV advisory details unavailable for ${n$1(k, 'advisory')} (${c})`,
-    'osv-record-mismatch': (_c, k) => `OSV returned mismatched records for ${n$1(k, 'advisory')}`,
-    'too-many-packages': (_c, k) => `${n$1(k, 'package')} not checked: over the ${String(MAX_CHANGES)}-package limit`,
-    'too-many-advisories': (_c, k) => `${n$1(k, 'advisory')} not fetched: over the advisory limit`,
+    'osv-unavailable': (c, k) => `OSV lookup failed for ${n(k, 'package')} (${c}); vulnerabilities could not be verified`,
+    'osv-incomplete': (c, k) => `OSV results incomplete for ${n(k, 'package')} (${c})`,
+    'osv-record-unavailable': (c, k) => `OSV advisory details unavailable for ${n(k, 'advisory')} (${c})`,
+    'osv-record-mismatch': (_c, k) => `OSV returned mismatched records for ${n(k, 'advisory')}`,
+    'too-many-packages': (_c, k) => `${n(k, 'package')} not checked: over the ${String(MAX_CHANGES)}-package limit`,
+    'too-many-advisories': (_c, k) => `${n(k, 'advisory')} not fetched: over the advisory limit`,
     'kev-unavailable': (c) => `CISA KEV feed unavailable (${c}); known-exploited status unknown`,
-    'epss-unavailable': (c, k) => `EPSS unavailable for ${n$1(k, 'CVE')} (${c})`,
-    'epss-incomplete': (_c, k) => `EPSS response truncated; ${n$1(k, 'CVE')} without a score`,
-    'cvss-unparseable': (_c, k) => `unparseable CVSS vectors in ${n$1(k, 'advisory')}`,
-    'version-unorderable': (_c, k) => `${n$1(k, 'package')} with versions that cannot be ordered; no fix suggested`,
-    'cache-rejected': (c, k) => `${n$1(k, 'cached entry')} rejected (${c}) and refetched`,
+    'epss-unavailable': (c, k) => `EPSS unavailable for ${n(k, 'CVE')} (${c})`,
+    'epss-incomplete': (_c, k) => `EPSS response truncated; ${n(k, 'CVE')} without a score`,
+    'cvss-unparseable': (_c, k) => `unparseable CVSS vectors in ${n(k, 'advisory')}`,
+    'version-unorderable': (_c, k) => `${n(k, 'package')} with versions that cannot be ordered; no fix suggested`,
+    'cache-rejected': (c, k) => `${n(k, 'cached entry')} rejected (${c}) and refetched`,
 };
 const basisOf = (c) => c.origin === 'registry' ? 'registry-version' : 'claimed-version';
 const unknownChange = (change) => ({
@@ -39249,7 +50129,7 @@ async function lookupVulnerabilities(changes, deps = {}) {
     const http = deps.http ?? createHttpClient({ now });
     const cache = deps.cache ??
         new Cache(new MemoryStore(), now, (d) => sink.add('cache-rejected', d.cause, null), isDebug() ? (l) => debug(l) : null);
-    const deadline = setTimeout(() => http.abortAll(), DEADLINE_MS$1);
+    const deadline = setTimeout(() => http.abortAll(), DEADLINE_MS);
     try {
         const queried = changes.slice(0, MAX_CHANGES);
         for (const c of changes.slice(MAX_CHANGES))
@@ -79383,1411 +90263,6 @@ var pypi = {
 // DECISIONS.md and test/popular-data.test.ts.
 const BUNDLED_POPULAR = { npm, pypi };
 
-// Registry facts: the contract between the registry sources (npm.ts, pypi.ts) and
-// the trust rules (src/trust). Sources fill it from validated responses or
-// projections; rules read it. Every gap is explicit (null or a cause), never a
-// reassuring default (M3 design → Types, D5–D7).
-/** npm names keep their case (legacy `JSONStream`); PyPI names are PEP 503-normalised by M1. */
-const lookupKey = (ecosystem, lookupName) => `${ecosystem}\u0000${lookupName}`;
-
-// zod schemas and projections for the registry responses M3 reads (design D10,
-// D12). Top levels are validated loosely so one odd historic version cannot reject
-// a whole packument; only the versions a run needs are validated strictly. Records
-// with registry-chosen keys (versions, time, releases, scripts) are never copied
-// into plain objects: they are read with own-property checks, so `__proto__` or
-// `constructor` keys stay data. The cache stores projections, revalidated on read;
-// no projection can express "not found" (AC1.5).
-/** Longest registry string kept (deprecation messages, script commands; AC2.6). */
-const MAX_KEPT = 1000;
-const MAX_FIELD = 64 * 1024;
-const MAX_VERSION = 256;
-const MAX_FILES = 1000;
-const MAX_FILENAME = 255;
-/**
- * Not-found signatures per endpoint (design D5), confirmed from the responses
- * recorded on 2026-12-13 (test/fixtures/sources/2026-12-13/). Two depend on the
- * request, so they are built per call: npm answers a missing version with the JSON
- * string `"version not found: <version>"`, and PyPI answers a file without PEP 740
- * provenance with `{"message":"No provenance available for <filename>"}`.
- */
-const NOT_FOUND = Object.freeze({
-    npmPackument: { key: 'error', value: 'Not found' },
-    pypiProject: { key: 'message', value: 'Not Found' },
-    pypiRelease: { key: 'message', value: 'Not Found' },
-    npmVersion: (version) => ({
-        string: `version not found: ${version}`,
-    }),
-    pypiIntegrity: (filename) => ({
-        key: 'message',
-        value: `No provenance available for ${filename}`,
-    }),
-});
-const INSTALL_SCRIPTS = [
-    'preinstall',
-    'install',
-    'postinstall',
-];
-// --- helpers -----------------------------------------------------------------
-function isPlainObject(value) {
-    return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-/** Own enumerable property of a plain object, else undefined (never the prototype chain). */
-function own(obj, key) {
-    if (!isPlainObject(obj) || !Object.hasOwn(obj, key))
-        return undefined;
-    return Object.getOwnPropertyDescriptor(obj, key)?.value;
-}
-/**
- * A version string that is safe as one URL path segment: `.` and `..` would be
- * collapsed by URL resolution (`/left-pad/..` is the registry root), so they are
- * never requested (evaluation finding FD-2).
- */
-function isSafeSegment(value) {
-    return value !== '.' && value !== '..' && value.length > 0;
-}
-function isTimestamp(value) {
-    return typeof value === 'string' && value.length <= 64 && TIMESTAMP.test(value);
-}
-/** At most MAX_KEPT code points, with `…` when cut. */
-function truncate(text) {
-    const chars = Array.from(text);
-    return chars.length > MAX_KEPT ? `${chars.slice(0, MAX_KEPT - 1).join('')}…` : text;
-}
-const plainObject = custom(isPlainObject);
-const timestampOrNull = string().max(64).regex(TIMESTAMP).nullable();
-const kept = string().max(MAX_KEPT);
-// --- npm ---------------------------------------------------------------------
-/** Full packument, top level only (AC2.1). `time` and `versions` stay raw objects. */
-const npmPackumentSchema = object({
-    name: string().min(1).max(214),
-    time: plainObject.optional(),
-    versions: plainObject.optional(),
-});
-/** One version object (packument entry or per-version manifest), strict on what M3 reads. */
-const npmVersionSchema = object({
-    scripts: plainObject.optional(),
-    deprecated: string().max(MAX_FIELD).optional(),
-    dist: object({
-        attestations: object({
-            url: string().max(2048).optional(),
-            provenance: object({ predicateType: string().max(512) }).optional(),
-        })
-            .optional(),
-    })
-        .optional(),
-});
-const npmVersionEntrySchema = union([
-    object({
-        version: string().max(MAX_VERSION),
-        ok: literal(true),
-        published: timestampOrNull,
-        scripts: object({
-            preinstall: kept.optional(),
-            install: kept.optional(),
-            postinstall: kept.optional(),
-        }),
-        provenance: boolean(),
-        deprecated: kept.nullable(),
-    }),
-    object({ version: string().max(MAX_VERSION), ok: literal(false) }),
-]);
-const npmProjectionSchema = object({
-    name: string().min(1).max(214),
-    created: timestampOrNull,
-    versions: array(npmVersionEntrySchema).max(100),
-});
-/** Version object → entry. `published` comes from the packument's `time` (null for manifests). */
-function npmEntry(version, raw, published) {
-    const parsed = npmVersionSchema.safeParse(raw);
-    if (!parsed.success)
-        return { version, ok: false };
-    const scripts = {};
-    for (const name of INSTALL_SCRIPTS) {
-        const value = own(parsed.data.scripts, name);
-        if (value === undefined)
-            continue;
-        if (typeof value !== 'string' || value.length > MAX_FIELD)
-            return { version, ok: false };
-        scripts[name] = truncate(value);
-    }
-    const deprecated = parsed.data.deprecated;
-    return {
-        version,
-        ok: true,
-        published: isTimestamp(published) ? published : null,
-        scripts,
-        provenance: parsed.data.dist?.attestations?.provenance !== undefined,
-        deprecated: deprecated === undefined || deprecated === '' ? null : truncate(deprecated),
-    };
-}
-/** Projection of the versions this run needs that the packument has (design D10). */
-function projectNpm(p, needed) {
-    const created = own(p.time, 'created');
-    const versions = [];
-    for (const version of needed) {
-        const raw = own(p.versions, version);
-        if (raw === undefined)
-            continue;
-        versions.push(npmEntry(version, raw, own(p.time, version)));
-    }
-    return { name: p.name, created: isTimestamp(created) ? created : null, versions };
-}
-/**
- * Per-version manifest (`/{name}/{version}`) → entry without a publish time (AC2.2).
- * The manifest must name exactly this package and version: a dist-tag such as
- * `latest` in the lockfile would otherwise return another version's manifest.
- */
-function projectNpmVersion(name, version, manifest) {
-    if (own(manifest, 'name') !== name || own(manifest, 'version') !== version)
-        return { version, ok: false };
-    return npmEntry(version, manifest, undefined);
-}
-/** Any JSON for the per-version manifest; projected (and validated) by projectNpmVersion. */
-const npmManifestSchema = plainObject;
-const npmDownloadsSchema = object({
-    downloads: number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
-    start: string().max(32),
-    end: string().max(32),
-    package: string().min(1).max(214),
-});
-// --- PyPI --------------------------------------------------------------------
-const pypiFileSchema = object({
-    filename: string().min(1).max(MAX_FILENAME),
-    upload_time_iso_8601: unknown$1().optional(),
-    yanked: boolean().optional(),
-});
-const pypiFilesSchema = array(pypiFileSchema).max(MAX_FILES);
-const pypiProjectSchema = object({
-    info: object({
-        name: string().min(1).max(256),
-        version: string().max(MAX_VERSION).optional(),
-    }),
-    releases: plainObject.optional(),
-});
-const pypiReleaseSchema = object({
-    info: object({ name: string().min(1).max(256), version: string().max(MAX_VERSION) }),
-    urls: pypiFilesSchema,
-});
-const pypiIntegritySchema = object({
-    version: literal(1),
-    attestation_bundles: array(unknown$1()).min(1).max(100),
-});
-const projectedFile = object({
-    filename: string().min(1).max(MAX_FILENAME),
-    uploaded: timestampOrNull,
-});
-const pypiProjectionSchema = object({
-    name: string().min(1).max(256),
-    hasReleases: boolean(),
-    /** false when `releases` is missing or any entry failed validation (first publish unknown). */
-    releasesValid: boolean(),
-    firstPublished: timestampOrNull,
-    versions: array(object({
-        requested: string().max(MAX_VERSION),
-        /** The `releases` key (PyPI's own version string), used in integrity URLs. */
-        key: string().max(MAX_VERSION),
-        files: array(projectedFile).max(MAX_FILES),
-    }))
-        .max(100),
-});
-const pypiReleaseProjectionSchema = object({
-    name: string().min(1).max(256),
-    version: string().max(MAX_VERSION),
-    files: array(projectedFile).max(MAX_FILES),
-});
-/** Cached only after a validated 200 (D10); a 404 is never cached. */
-const provenanceCacheSchema = object({ hasProvenance: literal(true) });
-function projectFiles(raw) {
-    const parsed = pypiFilesSchema.safeParse(raw);
-    if (!parsed.success)
-        return null;
-    return parsed.data.map((f) => ({
-        filename: f.filename,
-        uploaded: isTimestamp(f.upload_time_iso_8601) ? f.upload_time_iso_8601 : null,
-    }));
-}
-/** The releases key for `version`: exact, else PEP 440-equal (AC3.4). */
-function releaseKey(releases, version) {
-    if (Object.hasOwn(releases, version))
-        return version;
-    const want = parsePep440(version);
-    if (want === null)
-        return null;
-    for (const key of Object.keys(releases)) {
-        const got = parsePep440(key);
-        if (got !== null && comparePep440(got, want) === 0)
-            return key;
-    }
-    return null;
-}
-function projectPypi(p, needed) {
-    const releases = p.releases;
-    if (releases === undefined) {
-        return {
-            name: p.info.name,
-            hasReleases: false,
-            releasesValid: false,
-            firstPublished: null,
-            versions: [],
-        };
-    }
-    let valid = true;
-    let first = null;
-    for (const key of Object.keys(releases)) {
-        const files = projectFiles(own(releases, key));
-        if (files === null) {
-            valid = false;
-            continue;
-        }
-        for (const f of files) {
-            if (f.uploaded === null) {
-                valid = false;
-                continue;
-            }
-            const at = Date.parse(f.uploaded);
-            if (first === null || at < first.at)
-                first = { at, text: f.uploaded };
-        }
-    }
-    const versions = [];
-    for (const requested of needed) {
-        const key = releaseKey(releases, requested);
-        if (key === null)
-            continue;
-        const files = projectFiles(own(releases, key));
-        if (files !== null)
-            versions.push({ requested, key, files });
-    }
-    return {
-        name: p.info.name,
-        hasReleases: true,
-        releasesValid: valid,
-        firstPublished: valid && first !== null ? first.text : null,
-        versions,
-    };
-}
-function projectPypiRelease(r) {
-    return {
-        name: r.info.name,
-        version: r.info.version,
-        files: projectFiles(r.urls) ?? [],
-    };
-}
-
-// npm registry source (SPEC §4 npm rows; M3 design D1, D2, D5, D6, D10). One
-// lookup per package name (case preserved): the full packument, per-version
-// manifests only when the packument is over the size cap or lacks a needed
-// version, and weekly downloads when asked. Returns facts with explicit gaps;
-// `not-found` only from a clean 404 (never from the cache).
-const REGISTRY = 'https://registry.npmjs.org/';
-const DOWNLOADS = 'https://api.npmjs.org/downloads/point/last-week/';
-/** `@scope/pkg` → `@scope%2fpkg` (npm CLI form, AC2.7); versions path-encoded. */
-function npmPackumentUrl(name, version) {
-    const encoded = name.startsWith('@')
-        ? `@${encodeURIComponent(name.slice(1)).replace(/%2F/g, '%2f')}`
-        : encodeURIComponent(name);
-    return version === undefined
-        ? `${REGISTRY}${encoded}`
-        : `${REGISTRY}${encoded}/${encodeURIComponent(version)}`;
-}
-/** Scoped names unencoded: the point API accepts them as-is (verified 2026-12-12). */
-function npmDownloadsUrl(name) {
-    return name.startsWith('@')
-        ? `${DOWNLOADS}@${name
-            .slice(1)
-            .split('/')
-            .map((s) => encodeURIComponent(s))
-            .join('/')}`
-        : `${DOWNLOADS}${encodeURIComponent(name)}`;
-}
-function toFacts(entry, timeCause) {
-    const installScripts = {};
-    for (const [k, v] of Object.entries(entry.scripts))
-        if (v !== undefined)
-            installScripts[k] = v;
-    return {
-        published: entry.published,
-        ...(entry.published === null ? { publishedCause: timeCause } : {}),
-        installScripts,
-        hasProvenance: entry.provenance,
-        deprecated: entry.deprecated ?? undefined,
-    };
-}
-const entryLookup = (entry, timeCause) => entry.ok
-    ? { status: 'found', facts: toFacts(entry, timeCause) }
-    : { status: 'unknown', cause: 'schema' };
-/** Per-version manifest: cached entry, else live (clean 404 → not-found, D6). */
-async function fetchVersion(name, version, timeCause, http, cache, signature) {
-    if (!isSafeSegment(version))
-        return { status: 'unknown', cause: 'schema' };
-    const identity = `${name}\u0000${version}`;
-    const cached = await cache.get('npmv', identity, npmVersionEntrySchema);
-    if (cached !== null && cached.version === version)
-        return entryLookup(cached, timeCause);
-    const res = await http.getJsonOrNotFound(npmPackumentUrl(name, version), npmManifestSchema, signature);
-    if (!res.ok)
-        return 'notFound' in res ? { status: 'not-found' } : { status: 'unknown', cause: res.cause };
-    const entry = projectNpmVersion(name, version, res.value);
-    await cache.set('npmv', identity, npmVersionEntrySchema, entry);
-    return entryLookup(entry, timeCause);
-}
-async function packumentProjection(name, needed, http, cache, signature) {
-    const identity = `${name}\u0000${needed.join(',')}`;
-    const cached = await cache.get('npm', identity, npmProjectionSchema);
-    if (cached !== null && cached.name === name)
-        return cached;
-    const res = await http.getJsonOrNotFound(npmPackumentUrl(name), npmPackumentSchema, signature);
-    if (!res.ok)
-        return 'notFound' in res ? { notFound: true } : { cause: res.cause };
-    if (res.value.name !== name)
-        return { cause: 'schema' };
-    const projection = projectNpm(res.value, needed);
-    await cache.set('npm', identity, npmProjectionSchema, projection);
-    return projection;
-}
-async function fetchDownloads(name, http, cache) {
-    const cached = await cache.get('npmdl', name, npmDownloadsSchema);
-    if (cached !== null && cached.package === name)
-        return { weekly: cached.downloads };
-    const res = await http.getJson(npmDownloadsUrl(name), npmDownloadsSchema);
-    if (!res.ok)
-        return { cause: res.cause };
-    if (res.value.package !== name)
-        return { cause: 'schema' };
-    await cache.set('npmdl', name, npmDownloadsSchema, res.value);
-    return { weekly: res.value.downloads };
-}
-async function fetchNpm(name, needs, http, cache, signatures = {}) {
-    const packumentSig = signatures.npmPackument === undefined ? NOT_FOUND.npmPackument : signatures.npmPackument;
-    const versionSig = (version) => signatures.npmVersion === undefined ? NOT_FOUND.npmVersion(version) : signatures.npmVersion;
-    const needed = [...new Set(needs.versions)].sort();
-    const packument = await packumentProjection(name, needed, http, cache, packumentSig);
-    if ('notFound' in packument)
-        return { status: 'not-found' };
-    const versions = new Map();
-    let firstPublished;
-    let firstPublishedCause;
-    if ('cause' in packument) {
-        // D1: a body over the cap is an answer (the package exists), not an absence.
-        if (packument.cause !== 'too-large')
-            return { status: 'unknown', cause: packument.cause };
-        firstPublished = null;
-        firstPublishedCause = 'too-large';
-        for (const version of needed)
-            versions.set(version, await fetchVersion(name, version, 'too-large', http, cache, versionSig(version)));
-    }
-    else {
-        firstPublished = packument.created;
-        if (firstPublished === null)
-            firstPublishedCause = 'schema';
-        const entries = new Map(packument.versions.map((e) => [e.version, e]));
-        for (const version of needed) {
-            const entry = entries.get(version);
-            versions.set(version, entry === undefined
-                ? await fetchVersion(name, version, 'schema', http, cache, versionSig(version))
-                : entryLookup(entry, 'schema'));
-        }
-    }
-    let weeklyDownloads = null;
-    let downloadsCause;
-    if (needs.downloads) {
-        const d = await fetchDownloads(name, http, cache);
-        if ('weekly' in d)
-            weeklyDownloads = d.weekly;
-        else
-            downloadsCause = d.cause;
-    }
-    return {
-        status: 'found',
-        firstPublished,
-        ...(firstPublishedCause === undefined ? {} : { firstPublishedCause }),
-        versions,
-        weeklyDownloads,
-        ...(downloadsCause === undefined ? {} : { downloadsCause }),
-    };
-}
-
-// PyPI source (SPEC §4 PyPI row; M3 design D3, D4, D5, D6, D10). One lookup per
-// PEP 503 name: the project JSON (`releases` for first publish and version times),
-// the release JSON when `releases` is missing or lacks a needed version, and PEP 740
-// provenance per file for changed versions. `not-found` only from a clean 404.
-const PYPI = 'https://pypi.org/';
-const MAX_PROVENANCE_FILES = 20;
-const MAX_PROVENANCE_REQUESTS = 200;
-/** Wheel and sdist names: no path separators, query or fragment characters (AC3.5). */
-const FILENAME = /^[A-Za-z0-9][A-Za-z0-9._+!-]{0,254}$/;
-const provenanceBudget = (n = MAX_PROVENANCE_REQUESTS) => ({
-    remaining: n,
-});
-const enc = encodeURIComponent;
-/** The release PyPI returned is the one requested (PEP 440 equality, e.g. 1.0 == 1.0.0). */
-function samePep440(got, want) {
-    if (got === want)
-        return true;
-    const a = parsePep440(got);
-    const b = parsePep440(want);
-    return a !== null && b !== null && comparePep440(a, b) === 0;
-}
-const pypiProjectUrl = (name, version) => version === undefined
-    ? `${PYPI}pypi/${enc(name)}/json`
-    : `${PYPI}pypi/${enc(name)}/${enc(version)}/json`;
-const pypiIntegrityUrl = (name, version, filename) => `${PYPI}integrity/${enc(name)}/${enc(version)}/${enc(filename)}/provenance`;
-/** Earliest valid upload time; null if there are no files or any time is invalid. */
-function earliest(files) {
-    let best = null;
-    for (const f of files) {
-        if (f.uploaded === null)
-            return null;
-        const at = Date.parse(f.uploaded);
-        if (best === null || at < best.at)
-            best = { at, text: f.uploaded };
-    }
-    return best?.text ?? null;
-}
-async function projectProjection(name, needed, http, cache, signature) {
-    const identity = `${name}\u0000${needed.join(',')}`;
-    const cached = await cache.get('pypi', identity, pypiProjectionSchema);
-    if (cached !== null && normalisePypiName(cached.name) === name)
-        return cached;
-    const res = await http.getJsonOrNotFound(pypiProjectUrl(name), pypiProjectSchema, signature);
-    if (!res.ok)
-        return 'notFound' in res ? { notFound: true } : { cause: res.cause };
-    if (normalisePypiName(res.value.info.name) !== name)
-        return { cause: 'schema' };
-    const projection = projectPypi(res.value, needed);
-    await cache.set('pypi', identity, pypiProjectionSchema, projection);
-    return projection;
-}
-/** Release JSON (AC3.3, AC3.4): files, or a confirmed absence. */
-async function fetchRelease(name, version, http, cache, signature) {
-    if (!isSafeSegment(version))
-        return { cause: 'schema' };
-    const identity = `${name}\u0000${version}`;
-    const cached = await cache.get('pypiv', identity, pypiReleaseProjectionSchema);
-    if (cached !== null && normalisePypiName(cached.name) === name)
-        return { key: cached.version, files: cached.files };
-    const res = await http.getJsonOrNotFound(pypiProjectUrl(name, version), pypiReleaseSchema, signature);
-    if (!res.ok)
-        return 'notFound' in res ? { notFound: true } : { cause: res.cause };
-    if (normalisePypiName(res.value.info.name) !== name ||
-        !samePep440(res.value.info.version, version))
-        return { cause: 'schema' };
-    const projection = projectPypiRelease(res.value);
-    await cache.set('pypiv', identity, pypiReleaseProjectionSchema, projection);
-    return { key: projection.version, files: projection.files };
-}
-/** PEP 740 for one version: any 200 → true; every file a clean 404 → false; else unknown. */
-async function provenanceOf(name, key, files, http, cache, signature, budget) {
-    if (files.length === 0)
-        return { cause: 'schema' };
-    if (files.length > MAX_PROVENANCE_FILES)
-        return { cause: 'limit' };
-    if (!files.every((f) => FILENAME.test(f.filename)))
-        return { cause: 'schema' };
-    for (const f of files) {
-        const identity = `${name}\u0000${key}\u0000${f.filename}`;
-        if ((await cache.get('pypiprov', identity, provenanceCacheSchema)) !== null)
-            return { has: true };
-        if (budget.remaining <= 0)
-            return { cause: 'limit' };
-        budget.remaining -= 1;
-        const res = await http.getJsonOrNotFound(pypiIntegrityUrl(name, key, f.filename), pypiIntegritySchema, signature(f.filename));
-        if (res.ok) {
-            await cache.set('pypiprov', identity, provenanceCacheSchema, { hasProvenance: true });
-            return { has: true };
-        }
-        if (!('notFound' in res))
-            return { cause: res.cause };
-    }
-    return { has: false };
-}
-async function fetchPypi(name, needs, http, cache, signatures = {}, budget = provenanceBudget()) {
-    const sig = {
-        pypiProject: signatures.pypiProject === undefined ? NOT_FOUND.pypiProject : signatures.pypiProject,
-        pypiRelease: signatures.pypiRelease === undefined ? NOT_FOUND.pypiRelease : signatures.pypiRelease,
-        pypiIntegrity: (filename) => signatures.pypiIntegrity === undefined
-            ? NOT_FOUND.pypiIntegrity(filename)
-            : signatures.pypiIntegrity,
-    };
-    const needed = [...new Set(needs.versions)].sort();
-    const wantsProvenance = new Set(needs.provenance);
-    const p = await projectProjection(name, needed, http, cache, sig.pypiProject);
-    if ('notFound' in p)
-        return { status: 'not-found' };
-    if ('cause' in p)
-        return { status: 'unknown', cause: p.cause };
-    const present = new Map(p.versions.map((v) => [v.requested, v]));
-    const versions = new Map();
-    for (const version of needed) {
-        let key;
-        let files;
-        const hit = present.get(version);
-        if (hit !== undefined) {
-            key = hit.key;
-            files = hit.files;
-        }
-        else {
-            const r = await fetchRelease(name, version, http, cache, sig.pypiRelease);
-            if ('notFound' in r) {
-                versions.set(version, { status: 'not-found' });
-                continue;
-            }
-            if ('cause' in r) {
-                versions.set(version, { status: 'unknown', cause: r.cause });
-                continue;
-            }
-            key = r.key;
-            files = r.files;
-        }
-        const published = earliest(files);
-        const facts = {
-            published,
-            ...(published === null ? { publishedCause: 'schema' } : {}),
-            installScripts: null,
-            hasProvenance: null,
-            deprecated: null,
-        };
-        if (wantsProvenance.has(version)) {
-            const prov = await provenanceOf(name, key, files, http, cache, sig.pypiIntegrity, budget);
-            if ('has' in prov)
-                facts.hasProvenance = prov.has;
-            else
-                facts.provenanceCause = prov.cause;
-        }
-        versions.set(version, { status: 'found', facts });
-    }
-    const firstPublished = p.releasesValid ? p.firstPublished : null;
-    return {
-        status: 'found',
-        firstPublished,
-        ...(firstPublished === null ? { firstPublishedCause: 'schema' } : {}),
-        versions,
-        weeklyDownloads: null,
-    };
-}
-
-// Core domain types. Extension points for v0.2 (reachability, more ecosystems)
-// live here so later milestones don't need to reshape them.
-/** SPEC §5 order; every ChangeTrust has one check per rule in this order. */
-const TRUST_RULES = Object.freeze([
-    'not-found',
-    'malicious',
-    'typosquat',
-    'new-package',
-    'fresh-version',
-    'provenance-regression',
-    'install-scripts',
-    'low-adoption',
-    'deprecated',
-]);
-
-// Shared input and gates for the nine trust rules (M3 design → Data flow). Each rule
-// is a pure function of RuleInput; the gates turn missing registry data into the
-// right status so no rule ever reports `passed` on data it did not see.
-const DAY_MS = 86_400_000;
-const HOUR_MS = 3_600_000;
-/** A publish time later than now + 5 minutes is clock skew (M3-AC5.6). */
-const SKEW_MS = 5 * 60_000;
-const DEFAULT_OPTIONS = Object.freeze({
-    newPackageDays: 30,
-    freshVersionDays: 3,
-    lowAdoptionWeekly: 100,
-    allowScopes: Object.freeze([]),
-});
-const notApplicable = (rule) => ({ rule, status: 'not-applicable' });
-const unknown = (rule, cause) => ({
-    rule,
-    status: 'unknown',
-    cause,
-});
-/** The change's npm scope is allow-listed (M3-AC5.14). */
-function allowScoped(change, opts) {
-    const { name, ecosystem } = change.pkg;
-    if (ecosystem !== 'npm' || !name.startsWith('@'))
-        return false;
-    const scope = name.slice(0, name.indexOf('/')).toLowerCase();
-    return opts.allowScopes.some((s) => s.toLowerCase() === scope);
-}
-/**
- * Package-level gate for registry-based rules: a TrustCheck when the registry
- * data is missing or the package does not exist, else the found lookup.
- */
-function packageGate(input, rule) {
-    if (input.skip !== null)
-        return unknown(rule, input.skip);
-    const pkg = input.pkg;
-    if (pkg === null)
-        return unknown(rule, 'internal');
-    if (pkg.status === 'unknown')
-        return unknown(rule, pkg.cause);
-    if (pkg.status === 'not-found')
-        return { rule, status: 'skipped', reason: 'not-found' };
-    return pkg;
-}
-/** Version-level gate on top of packageGate (M3-AC5.12 for a version-level not-found). */
-function versionGate(input, rule, version) {
-    const pkg = packageGate(input, rule);
-    if ('rule' in pkg)
-        return pkg;
-    const v = pkg.versions.get(version);
-    if (v === undefined)
-        return unknown(rule, 'internal');
-    if (v.status === 'unknown')
-        return unknown(rule, v.cause);
-    if (v.status === 'not-found')
-        return { rule, status: 'skipped', reason: 'not-found' };
-    return v.facts;
-}
-/** Age check shared by new-package and fresh-version (M3-AC5.4 – AC5.6). */
-function ageOf(published, now) {
-    const at = Date.parse(published);
-    if (Number.isNaN(at))
-        return { ok: false, cause: 'schema' };
-    if (at > now + SKEW_MS)
-        return { ok: false, cause: 'clock-skew' };
-    return { ok: true, ageMs: Math.max(0, now - at) };
-}
-
-// `low-adoption` (SPEC §5; M3-AC5.10, AC5.14): an added npm package with fewer than
-// `lowAdoptionWeekly` weekly downloads. Allow-listed scopes skip it.
-function lowAdoption(input) {
-    const rule = 'low-adoption';
-    const { change } = input;
-    if (change.pkg.ecosystem !== 'npm' || change.kind !== 'added')
-        return notApplicable(rule);
-    if (allowScoped(input.change, input.opts))
-        return { rule, status: 'skipped', reason: 'allow-scope' };
-    const pkg = packageGate(input, rule);
-    if ('rule' in pkg)
-        return pkg;
-    if (pkg.weeklyDownloads === null)
-        return unknown(rule, pkg.downloadsCause ?? 'internal');
-    if (pkg.weeklyDownloads >= input.opts.lowAdoptionWeekly)
-        return { rule, status: 'passed' };
-    return { rule, status: 'flagged', evidence: { rule, weeklyDownloads: pkg.weeklyDownloads } };
-}
-
-// `new-package` (SPEC §5; M3-AC5.4, AC5.6): first published less than
-// `newPackageDays` ago. Package-level, so a version-level not-found does not skip it.
-function newPackage(input) {
-    const rule = 'new-package';
-    if (input.change.kind !== 'added')
-        return notApplicable(rule);
-    const pkg = packageGate(input, rule);
-    if ('rule' in pkg)
-        return pkg;
-    if (pkg.firstPublished === null)
-        return unknown(rule, pkg.firstPublishedCause ?? 'internal');
-    const age = ageOf(pkg.firstPublished, input.now);
-    if (!age.ok)
-        return unknown(rule, age.cause);
-    if (age.ageMs >= input.opts.newPackageDays * DAY_MS)
-        return { rule, status: 'passed' };
-    return {
-        rule,
-        status: 'flagged',
-        evidence: { rule, firstPublished: pkg.firstPublished, ageDays: Math.floor(age.ageMs / DAY_MS) },
-    };
-}
-
-// `deprecated` (SPEC §5; M3-AC5.11): the resolved npm version has a non-empty
-// `deprecated` message. The message is kept raw for M5 and never logged.
-function deprecated(input) {
-    const rule = 'deprecated';
-    if (input.change.pkg.ecosystem !== 'npm')
-        return notApplicable(rule);
-    const facts = versionGate(input, rule, input.change.pkg.version);
-    if ('rule' in facts)
-        return facts;
-    if (facts.deprecated === null)
-        return unknown(rule, 'schema');
-    if (facts.deprecated === undefined || facts.deprecated === '')
-        return { rule, status: 'passed' };
-    return { rule, status: 'flagged', evidence: { rule, message: facts.deprecated } };
-}
-
-// `fresh-version` (SPEC §5; M3-AC5.5, AC5.6): the resolved version was published
-// less than `freshVersionDays` ago (release cooldown).
-function freshVersion(input) {
-    const rule = 'fresh-version';
-    const facts = versionGate(input, rule, input.change.pkg.version);
-    if ('rule' in facts)
-        return facts;
-    if (facts.published === null)
-        return unknown(rule, facts.publishedCause ?? 'internal');
-    const age = ageOf(facts.published, input.now);
-    if (!age.ok)
-        return unknown(rule, age.cause);
-    if (age.ageMs >= input.opts.freshVersionDays * DAY_MS)
-        return { rule, status: 'passed' };
-    return {
-        rule,
-        status: 'flagged',
-        evidence: { rule, published: facts.published, ageHours: Math.floor(age.ageMs / HOUR_MS) },
-    };
-}
-
-// `install-scripts` (SPEC §5; M3-AC5.9): the resolved npm version declares
-// preinstall/install/postinstall; `introduced` says whether the previous version
-// had none. Script text is kept for M5 and never logged.
-const hasAny = (s) => INSTALL_SCRIPTS.some((name) => (s[name] ?? '') !== '');
-function installScripts(input) {
-    const rule = 'install-scripts';
-    const { change } = input;
-    if (change.pkg.ecosystem !== 'npm')
-        return notApplicable(rule);
-    const facts = versionGate(input, rule, change.pkg.version);
-    if ('rule' in facts)
-        return facts;
-    if (facts.installScripts === null)
-        return unknown(rule, 'schema');
-    const scripts = {};
-    for (const name of INSTALL_SCRIPTS) {
-        const cmd = facts.installScripts[name];
-        if (cmd !== undefined && cmd !== '')
-            scripts[name] = cmd;
-    }
-    if (!hasAny(scripts))
-        return { rule, status: 'passed' };
-    let introduced = null;
-    const previous = change.previousVersion;
-    if (change.kind === 'changed' && previous !== undefined && previous !== change.pkg.version) {
-        const before = versionGate(input, rule, previous);
-        if (!('rule' in before) && before.installScripts !== null)
-            introduced = !hasAny(before.installScripts);
-    }
-    return { rule, status: 'flagged', evidence: { rule, scripts, introduced } };
-}
-
-// `malicious` (SPEC §5; M3-AC5.2): reuses the M2 report's MAL- advisory groups. No
-// request of its own. Runs for every origin, because M2 queries OSV for all of them.
-function malicious(input) {
-    const rule = 'malicious';
-    const vuln = input.vuln;
-    if (vuln === undefined)
-        return unknown(rule, 'internal');
-    const ids = vuln.advisories.filter((g) => g.malicious).map((g) => g.primaryId);
-    if (ids.length > 0)
-        return { rule, status: 'flagged', evidence: { rule, advisoryIds: ids } };
-    if (vuln.status === 'unknown')
-        return unknown(rule, 'osv-unknown');
-    return { rule, status: 'passed' };
-}
-
-// Optimal-string-alignment Damerau–Levenshtein distance (M3 design D8): insert,
-// delete, substitute, and swap of two adjacent characters, each costing 1, with no
-// substring edited twice. Banded and early-exiting at `limit`, so checking one name
-// against a 5 000-name list stays cheap (M3-AC6.9). Built in; no dependency.
-/** Limit for a pair: 1 when the shorter name has at most 4 characters, else 2 (SPEC §5). */
-function limitFor(a, b) {
-    return Math.min(a.length, b.length) <= 4 ? 1 : 2;
-}
-/**
- * OSA distance between `a` and `b`, or `limit + 1` as soon as it must exceed
- * `limit`. Names are ASCII (validated by M1 and the popular-list schema), so
- * UTF-16 code units are characters.
- */
-// Scratch rows reused across calls (names are short; grown on demand).
-let rowA = new Int32Array(64);
-let rowB = new Int32Array(64);
-let rowC = new Int32Array(64);
-function osaDistance(a, b, limit) {
-    const over = limit + 1;
-    if (Math.abs(a.length - b.length) > limit)
-        return over;
-    if (a === b)
-        return 0;
-    const n = a.length;
-    const m = b.length;
-    if (rowA.length < m + 1) {
-        rowA = new Int32Array(m + 1);
-        rowB = new Int32Array(m + 1);
-        rowC = new Int32Array(m + 1);
-    }
-    let prev2 = rowA;
-    let prev = rowB;
-    let cur = rowC;
-    for (let j = 0; j <= m; j++) {
-        prev[j] = j;
-        prev2[j] = 0;
-    }
-    for (let i = 1; i <= n; i++) {
-        cur[0] = i;
-        let rowMin = i;
-        const ai = a.charCodeAt(i - 1);
-        for (let j = 1; j <= m; j++) {
-            const bj = b.charCodeAt(j - 1);
-            const cost = ai === bj ? 0 : 1;
-            let v = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost);
-            if (i > 1 && j > 1 && ai === b.charCodeAt(j - 2) && a.charCodeAt(i - 2) === bj) {
-                v = Math.min(v, prev2[j - 2] + 1);
-            }
-            cur[j] = v;
-            if (v < rowMin)
-                rowMin = v;
-        }
-        if (rowMin > limit)
-            return over;
-        const t = prev2;
-        prev2 = prev;
-        prev = cur;
-        cur = t;
-    }
-    const d = prev[m];
-    return d > limit ? over : d;
-}
-
-// Popular-package lists (SPEC §5; M3 design D9). The bundled `data/popular-*.json`
-// files are validated with `popularListSchema` once per run; `buildPopular` is the
-// maintainer-time transform behind `npm run update-popular` (it never runs in the
-// action, and rollup drops it from the bundle because nothing there calls it).
-//
-// Self-contained on purpose (imports only zod): scripts/update-popular.ts imports
-// this file directly under Node's type stripping, which cannot resolve the `.js`
-// specifiers used elsewhere in src/. The name rules below mirror
-// src/lockfiles/names.ts; test/trust/popular.test.ts proves they agree.
-const MIN_POPULAR = 1000;
-const MAX_POPULAR = 5000;
-const NPM_NAME = /^(?:@[a-z0-9][a-z0-9._~-]*\/)?[a-z0-9_~-][a-z0-9._~-]*$/;
-const PYPI_NORMALISED = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/;
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
-/** npm: lowercase. PyPI: PEP 503. Used for distance and list membership only. */
-function normaliseForMatch(ecosystem, name) {
-    return ecosystem === 'npm' ? name.toLowerCase() : name.toLowerCase().replace(/[-_.]+/g, '-');
-}
-function validName(ecosystem, name) {
-    return ecosystem === 'npm'
-        ? name.length <= 214 && NPM_NAME.test(name)
-        : name.length <= 256 && PYPI_NORMALISED.test(name);
-}
-const entrySchema = object({
-    name: string().min(1).max(256),
-    downloads: number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
-});
-const popularListSchema = object({
-    schema: literal(1),
-    ecosystem: _enum(['npm', 'PyPI']),
-    source: string().min(1).max(500),
-    retrieved: string().regex(DATE),
-    period: string().min(1).max(64),
-    packages: array(entrySchema).min(MIN_POPULAR).max(MAX_POPULAR),
-})
-    .superRefine((list, ctx) => {
-    const seen = new Set();
-    let prev = null;
-    for (const [i, entry] of list.packages.entries()) {
-        const fail = (message) => ctx.addIssue({ code: 'custom', path: ['packages', i], message });
-        if (!validName(list.ecosystem, entry.name))
-            fail('invalid name');
-        if (normaliseForMatch(list.ecosystem, entry.name) !== entry.name)
-            fail('name not normalised');
-        if (seen.has(entry.name))
-            fail('duplicate name');
-        seen.add(entry.name);
-        if (prev !== null &&
-            (entry.downloads > prev.downloads ||
-                (entry.downloads === prev.downloads && entry.name < prev.name))) {
-            fail('not sorted by downloads (descending), then name');
-        }
-        prev = entry;
-    }
-});
-/** Validated list, or null (M3-AC6.2: typosquat unknown for that ecosystem). */
-function parsePopular(raw, ecosystem) {
-    const parsed = popularListSchema.safeParse(raw);
-    return parsed.success && parsed.data.ecosystem === ecosystem ? parsed.data : null;
-}
-object({
-    rows: array(object({ project: string().max(256), download_count: number().int().nonnegative() })),
-});
-array(object({
-    name: string().max(214),
-    downloads: number().int().nonnegative().max(Number.MAX_SAFE_INTEGER).nullable(),
-    downloads_period: string().max(64).nullable(),
-}));
-
-// `typosquat` and "did you mean" (SPEC §5, §15; M3 design D8). Name-only and local:
-// it also runs for private-source changes (dependency confusion), never sends a
-// request, and treats a name on the popular list as legitimate.
-const MAX_TARGETS = 3;
-/** npm: a target only if the candidate has < 1 % of its weekly downloads. */
-const DOWNLOAD_RATIO = 100;
-function indexPopular(list) {
-    const byLength = new Map();
-    for (const p of list.packages) {
-        const bucket = byLength.get(p.name.length);
-        if (bucket)
-            bucket.push(p);
-        else
-            byLength.set(p.name.length, [p]);
-    }
-    return {
-        ecosystem: list.ecosystem,
-        retrieved: list.retrieved,
-        names: new Set(list.packages.map((p) => p.name)),
-        entries: list.packages,
-        byLength,
-    };
-}
-const byDistanceThenDownloads = (a, b) => a.distance - b.distance ||
-    b.downloads - a.downloads ||
-    (a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
-/** Every popular name within the limit of `name`, best first. Empty if `name` is popular. */
-function nearMatches(index, name) {
-    const candidate = normaliseForMatch(index.ecosystem, name);
-    if (index.names.has(candidate))
-        return [];
-    const out = [];
-    // The limit is at most 2, so only names within 2 characters of the candidate's length can match.
-    for (let len = candidate.length - 2; len <= candidate.length + 2; len++) {
-        for (const e of index.byLength.get(len) ?? []) {
-            const limit = limitFor(candidate, e.name);
-            const distance = osaDistance(candidate, e.name, limit);
-            if (distance <= limit)
-                out.push({ name: e.name, distance, downloads: e.downloads });
-        }
-    }
-    return out.sort(byDistanceThenDownloads);
-}
-/** "Did you mean" for a not-found name (M3-AC6.5). */
-function suggest(index, name) {
-    return index === null ? [] : nearMatches(index, name).slice(0, MAX_TARGETS);
-}
-function typosquat(input) {
-    const rule = 'typosquat';
-    if (input.change.kind !== 'added')
-        return notApplicable(rule);
-    if (input.pkg?.status === 'not-found')
-        return { rule, status: 'skipped', reason: 'not-found' };
-    if (allowScoped(input.change, input.opts))
-        return { rule, status: 'skipped', reason: 'allow-scope' };
-    if (input.popular === null)
-        return unknown(rule, 'schema');
-    let matches = nearMatches(input.popular, input.change.pkg.name);
-    let candidateDownloads = null;
-    if (input.change.pkg.ecosystem === 'npm') {
-        candidateDownloads = input.pkg?.status === 'found' ? input.pkg.weeklyDownloads : null;
-        if (candidateDownloads !== null) {
-            const c = candidateDownloads;
-            matches = matches.filter((m) => c * DOWNLOAD_RATIO < m.downloads);
-        }
-    }
-    if (matches.length === 0)
-        return { rule, status: 'passed' };
-    return {
-        rule,
-        status: 'flagged',
-        evidence: { rule, targets: matches.slice(0, MAX_TARGETS), candidateDownloads },
-    };
-}
-
-// `not-found` (SPEC §5; M3-AC5.1): a package or version the registry answered with
-// a clean 404 for. Only an added package is flagged; the version-level status of a
-// changed package still reaches M4 through ChangeTrust.registry.
-function notFound(input) {
-    const rule = 'not-found';
-    if (input.change.kind !== 'added')
-        return notApplicable(rule);
-    if (input.skip !== null)
-        return unknown(rule, input.skip);
-    const pkg = input.pkg;
-    if (pkg === null)
-        return unknown(rule, 'internal');
-    if (pkg.status === 'unknown')
-        return unknown(rule, pkg.cause);
-    if (pkg.status === 'not-found') {
-        return {
-            rule,
-            status: 'flagged',
-            evidence: {
-                rule,
-                level: 'package',
-                suggestions: suggest(input.popular, input.change.pkg.name),
-            },
-        };
-    }
-    const v = pkg.versions.get(input.change.pkg.version);
-    if (v === undefined)
-        return unknown(rule, 'internal');
-    if (v.status === 'unknown')
-        return unknown(rule, v.cause);
-    if (v.status === 'not-found')
-        return { rule, status: 'flagged', evidence: { rule, level: 'version', suggestions: [] } };
-    return { rule, status: 'passed' };
-}
-
-// `provenance-regression` (SPEC §5; M3-AC5.7, AC5.8): the previous version had a
-// provenance attestation (npm dist.attestations, PyPI PEP 740) and the new one has
-// none. Provenance proves where a package was built, not that it is safe.
-function provenanceRegression(input) {
-    const rule = 'provenance-regression';
-    const { change } = input;
-    const previous = change.previousVersion;
-    if (change.kind !== 'changed' || previous === undefined || previous === change.pkg.version)
-        return notApplicable(rule);
-    const before = versionGate(input, rule, previous);
-    if ('rule' in before)
-        return before;
-    const after = versionGate(input, rule, change.pkg.version);
-    if ('rule' in after)
-        return after;
-    if (before.hasProvenance === null)
-        return unknown(rule, before.provenanceCause ?? 'internal');
-    if (!before.hasProvenance)
-        return { rule, status: 'passed' };
-    if (after.hasProvenance === null)
-        return unknown(rule, after.provenanceCause ?? 'internal');
-    if (after.hasProvenance)
-        return { rule, status: 'passed' };
-    return { rule, status: 'flagged', evidence: { rule, previousVersion: previous } };
-}
-
-// M3 orchestration (design → Architecture). `fetchRegistryFacts` does the I/O
-// (runs alongside the M2 lookup); `evaluateTrust` is pure: facts + M2 report +
-// popular lists → TrustReport. Both catch internally and never reject (AC7.5), and
-// neither error path can produce `not-found`.
-const MAX_LOOKUPS = 2000;
-const DEADLINE_MS = 120_000;
-// --- options -----------------------------------------------------------------
-class TrustOptionsError extends Error {
-}
-const SCOPE = /^@[a-z0-9][a-z0-9._~-]*$/i;
-/** SPEC §5/§7 defaults; M4 passes config here (M3-AC5.13). Invalid scopes throw (AC5.14). */
-function resolveOptions(partial = {}) {
-    const opts = { ...DEFAULT_OPTIONS, ...partial };
-    for (const scope of opts.allowScopes) {
-        if (!SCOPE.test(scope))
-            throw new TrustOptionsError(`invalid npm scope in allowScopes: ${scope}`);
-    }
-    for (const key of ['newPackageDays', 'freshVersionDays', 'lowAdoptionWeekly']) {
-        if (!Number.isFinite(opts[key]) || opts[key] < 0)
-            throw new TrustOptionsError(`invalid ${key}: ${String(opts[key])}`);
-    }
-    return opts;
-}
-// --- applicability (Overview table; AC7.2) ------------------------------------
-const ADDED_ONLY = new Set([
-    'not-found',
-    'typosquat',
-    'new-package',
-    'low-adoption',
-]);
-const NPM_ONLY = new Set(['install-scripts', 'low-adoption', 'deprecated']);
-const REGISTRY_BASED = new Set([
-    'not-found',
-    'new-package',
-    'fresh-version',
-    'provenance-regression',
-    'install-scripts',
-    'low-adoption',
-    'deprecated',
-]);
-function applies(rule, change) {
-    if (ADDED_ONLY.has(rule) && change.kind !== 'added')
-        return false;
-    if (NPM_ONLY.has(rule) && change.pkg.ecosystem !== 'npm')
-        return false;
-    if (rule === 'provenance-regression')
-        return (change.kind === 'changed' &&
-            change.previousVersion !== undefined &&
-            change.previousVersion !== change.pkg.version);
-    return true;
-}
-const isPublic = (c) => c.origin === 'registry' && c.registry === null;
-const keyOf = (c) => lookupKey(c.pkg.ecosystem, c.pkg.name);
-async function fetchRegistryFacts(changes, options = DEFAULT_OPTIONS, deps = {}) {
-    const lookups = new Map();
-    const skipped = new Map();
-    const needs = new Map();
-    // Partition (D7) and collect the union of needs per lookup name (AC1.7).
-    for (const c of changes) {
-        if (!isPublic(c)) {
-            skipped.set(c, 'private-source');
-            continue;
-        }
-        const key = keyOf(c);
-        let n = needs.get(key);
-        if (n === undefined) {
-            if (needs.size >= MAX_LOOKUPS) {
-                skipped.set(c, 'limit');
-                continue;
-            }
-            n = {
-                ecosystem: c.pkg.ecosystem,
-                name: c.pkg.name,
-                versions: new Set(),
-                downloads: false,
-                provenance: new Set(),
-            };
-            needs.set(key, n);
-        }
-        n.versions.add(c.pkg.version);
-        const prev = c.kind === 'changed' ? c.previousVersion : undefined;
-        if (prev !== undefined && prev !== c.pkg.version) {
-            n.versions.add(prev);
-            n.provenance.add(prev).add(c.pkg.version);
-        }
-        if (c.pkg.ecosystem === 'npm' && c.kind === 'added' && !allowScoped(c, options))
-            n.downloads = true;
-    }
-    if (needs.size === 0)
-        return { lookups, skipped, diagnostics: [] };
-    const now = deps.now ?? Date.now;
-    const http = deps.http ?? createHttpClient({ now });
-    // M3-AC1.6: a rejected cache hit is dropped, refetched and reported.
-    const rejected = new Map();
-    const cache = deps.cache ??
-        new Cache(deps.store ?? new MemoryStore(), now, (d) => rejected.set(d.cause, (rejected.get(d.cause) ?? 0) + 1), isDebug() ? (l) => debug(l) : null);
-    const diagnostics = () => [...rejected].map(([cause, count]) => sourceDiagnostic('cache-rejected', cause, [], `${String(count)} cached registry entr${count === 1 ? 'y' : 'ies'} rejected (${cause}) and refetched`));
-    const deadline = setTimeout(() => http.abortAll(), DEADLINE_MS);
-    const budget = provenanceBudget();
-    try {
-        // One failing lookup must not hide the others (evaluation finding CQ-2).
-        const entries = [...needs];
-        const settled = await Promise.allSettled(entries.map(([, n]) => {
-            const versions = [...n.versions];
-            return n.ecosystem === 'npm'
-                ? fetchNpm(n.name, { versions, downloads: n.downloads }, http, cache, deps.signatures)
-                : fetchPypi(n.name, { versions, provenance: [...n.provenance] }, http, cache, deps.signatures, budget);
-        }));
-        for (const [i, result] of settled.entries()) {
-            const key = entries[i]?.[0] ?? '';
-            if (result.status === 'fulfilled') {
-                lookups.set(key, result.value);
-            }
-            else {
-                debug(`depgate: internal error in registry lookup: ${result.reason instanceof Error ? (result.reason.stack ?? result.reason.message) : String(result.reason)}`);
-                lookups.set(key, { status: 'unknown', cause: 'internal' });
-            }
-        }
-        return { lookups, skipped, diagnostics: diagnostics() };
-    }
-    catch (error) {
-        debug(`depgate: internal error in registry lookup: ${error instanceof Error ? (error.stack ?? error.message) : String(error)}`);
-        for (const key of needs.keys())
-            if (!lookups.has(key))
-                lookups.set(key, { status: 'unknown', cause: 'internal' });
-        return { lookups, skipped, diagnostics: diagnostics() };
-    }
-    finally {
-        clearTimeout(deadline);
-    }
-}
-// --- evaluation ----------------------------------------------------------------
-const n = (count, what) => `${String(count)} ${what}${count === 1 ? '' : 's'}`;
-const TRUST_MESSAGES = {
-    'npm-unavailable': (c, k) => `npm registry lookup failed for ${n(k, 'package')} (${c}); trust checks could not be verified`,
-    'npm-version-unavailable': (c, k) => `npm version data unavailable for ${n(k, 'package')} (${c})`,
-    'npm-downloads-unavailable': (c, k) => `npm download counts unavailable for ${n(k, 'package')} (${c})`,
-    'pypi-unavailable': (c, k) => `PyPI lookup failed for ${n(k, 'package')} (${c}); trust checks could not be verified`,
-    'pypi-version-unavailable': (c, k) => `PyPI release data unavailable for ${n(k, 'package')} (${c})`,
-    'pypi-provenance-unavailable': (c, k) => `PyPI provenance (PEP 740) unavailable for ${n(k, 'package')} (${c})`,
-    'too-many-registry-lookups': (_c, k) => `${n(k, 'package')} not looked up: over the ${String(MAX_LOOKUPS)}-name registry limit`,
-    'not-looked-up': (_c, k) => `${n(k, 'package')} from a custom registry, git or URL not looked up on public registries`,
-    'publish-time-invalid': (c, k) => `invalid publish time for ${n(k, 'package')} (${c})`,
-    'popular-list-invalid': () => 'bundled popular-package list invalid; typosquat checks unavailable',
-};
-class Sink {
-    buckets = new Map();
-    add(code, cause, subject) {
-        const k = `${code}\u0000${cause}`;
-        const b = this.buckets.get(k) ?? { code, cause, subjects: [] };
-        if (subject !== null && !b.subjects.includes(subject))
-            b.subjects.push(subject);
-        this.buckets.set(k, b);
-    }
-    all() {
-        return [...this.buckets.values()].map((b) => sourceDiagnostic(b.code, b.cause, b.subjects, TRUST_MESSAGES[b.code](b.cause, b.subjects.length)));
-    }
-}
-const RULES = {
-    'not-found': notFound,
-    malicious,
-    typosquat,
-    'new-package': newPackage,
-    'fresh-version': freshVersion,
-    'provenance-regression': provenanceRegression,
-    'install-scripts': installScripts,
-    'low-adoption': lowAdoption,
-    deprecated,
-};
-function registryStatus(c, pkg, skip) {
-    if (skip === 'private-source')
-        return { status: 'not-looked-up', cause: 'private-source' };
-    if (skip === 'limit')
-        return { status: 'unknown', cause: 'limit' };
-    if (pkg === null)
-        return { status: 'unknown', cause: 'internal' };
-    if (pkg.status === 'unknown')
-        return { status: 'unknown', cause: pkg.cause };
-    if (pkg.status === 'not-found')
-        return { status: 'not-found', level: 'package' };
-    const v = pkg.versions.get(c.pkg.version);
-    if (v?.status === 'not-found')
-        return { status: 'not-found', level: 'version' };
-    return { status: 'found' };
-}
-function diagnose(sink, c, pkg, skip, checks) {
-    const key = changeKey(c);
-    const eco = c.pkg.ecosystem === 'npm' ? 'npm' : 'pypi';
-    if (skip === 'private-source')
-        sink.add('not-looked-up', 'private-source', key);
-    if (skip === 'limit')
-        sink.add('too-many-registry-lookups', 'limit', key);
-    if (pkg?.status === 'unknown')
-        sink.add(`${eco}-unavailable`, pkg.cause, key);
-    if (pkg?.status === 'found') {
-        const versions = [c.pkg.version];
-        if (c.kind === 'changed' && c.previousVersion !== undefined)
-            versions.push(c.previousVersion);
-        for (const v of versions) {
-            const l = pkg.versions.get(v);
-            if (l?.status === 'unknown')
-                sink.add(`${eco}-version-unavailable`, l.cause, key);
-            if (l?.status === 'found') {
-                if (l.facts.publishedCause === 'schema')
-                    sink.add('publish-time-invalid', 'schema', key);
-                const pc = l.facts.provenanceCause;
-                if (pc !== undefined && eco === 'pypi')
-                    sink.add('pypi-provenance-unavailable', pc, key);
-            }
-        }
-        if (pkg.firstPublishedCause === 'schema' && c.kind === 'added')
-            sink.add('publish-time-invalid', 'schema', key);
-        if (pkg.downloadsCause !== undefined && eco === 'npm')
-            sink.add('npm-downloads-unavailable', pkg.downloadsCause, key);
-    }
-    if (checks.some((ch) => ch.status === 'unknown' && ch.cause === 'clock-skew'))
-        sink.add('publish-time-invalid', 'clock-skew', key);
-}
-const allUnknown = (c) => TRUST_RULES.map((rule) => applies(rule, c)
-    ? { rule, status: 'unknown', cause: 'internal' }
-    : { rule, status: 'not-applicable' });
-function evaluateTrust(changes, vulns, facts, deps, options = DEFAULT_OPTIONS) {
-    const now = (deps.now ?? Date.now)();
-    const sink = new Sink();
-    const index = (eco, raw) => {
-        const list = parsePopular(raw, eco);
-        return list === null ? null : indexPopular(list);
-    };
-    const popular = { npm: index('npm', deps.popular.npm), PyPI: index('PyPI', deps.popular.pypi) };
-    try {
-        const byIdentity = new Map();
-        const byKey = new Map();
-        for (const v of vulns.changes) {
-            byIdentity.set(v.change, v);
-            byKey.set(changeKey(v.change), v);
-        }
-        const out = changes.map((c) => {
-            const skip = facts.skipped.get(c) ?? null;
-            const pkg = skip === null ? (facts.lookups.get(keyOf(c)) ?? null) : null;
-            const input = {
-                change: c,
-                pkg,
-                skip,
-                vuln: byIdentity.get(c) ?? byKey.get(changeKey(c)),
-                popular: popular[c.pkg.ecosystem],
-                opts: options,
-                now,
-            };
-            const checks = TRUST_RULES.map((rule) => applies(rule, c) ? RULES[rule](input) : { rule, status: 'not-applicable' });
-            // AC4.2: never `passed` for a registry check without registry data.
-            if (skip !== null) {
-                for (const [i, ch] of checks.entries()) {
-                    if (REGISTRY_BASED.has(ch.rule) && ch.status === 'passed')
-                        checks[i] = { rule: ch.rule, status: 'unknown', cause: skip };
-                }
-            }
-            diagnose(sink, c, pkg, skip, checks);
-            return { change: c, registry: registryStatus(c, pkg, skip), checks };
-        });
-        for (const eco of ['npm', 'PyPI']) {
-            if (popular[eco] === null && changes.some((c) => c.pkg.ecosystem === eco))
-                sink.add('popular-list-invalid', 'schema', null);
-        }
-        return {
-            changes: out,
-            diagnostics: [...facts.diagnostics, ...sink.all()],
-            popular: { npm: popular.npm?.retrieved ?? null, pypi: popular.PyPI?.retrieved ?? null },
-        };
-    }
-    catch (error) {
-        debug(`depgate: internal error in trust evaluation: ${error instanceof Error ? (error.stack ?? error.message) : String(error)}`);
-        const ecos = new Set(changes.map((c) => c.pkg.ecosystem));
-        const diags = [...ecos].map((e) => sourceDiagnostic(e === 'npm' ? 'npm-unavailable' : 'pypi-unavailable', 'internal', changes.filter((c) => c.pkg.ecosystem === e).map(changeKey), 'internal error'));
-        return {
-            changes: changes.map((c) => ({
-                change: c,
-                registry: { status: 'unknown', cause: 'internal' },
-                checks: allUnknown(c),
-            })),
-            diagnostics: diags,
-            popular: { npm: popular.npm?.retrieved ?? null, pypi: popular.PyPI?.retrieved ?? null },
-        };
-    }
-}
-
-// Logs the trust report (M3-AC7.4). Every line starts with `depgate: `; names,
-// versions, lockfiles and popular names go through sanitizeForLog; script commands
-// and deprecation messages (registry text) are never logged.
-const MAX_LINES = 500;
-const like = (m) => `${sanitizeForLog(m.name)} (distance ${String(m.distance)})`;
-function describeEvidence(e) {
-    switch (e.rule) {
-        case 'not-found':
-            return `${e.level}, ${e.suggestions.length > 0 ? `did you mean ${e.suggestions.map((m) => sanitizeForLog(m.name)).join(', ')}` : 'no suggestion'}`;
-        case 'malicious':
-            return e.advisoryIds.map(sanitizeForLog).join(', ');
-        case 'typosquat':
-            return `like ${e.targets.map(like).join(', ')}; ${e.candidateDownloads === null ? 'downloads unknown' : `${String(e.candidateDownloads)} weekly downloads`}`;
-        case 'new-package':
-            return `first published ${sanitizeForLog(e.firstPublished)}, ${String(e.ageDays)} days ago`;
-        case 'fresh-version':
-            return `published ${sanitizeForLog(e.published)}, ${String(e.ageHours)} hours ago`;
-        case 'provenance-regression':
-            return `${sanitizeForLog(e.previousVersion)} had provenance`;
-        case 'install-scripts':
-            return `${Object.keys(e.scripts).map(sanitizeForLog).join(', ')}; ${e.introduced === null ? 'previous unknown' : e.introduced ? 'newly added' : 'already present'}`;
-        case 'low-adoption':
-            return `${String(e.weeklyDownloads)} weekly downloads`;
-        case 'deprecated':
-            return 'deprecated';
-    }
-}
-function logTrust(report, logLine, group) {
-    if (report.changes.length === 0)
-        return;
-    const flagged = new Map();
-    let unknown = 0;
-    let notLookedUp = 0;
-    const lines = [];
-    for (const ct of report.changes) {
-        if (ct.registry.status === 'not-looked-up')
-            notLookedUp += 1;
-        for (const ch of ct.checks) {
-            if (ch.status === 'unknown')
-                unknown += 1;
-            if (ch.status !== 'flagged')
-                continue;
-            flagged.set(ch.rule, (flagged.get(ch.rule) ?? 0) + 1);
-            const c = ct.change;
-            lines.push(`${ch.rule} ${sanitizeForLog(c.pkg.name)}@${sanitizeForLog(c.pkg.version)} in ${sanitizeForLog(c.lockfile)}: ${describeEvidence(ch.evidence)}`);
-        }
-    }
-    group.start('depgate: trust checks');
-    const perRule = TRUST_RULES.filter((r) => flagged.has(r))
-        .map((r) => `${r} ${String(flagged.get(r))}`)
-        .join(', ');
-    logLine(`${String(report.changes.length)} package(s), flagged: ${perRule === '' ? 'none' : perRule}; ${String(unknown)} unknown check(s), ${String(notLookedUp)} not looked up, ${String(report.diagnostics.length)} diagnostic(s)`);
-    for (const line of lines.slice(0, MAX_LINES))
-        logLine(line);
-    if (lines.length > MAX_LINES)
-        logLine(`… ${String(lines.length - MAX_LINES)} more trust finding(s) not shown`);
-    for (const d of report.diagnostics)
-        logLine(`${d.code} (${d.source}, ${d.impact}, ${sanitizeForLog(d.cause)}): ${sanitizeForLog(d.message)}`);
-    group.end();
-}
-
 /** Every log line starts with fixed, non-PR text (AC6.3). */
 function logLine(text) {
     info(`depgate: ${text}`);
@@ -80829,62 +90304,116 @@ function logDiff(diff) {
         logLine(describeDiagnostic(d));
     endGroup();
 }
+const group = {
+    start: (name) => startGroup(name),
+    end: () => endGroup(),
+};
+const NO_VULNS = {
+    changes: [],
+    diagnostics: [],
+    kevCatalogVersion: null,
+    epssDate: null,
+};
+const NO_TRUST = { changes: [], diagnostics: [], popular: { npm: null, pypi: null } };
+/** Fixed text and counts only; the full report is M5 (M4-AC7.4). */
+function summaryText(result, checked) {
+    const { blocked, warned } = count(result);
+    if (!checked)
+        return 'Not a pull request: nothing to check.';
+    if (blocked + warned === 0)
+        return '✅ No new dependency risk found.';
+    const icon = blocked > 0 ? '🛑' : '⚠️';
+    return `${icon} ${String(blocked)} blocking, ${String(warned)} warning(s). See the job log for details.`;
+}
+/** M1 to M3: the lockfile diff, then vulnerability and trust data for its changes. */
+async function gather(git, pr, policy, deps) {
+    let worker = null;
+    let parse = deps.parse;
+    if (!parse) {
+        const w = createWorkerParser();
+        worker = w;
+        parse = (family, input, ms) => w.parse(family, input, ms);
+    }
+    try {
+        const diff = await collectChanges(git, pr, { parse });
+        logDiff(diff);
+        // M3-AC7.3: M2 and the registry lookups run concurrently; both never reject.
+        const [vulns, facts] = await Promise.all([
+            (deps.lookup ?? lookupVulnerabilities)(diff.changes),
+            (deps.registry ?? fetchRegistryFacts)(diff.changes, policy.trust),
+        ]);
+        logVulnerabilities(vulns, logLine, group);
+        const trust = evaluateTrust(diff.changes, vulns, facts, { popular: deps.popular ?? BUNDLED_POPULAR, ...(deps.now ? { now: deps.now } : {}) }, policy.trust);
+        logTrust(trust, logLine, group);
+        return { diff, vulns, trust };
+    }
+    finally {
+        await worker?.close();
+    }
+}
 async function run(env = process.env, deps = {}) {
     try {
         const inputs = readInputs();
-        logLine(`running in "${inputs.mode}" mode (fail-closed: ${inputs.failClosed}).`);
         const pr = readPullRequest(env);
-        if (pr.kind === 'skip') {
-            logLine(pr.reason);
+        const now = deps.now ?? Date.now;
+        const logMode = (p) => logLine(`running in "${p.mode}" mode (fail-closed: ${String(p.failClosed)}).`);
+        let policy = resolvePolicy(inputs, null);
+        let result;
+        if (pr.kind === 'pr') {
+            const git = createGit(env.GITHUB_WORKSPACE ?? process.cwd());
+            // Before any network request (M4-AC1.10); an unreadable config fails the run.
+            const loaded = await loadPolicy(git, pr, inputs);
+            policy = loaded.policy;
+            logMode(policy);
+            if (loaded.changedInPr)
+                logLine('this PR changes .github/depgate.yml; the version on the base branch applies.');
+            const facts = await gather(git, pr, policy, deps);
+            result = decide({ ...facts, policy, prConfigError: loaded.prConfigError, now: now() });
+            if (result.decision === 'block') {
+                const label = await (deps.override ?? readOverride)({
+                    repository: pr.repository,
+                    number: pr.number,
+                    token: inputs.githubToken,
+                    apiUrl: env.GITHUB_API_URL,
+                });
+                result = applyOverride(result, label);
+            }
+            logDecision(result, policy, logLine, group);
         }
         else {
-            const git = createGit(env.GITHUB_WORKSPACE ?? process.cwd());
-            let worker = null;
-            let parse = deps.parse;
-            if (!parse) {
-                const w = createWorkerParser();
-                worker = w;
-                parse = (family, input, ms) => w.parse(family, input, ms);
-            }
-            try {
-                const diff = await collectChanges(git, pr, { parse });
-                logDiff(diff);
-                const group = {
-                    start: (name) => startGroup(name),
-                    end: () => endGroup(),
-                };
-                // M3: config arrives in M4; until then the SPEC §5/§7 defaults (M3-AC5.13).
-                const options = resolveOptions();
-                // M3-AC7.3: M2 and the registry lookups run concurrently; both never reject.
-                const [report, facts] = await Promise.all([
-                    (deps.lookup ?? lookupVulnerabilities)(diff.changes),
-                    (deps.registry ?? fetchRegistryFacts)(diff.changes, options),
-                ]);
-                logVulnerabilities(report, logLine, group);
-                const trust = evaluateTrust(diff.changes, report, facts, { popular: deps.popular ?? BUNDLED_POPULAR, ...(deps.now ? { now: deps.now } : {}) }, options);
-                logTrust(trust, logLine, group);
-            }
-            finally {
-                await worker?.close();
-            }
+            logMode(policy);
+            logLine(pr.reason);
+            result = decide({
+                diff: { changes: [], diagnostics: [] },
+                vulns: NO_VULNS,
+                trust: NO_TRUST,
+                policy,
+                prConfigError: null,
+                unreadable: pr.kind === 'unreadable' ? pr.reason : null,
+                now: now(),
+            });
+            if (pr.kind === 'unreadable')
+                logDecision(result, policy, logLine, group);
         }
-        // Nothing blocks or warns yet: decisions arrive with M4 (M1 AC6.4, M2-AC6.5, M3-AC7.3).
-        const result = { decision: 'allow', findings: [] };
+        const { blocked, warned } = count(result);
         setOutput('decision', result.decision);
-        setOutput('blocked-count', 0);
-        setOutput('warned-count', 0);
+        setOutput('blocked-count', blocked);
+        setOutput('warned-count', warned);
         await summary
             .addHeading('depgate', 3)
-            .addRaw('✅ No new dependency risk found.', true)
+            .addRaw(summaryText(result, pr.kind !== 'skip'), true)
             .write();
+        if (policy.mode === 'enforce' && result.decision === 'block')
+            setFailed(`depgate: ${String(blocked)} blocking finding(s). See the log for details.`);
         return result;
     }
     catch (error) {
-        const message = error instanceof InputError
+        const message = error instanceof InputError || error instanceof ConfigError
             ? error.message
             : `Unexpected error: ${error instanceof Error ? error.message : String(error)}`;
+        // The outputs stay unset: a failed run never reports `allow` (M4-AC4.8).
         setFailed(message);
-        return { decision: 'allow', findings: [] };
+        return null;
     }
 }
 

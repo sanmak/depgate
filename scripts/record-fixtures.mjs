@@ -2,6 +2,9 @@
 // (M3-AC8.2). Run by a maintainer:
 //   node scripts/record-fixtures.mjs [--force]        # M2: OSV, KEV, EPSS
 //   node scripts/record-fixtures.mjs --m3 [--force]   # M3: npm registry, npm downloads, PyPI
+//   GITHUB_TOKEN=… node scripts/record-fixtures.mjs --m4 <owner/repo> <pr>   # M4: label API
+// M4 reads the labels and timeline of one PR and keeps only id, event, actor login,
+// created_at and label name. The token goes to api.github.com only and is not stored.
 // M3 also prints probe facts (404 bodies, redirects, abbreviated packument fields,
 // popular-list sources) for DECISIONS.md; paste that output back into the session.
 // Sends only public package names/versions, advisory ids and CVE ids to the three
@@ -55,6 +58,10 @@ const PYPI = 'https://pypi.org';
 const MISSING = 'this-package-does-not-exist-zz9q';
 const json = (r) => JSON.parse(r.bytes.toString('utf8'));
 
+if (process.argv.includes('--m4')) {
+  await recordM4();
+  process.exit(0);
+}
 if (process.argv.includes('--m3')) {
   await recordM3();
   process.exit(0);
@@ -358,4 +365,43 @@ async function recordM3() {
   console.log('\n| File | Request | What | Date | SHA-256 |');
   console.log('| --- | --- | --- | --- | --- |');
   for (const row of rows) console.log(row);
+}
+
+/** M4 Task 2: the accept-risk label on a real PR, reduced to the fields depgate reads. */
+async function recordM4() {
+  const at = process.argv.indexOf('--m4');
+  const [repo, pr] = [process.argv[at + 1] ?? '', process.argv[at + 2] ?? ''];
+  const token = process.env.GITHUB_TOKEN ?? '';
+  if (!/^[\w.-]+\/[\w.-]+$/.test(repo) || !/^[1-9]\d*$/.test(pr) || token === '')
+    throw new Error('usage: GITHUB_TOKEN=… record-fixtures.mjs --m4 <owner/repo> <pr>');
+  const pick = {
+    labels: (l) => ({ name: l.name }),
+    timeline: (e) => ({
+      id: e.id,
+      event: e.event,
+      actor: e.actor ? { login: e.actor.login } : e.actor,
+      created_at: e.created_at,
+      ...(e.label ? { label: { name: e.label.name } } : {}),
+    }),
+  };
+  for (const kind of ['labels', 'timeline']) {
+    const url = `https://api.github.com/repos/${repo}/issues/${pr}/${kind}?per_page=100&page=1`;
+    const res = await fetch(url, {
+      headers: {
+        Accept: 'application/vnd.github+json',
+        'User-Agent': 'depgate',
+        'X-GitHub-Api-Version': '2026-03-10',
+        Authorization: `Bearer ${token}`,
+      },
+      redirect: 'error',
+    });
+    console.log(
+      `${kind}: HTTP ${res.status}, ${res.headers.get('content-type')}, accepted permissions: ${res.headers.get('x-accepted-github-permissions')}`,
+    );
+    if (!res.ok) throw new Error(`${kind} → HTTP ${res.status}`);
+    const reduced = (await res.json()).map(pick[kind]);
+    const bytes = Buffer.from(`${JSON.stringify(reduced, null, 2)}\n`);
+    save(`github/${kind}.json`, bytes, 'GET', url, `PR ${kind}, reduced to the fields read`);
+  }
+  console.log(rows.join('\n'));
 }

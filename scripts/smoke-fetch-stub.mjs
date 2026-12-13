@@ -25,6 +25,7 @@ const ALLOWED = new Set([
   'registry.npmjs.org',
   'api.npmjs.org',
   'pypi.org',
+  'api.github.com',
 ]);
 const hostsLog = process.env.DEPGATE_SMOKE_HOSTS;
 
@@ -91,6 +92,8 @@ globalThis.fetch = async (input, init = {}) => {
       }),
     );
   }
+  // M4: the PR carries no labels, so a block stays.
+  if (url.hostname === 'api.github.com') return jsonResponse('[]');
   if (url.hostname === 'registry.npmjs.org') return recorded(`npm${url.pathname}.json`);
   if (url.hostname === 'api.npmjs.org' && url.pathname.startsWith('/downloads/point/last-week/'))
     return recorded(`npmdl/${url.pathname.slice('/downloads/point/last-week/'.length)}.json`);

@@ -1,22 +1,28 @@
 import * as core from '@actions/core';
 import { readPullRequest } from './context.js';
-import { createGit } from './git.js';
+import { createGit, type Git } from './git.js';
 import { InputError, readInputs } from './inputs.js';
 import { collectChanges, type ParseFn } from './lockfiles/index.js';
 import { createWorkerParser, type WorkerParser } from './lockfiles/worker-host.js';
 import { sanitizeForLog } from './report/sanitize.js';
+import { ConfigError, loadPolicy, resolvePolicy } from './policy/config.js';
+import { applyOverride, decide } from './policy/decide.js';
+import { count, logDecision } from './policy/log.js';
+import { readOverride, type OverrideResult, type OverrideTarget } from './policy/overrides.js';
 import { logVulnerabilities } from './sources/log.js';
 import { lookupVulnerabilities } from './sources/lookup.js';
 import type { RegistryFacts } from './sources/registry/facts.js';
 import { BUNDLED_POPULAR } from './trust/bundled.js';
-import { evaluateTrust, fetchRegistryFacts, resolveOptions } from './trust/index.js';
+import { evaluateTrust, fetchRegistryFacts } from './trust/index.js';
 import { logTrust } from './trust/log.js';
 import type {
   DependencyChange,
   Diagnostic,
   LockfileDiffResult,
-  RunResult,
+  Policy,
+  PolicyResult,
   TrustOptions,
+  TrustReport,
   VulnerabilityReport,
 } from './types.js';
 
@@ -66,8 +72,8 @@ function logDiff(diff: LockfileDiffResult): void {
 }
 
 /**
- * Orchestration only. M1: lockfile diff; M2: vulnerability data; M3: trust checks.
- * Later milestones plug in: policy (M4) → reporting (M5).
+ * Orchestration only. M1: lockfile diff; M2: vulnerability data; M3: trust checks;
+ * M4: policy. Reporting (M5) plugs in after the decision.
  */
 export interface RunDeps {
   /** Lockfile parsing. Default: a worker thread with a hard time limit (dist/parse-worker.js). */
@@ -81,75 +87,136 @@ export interface RunDeps {
   ) => Promise<RegistryFacts>;
   /** Raw popular lists (M3). Default: the bundled data/popular-*.json. */
   popular?: { npm: unknown; pypi: unknown };
+  /** The accept-risk label (M4). Default: the GitHub API. Called only when something blocks. */
+  override?: (target: OverrideTarget) => Promise<OverrideResult>;
   now?: () => number;
+}
+
+const group = {
+  start: (name: string) => core.startGroup(name),
+  end: () => core.endGroup(),
+};
+
+const NO_VULNS: VulnerabilityReport = {
+  changes: [],
+  diagnostics: [],
+  kevCatalogVersion: null,
+  epssDate: null,
+};
+const NO_TRUST: TrustReport = { changes: [], diagnostics: [], popular: { npm: null, pypi: null } };
+
+/** Fixed text and counts only; the full report is M5 (M4-AC7.4). */
+function summaryText(result: PolicyResult, checked: boolean): string {
+  const { blocked, warned } = count(result);
+  if (!checked) return 'Not a pull request: nothing to check.';
+  if (blocked + warned === 0) return '✅ No new dependency risk found.';
+  const icon = blocked > 0 ? '🛑' : '⚠️';
+  return `${icon} ${String(blocked)} blocking, ${String(warned)} warning(s). See the job log for details.`;
+}
+
+/** M1 to M3: the lockfile diff, then vulnerability and trust data for its changes. */
+async function gather(
+  git: Git,
+  pr: { baseSha: string; headSha: string },
+  policy: Policy,
+  deps: RunDeps,
+): Promise<{ diff: LockfileDiffResult; vulns: VulnerabilityReport; trust: TrustReport }> {
+  let worker: WorkerParser | null = null;
+  let parse = deps.parse;
+  if (!parse) {
+    const w = createWorkerParser();
+    worker = w;
+    parse = (family, input, ms) => w.parse(family, input, ms);
+  }
+  try {
+    const diff = await collectChanges(git, pr, { parse });
+    logDiff(diff);
+    // M3-AC7.3: M2 and the registry lookups run concurrently; both never reject.
+    const [vulns, facts] = await Promise.all([
+      (deps.lookup ?? lookupVulnerabilities)(diff.changes),
+      (deps.registry ?? fetchRegistryFacts)(diff.changes, policy.trust),
+    ]);
+    logVulnerabilities(vulns, logLine, group);
+    const trust = evaluateTrust(
+      diff.changes,
+      vulns,
+      facts,
+      { popular: deps.popular ?? BUNDLED_POPULAR, ...(deps.now ? { now: deps.now } : {}) },
+      policy.trust,
+    );
+    logTrust(trust, logLine, group);
+    return { diff, vulns, trust };
+  } finally {
+    await worker?.close();
+  }
 }
 
 export async function run(
   env: Record<string, string | undefined> = process.env,
   deps: RunDeps = {},
-): Promise<RunResult> {
+): Promise<PolicyResult | null> {
   try {
     const inputs = readInputs();
-    logLine(`running in "${inputs.mode}" mode (fail-closed: ${inputs.failClosed}).`);
-
     const pr = readPullRequest(env);
-    if (pr.kind === 'skip') {
-      logLine(pr.reason);
-    } else {
+    const now = deps.now ?? Date.now;
+    const logMode = (p: Policy) =>
+      logLine(`running in "${p.mode}" mode (fail-closed: ${String(p.failClosed)}).`);
+
+    let policy = resolvePolicy(inputs, null);
+    let result: PolicyResult;
+    if (pr.kind === 'pr') {
       const git = createGit(env.GITHUB_WORKSPACE ?? process.cwd());
-      let worker: WorkerParser | null = null;
-      let parse = deps.parse;
-      if (!parse) {
-        const w = createWorkerParser();
-        worker = w;
-        parse = (family, input, ms) => w.parse(family, input, ms);
+      // Before any network request (M4-AC1.10); an unreadable config fails the run.
+      const loaded = await loadPolicy(git, pr, inputs);
+      policy = loaded.policy;
+      logMode(policy);
+      if (loaded.changedInPr)
+        logLine('this PR changes .github/depgate.yml; the version on the base branch applies.');
+      const facts = await gather(git, pr, policy, deps);
+      result = decide({ ...facts, policy, prConfigError: loaded.prConfigError, now: now() });
+      if (result.decision === 'block') {
+        const label = await (deps.override ?? readOverride)({
+          repository: pr.repository,
+          number: pr.number,
+          token: inputs.githubToken,
+          apiUrl: env.GITHUB_API_URL,
+        });
+        result = applyOverride(result, label);
       }
-      try {
-        const diff = await collectChanges(git, pr, { parse });
-        logDiff(diff);
-        const group = {
-          start: (name: string) => core.startGroup(name),
-          end: () => core.endGroup(),
-        };
-        // M3: config arrives in M4; until then the SPEC §5/§7 defaults (M3-AC5.13).
-        const options = resolveOptions();
-        // M3-AC7.3: M2 and the registry lookups run concurrently; both never reject.
-        const [report, facts] = await Promise.all([
-          (deps.lookup ?? lookupVulnerabilities)(diff.changes),
-          (deps.registry ?? fetchRegistryFacts)(diff.changes, options),
-        ]);
-        logVulnerabilities(report, logLine, group);
-        const trust = evaluateTrust(
-          diff.changes,
-          report,
-          facts,
-          { popular: deps.popular ?? BUNDLED_POPULAR, ...(deps.now ? { now: deps.now } : {}) },
-          options,
-        );
-        logTrust(trust, logLine, group);
-      } finally {
-        await worker?.close();
-      }
+      logDecision(result, policy, logLine, group);
+    } else {
+      logMode(policy);
+      logLine(pr.reason);
+      result = decide({
+        diff: { changes: [], diagnostics: [] },
+        vulns: NO_VULNS,
+        trust: NO_TRUST,
+        policy,
+        prConfigError: null,
+        unreadable: pr.kind === 'unreadable' ? pr.reason : null,
+        now: now(),
+      });
+      if (pr.kind === 'unreadable') logDecision(result, policy, logLine, group);
     }
 
-    // Nothing blocks or warns yet: decisions arrive with M4 (M1 AC6.4, M2-AC6.5, M3-AC7.3).
-    const result: RunResult = { decision: 'allow', findings: [] };
+    const { blocked, warned } = count(result);
     core.setOutput('decision', result.decision);
-    core.setOutput('blocked-count', 0);
-    core.setOutput('warned-count', 0);
-
+    core.setOutput('blocked-count', blocked);
+    core.setOutput('warned-count', warned);
     await core.summary
       .addHeading('depgate', 3)
-      .addRaw('✅ No new dependency risk found.', true)
+      .addRaw(summaryText(result, pr.kind !== 'skip'), true)
       .write();
-
+    if (policy.mode === 'enforce' && result.decision === 'block')
+      core.setFailed(`depgate: ${String(blocked)} blocking finding(s). See the log for details.`);
     return result;
   } catch (error) {
     const message =
-      error instanceof InputError
+      error instanceof InputError || error instanceof ConfigError
         ? error.message
         : `Unexpected error: ${error instanceof Error ? error.message : String(error)}`;
+    // The outputs stay unset: a failed run never reports `allow` (M4-AC4.8).
     core.setFailed(message);
-    return { decision: 'allow', findings: [] };
+    return null;
   }
 }

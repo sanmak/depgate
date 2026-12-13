@@ -2,6 +2,7 @@
 // is a pure function of RuleInput; the gates turn missing registry data into the
 // right status so no rule ever reports `passed` on data it did not see.
 
+import { normalisePypiName } from '../lockfiles/names.js';
 import type { PackageLookup, VersionFacts } from '../sources/registry/facts.js';
 import type {
   ChangeVulnerabilities,
@@ -23,6 +24,7 @@ export const DEFAULT_OPTIONS: Readonly<TrustOptions> = Object.freeze({
   freshVersionDays: 3,
   lowAdoptionWeekly: 100,
   allowScopes: Object.freeze([]) as readonly string[],
+  allowPackages: Object.freeze([]) as readonly string[],
 });
 
 export interface RuleInput {
@@ -48,11 +50,28 @@ export const unknown = (rule: TrustRule, cause: SourceCause): TrustCheck => ({
 export const passed = (rule: TrustRule): TrustCheck => ({ rule, status: 'passed' });
 
 /** The change's npm scope is allow-listed (M3-AC5.14). */
-export function allowScoped(change: DependencyChange, opts: TrustOptions): boolean {
+function allowScoped(change: DependencyChange, opts: TrustOptions): boolean {
   const { name, ecosystem } = change.pkg;
   if (ecosystem !== 'npm' || !name.startsWith('@')) return false;
   const scope = name.slice(0, name.indexOf('/')).toLowerCase();
   return opts.allowScopes.some((s) => s.toLowerCase() === scope);
+}
+
+/** The change's name is in `allow-packages`: exact for npm, PEP 503 for PyPI (M4-AC3.8). */
+function allowNamed(change: DependencyChange, opts: TrustOptions): boolean {
+  const { name, ecosystem } = change.pkg;
+  if (ecosystem === 'npm') return opts.allowPackages.includes(name);
+  const wanted = normalisePypiName(name);
+  return opts.allowPackages.some((p) => normalisePypiName(p) === wanted);
+}
+
+/** Why `typosquat`, `low-adoption` and the private-source warning do not apply, or null. */
+export function allowListed(
+  change: DependencyChange,
+  opts: TrustOptions,
+): 'allow-scope' | 'allow-package' | null {
+  if (allowScoped(change, opts)) return 'allow-scope';
+  return allowNamed(change, opts) ? 'allow-package' : null;
 }
 
 /**

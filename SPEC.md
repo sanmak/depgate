@@ -58,6 +58,7 @@ If a feature breaks one of these rules, drop the feature.
 | CISA KEV | `https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json` | Exploited in the wild | 24h |
 | FIRST EPSS | `https://api.first.org/data/v1/epss?cve=...` (batch ≤100 CVEs and ≤2 000 characters in `cve`) | Exploit probability | 24h |
 | npm registry | `https://registry.npmjs.org/{name}` (full packument; the abbreviated form has no `time` or `scripts`), `https://registry.npmjs.org/{name}/{version}` (when the packument is over the size cap, and to confirm a missing version), `https://api.npmjs.org/downloads/point/last-week/{name}` | Existence, publish times, downloads, deprecation, `dist.attestations`, install scripts | 24h |
+| GitHub API | `https://api.github.com/repos/{owner}/{repo}/issues/{n}/labels`, `https://api.github.com/repos/{owner}/{repo}/issues/{n}/timeline` | Who applied `depgate:accept-risk`; only requested when something blocks (§6) | never cached |
 | PyPI | `https://pypi.org/pypi/{name}/json` (its `releases` key is deprecated by PyPI but still served), `https://pypi.org/pypi/{name}/{version}/json`, `https://pypi.org/integrity/{name}/{version}/{filename}/provenance` (PEP 740) | Existence, release dates, attestations | 24h |
 
 Verify each endpoint and response shape against current docs in M2 and record them in `DECISIONS.md`.
@@ -93,22 +94,28 @@ The PR decision is the worst result across all findings.
 
 **BLOCK** when the package is new or changed in this PR **and** any of these is true:
 - In the KEV catalog.
-- `malicious` or `not-found`.
+- `malicious` or `not-found`. `not-found` covers a missing package and a missing exact version of an existing package.
 - CVSS ≥ 9.0 **and** a fixed version exists.
 - EPSS ≥ 0.10 **and** CVSS ≥ 7.0 **and** a fixed version exists.
 
-**WARN**: any other vulnerability with CVSS ≥ 4.0, any trust check set to warn, any infra lookup failure (unless `fail-closed`).
+**WARN**: any other vulnerability with CVSS ≥ 4.0, any advisory without a CVSS score (unless it is labelled low severity), any trust check set to warn, any infra lookup failure (unless `fail-closed`), and:
+- **Unchecked private source:** a package that is added from, or moved to, a private registry, git or URL gets one warning. It never blocks, even under `fail-closed`, because it is not an outage. `trust.allow-scopes` and `trust.allow-packages` silence it.
+- **Unreadable base lockfile:** every package looks new, so vulnerability blocks become warnings. `malicious` and `not-found` still block.
+
+**Could not verify:** a failure that could hide a block (missing packages, OSV, registry, KEV, EPSS or advisory data) warns, and blocks under `fail-closed`. A failure that only affects a warning never blocks.
+
+**Development dependencies:** `dev-deps-warn-only` turns vulnerability blocks (KEV included) into warnings for packages the lockfile marks as development. `malicious` and `not-found` always block, because development packages also run install scripts.
 
 **ALLOW**: everything else.
 
 Overrides:
-- The label `depgate:accept-risk` turns every block into a warning. Read who applied it from the PR timeline API, and record it.
-- Policy `ignore` entries require `id`, `reason` and `expires` (ISO date). Expired ignores stop applying and produce a warning.
+- The label `depgate:accept-risk` turns every block into a warning. Read the label and who applied it from the GitHub API, never from the event payload, and record it. If either cannot be read, the blocks stay. The label also covers `fail-closed` blocks and stays in force after new pushes until it is removed.
+- Policy `ignore` entries require `id`, `reason` and `expires` (ISO date). An ignore matches any id or alias of an advisory and applies through the end of its `expires` day (UTC). Expired ignores stop applying and produce a warning. An ignore cannot suppress a `MAL-` record.
 - **The label override and ignores are read only from the base branch's config and the GitHub API, never from files changed in the PR.** Otherwise a PR could approve itself by editing `.github/depgate.yml`.
 
 ## 7. Configuration
 
-Precedence: action inputs > `.github/depgate.yml` **from the base ref** > defaults. If the PR changes `depgate.yml`, say so in the comment and keep using the base version.
+Precedence: action inputs > `.github/depgate.yml` **from the base branch tip** (`pull_request.base.sha`) > defaults (`mode: warn`, `fail-closed: false`, otherwise the values below). If the PR changes `depgate.yml`, say so in the comment and keep using the base version.
 
 ```yaml
 # .github/depgate.yml
@@ -131,7 +138,9 @@ ignore:
     expires: 2027-03-01
 ```
 
-Validate with `zod`; a bad config fails the run with a message pointing at the exact key.
+Validate with `zod`; a bad or unreadable config fails the run with a message pointing at the exact key. If the PR changes `depgate.yml` to an invalid version, warn: merging it would fail every later PR.
+
+`trust.allow-packages` (npm and PyPI names) skips `typosquat`, `low-adoption` and the private-source warning, like `allow-scopes`. It never skips `malicious`, `not-found` or vulnerabilities.
 
 ## 8. Output design
 
@@ -163,7 +172,7 @@ Also produce `$GITHUB_STEP_SUMMARY`, optional SARIF, and exit code 1 only when `
 depgate runs on every PR, often from strangers, so it is attack surface. Requirements:
 
 - **No code execution from the PR.** Never run `npm`, `pip`, `poetry`, `uv` or any script from the PR. Parse lockfiles as data with pure-JS parsers. Use a YAML parser in safe mode (no custom tags), cap file size (e.g. 50 MB) and parse time. Parse time is enforced by parsing in a worker thread that is terminated at the budget, because a single library call cannot be interrupted.
-- **Read the base version of files with `git show <merge_base>:<path>`**, where `merge_base = git merge-base <base_sha> <head_sha>` (the commit the PR branched from, as in GitHub's three-dot PR diff), and the head version with `git show <head_sha>:<path>`. Never check out the base branch over PR content, and never read lockfiles from the working tree.
+- **Read the base version of files with `git show <merge_base>:<path>`**, where `merge_base = git merge-base <base_sha> <head_sha>` (the commit the PR branched from, as in GitHub's three-dot PR diff), and the head version with `git show <head_sha>:<path>`. The one exception is `.github/depgate.yml`, read at the base branch tip (`<base_sha>`), so a branch cut from an old commit cannot keep an outdated policy. Never check out the base branch over PR content, and never read lockfiles from the working tree.
 - **Least privilege.** Document `permissions: { contents: read, pull-requests: write }` and nothing more. The action must work with `contents: read` alone (summary only).
 - **No secrets needed.** The action never asks for a PAT. It uses `github.token`, and never logs it.
 - **Outbound network only to the hosts in §4** plus the GitHub API. Publish this list in the README so teams can allowlist it in egress firewalls.
@@ -216,7 +225,7 @@ depgate/
 │   ├── sources/{transport,http,cache,schemas,osv,kev,epss,cvss,cvss4-table,join,lookup,diagnostics,log}.ts
 │   ├── sources/versions/{semver,pep440,range}.ts  sources/registry/{facts,npm,pypi,schemas}.ts
 │   ├── trust/{index,notFound,malicious,typosquat,distance,popular,age,freshVersion,provenance,installScripts,adoption,deprecated,log}.ts
-│   ├── policy/{config,decide,overrides}.ts
+│   ├── policy/{config,decide,overrides,log}.ts
 │   ├── report/{sanitize,comment,summary,sarif}.ts
 │   └── types.ts                 # Ecosystem interface, Finding (optional reachability field)
 ├── data/popular-npm.json  popular-pypi.json

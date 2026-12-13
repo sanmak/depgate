@@ -5,11 +5,12 @@
 //      responses, so the M2 vulnerability path runs with no network.
 //   1b. M3: a PR adding an existing npm package, a nonexistent one and a PyPI package
 //       runs the trust checks on recorded registry responses (M3-AC8.4).
+//   1c. M4: the same PR in enforce mode blocks and exits 1 (M4-AC8.9).
 //   2. dist/parse-worker.js parses a real pnpm lockfile.
 //   3. A key-dense YAML that outruns its budget is stopped by terminating the worker.
 // Uses node:child_process only to drive git and node (eslint override, DECISIONS.md).
 
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -26,6 +27,7 @@ const ALLOWED = [
   'registry.npmjs.org',
   'api.npmjs.org',
   'pypi.org',
+  'api.github.com',
 ];
 const check = (ok, label) => {
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${label}`);
@@ -123,7 +125,8 @@ try {
     stdout.split('\n').every((l) => l === '' || l.startsWith('depgate: ') || l.startsWith('::')),
     'every log line is prefixed',
   );
-  check(/decision<<.*\nallow/s.test(readFileSync(outputPath, 'utf8')), 'decision output is allow');
+  // CVSS 8.1 with a fix but no EPSS over the threshold: a warning.
+  check(/decision<<[^\n]*\nwarn/.test(readFileSync(outputPath, 'utf8')), 'decision output is warn');
   check(elapsed < 10_000, `end-to-end run under 10 s (${Math.round(elapsed)} ms)`);
 } finally {
   rmSync(dir, { recursive: true, force: true });
@@ -175,25 +178,24 @@ try {
   const outputPath = join(dir3, '.git', 'output.txt');
   writeFileSync(
     eventPath,
-    JSON.stringify({ pull_request: { base: { sha: base }, head: { sha: head } } }),
+    JSON.stringify({ pull_request: { number: 7, base: { sha: base }, head: { sha: head } } }),
   );
   for (const f of [hostsPath, outputPath, join(dir3, '.git', 'summary.md')]) writeFileSync(f, '');
+  const env3 = {
+    PATH: process.env.PATH,
+    GITHUB_EVENT_NAME: 'pull_request',
+    GITHUB_EVENT_PATH: eventPath,
+    GITHUB_WORKSPACE: dir3,
+    GITHUB_OUTPUT: outputPath,
+    GITHUB_STEP_SUMMARY: join(dir3, '.git', 'summary.md'),
+    GITHUB_REPOSITORY: 'o/r',
+    'INPUT_GITHUB-TOKEN': 'smoke-token',
+    DEPGATE_SMOKE_HOSTS: hostsPath,
+  };
   const stdout = execFileSync(
     process.execPath,
     ['--import', join(root, 'scripts', 'smoke-fetch-stub.mjs'), dist('index.js')],
-    {
-      cwd: dir3,
-      encoding: 'utf8',
-      env: {
-        PATH: process.env.PATH,
-        GITHUB_EVENT_NAME: 'pull_request',
-        GITHUB_EVENT_PATH: eventPath,
-        GITHUB_WORKSPACE: dir3,
-        GITHUB_OUTPUT: outputPath,
-        GITHUB_STEP_SUMMARY: join(dir3, '.git', 'summary.md'),
-        DEPGATE_SMOKE_HOSTS: hostsPath,
-      },
-    },
+    { cwd: dir3, encoding: 'utf8', env: env3 },
   );
   check(stdout.includes('::group::depgate: trust checks'), 'M3: the trust group is logged');
   check(
@@ -215,9 +217,23 @@ try {
     `M3: registries contacted, nothing outside the allowlist (${[...hosts].join(', ')})`,
   );
   check(
-    /decision<<.*\nallow/s.test(readFileSync(outputPath, 'utf8')),
-    'M3: decision output is still allow',
+    /decision<<[^\n]*\nblock/.test(readFileSync(outputPath, 'utf8')),
+    'M4: decision output is block',
   );
+  check(hosts.has('api.github.com'), 'M4: the label is looked up when something blocks');
+
+  // 1c. Same PR, enforce mode: the not-found package fails the check.
+  const enforced = spawnSync(
+    process.execPath,
+    ['--import', join(root, 'scripts', 'smoke-fetch-stub.mjs'), dist('index.js')],
+    { cwd: dir3, encoding: 'utf8', env: { ...env3, INPUT_MODE: 'enforce' } },
+  );
+  check(enforced.status === 1, `M4: enforce mode exits 1 on a block (${enforced.status})`);
+  check(
+    /^::error::depgate: \d+ blocking finding\(s\)/m.test(enforced.stdout),
+    'M4: the failure message gives the count',
+  );
+  check(!(stdout + enforced.stdout).includes('smoke-token'), 'M4: the token is never printed');
 } finally {
   rmSync(dir3, { recursive: true, force: true });
 }

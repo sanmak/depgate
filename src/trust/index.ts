@@ -35,7 +35,7 @@ import { malicious } from './malicious.js';
 import { notFound } from './notFound.js';
 import { parsePopular, type PopularEcosystem } from './popular.js';
 import { provenanceRegression } from './provenance.js';
-import { allowScoped, DEFAULT_OPTIONS, type RuleInput } from './rule.js';
+import { allowListed, DEFAULT_OPTIONS, type RuleInput } from './rule.js';
 import { indexPopular, typosquat, type PopularIndex } from './typosquat.js';
 
 export const MAX_LOOKUPS = 2000;
@@ -45,13 +45,13 @@ export const DEADLINE_MS = 120_000;
 
 export class TrustOptionsError extends Error {}
 
-const SCOPE = /^@[a-z0-9][a-z0-9._~-]*$/i;
+export const NPM_SCOPE = /^@[a-z0-9][a-z0-9._~-]*$/i;
 
 /** SPEC §5/§7 defaults; M4 passes config here (M3-AC5.13). Invalid scopes throw (AC5.14). */
 export function resolveOptions(partial: Partial<TrustOptions> = {}): TrustOptions {
   const opts: TrustOptions = { ...DEFAULT_OPTIONS, ...partial };
   for (const scope of opts.allowScopes) {
-    if (!SCOPE.test(scope))
+    if (!NPM_SCOPE.test(scope))
       throw new TrustOptionsError(`invalid npm scope in allowScopes: ${scope}`);
   }
   for (const key of ['newPackageDays', 'freshVersionDays', 'lowAdoptionWeekly'] as const) {
@@ -153,7 +153,7 @@ export async function fetchRegistryFacts(
       n.versions.add(prev);
       n.provenance.add(prev).add(c.pkg.version);
     }
-    if (c.pkg.ecosystem === 'npm' && c.kind === 'added' && !allowScoped(c, options))
+    if (c.pkg.ecosystem === 'npm' && c.kind === 'added' && allowListed(c, options) === null)
       n.downloads = true;
   }
   if (needs.size === 0) return { lookups, skipped, diagnostics: [] };

@@ -7,13 +7,11 @@ branding:
 
 inputs:
   mode:
-    description: '"warn" reports findings without failing the check; "enforce" fails the check when the decision is block.'
+    description: '"warn" reports findings without failing the check; "enforce" fails the check when the decision is block. Overrides "mode" in .github/depgate.yml. Default "warn".'
     required: false
-    default: warn
   fail-closed:
-    description: 'If "true", fail the check when a data source cannot be reached. Default "false" (warn and pass).'
+    description: 'If "true", a result that could not be verified blocks instead of warning. Overrides "fail-closed" in .github/depgate.yml. Default "false" (warn and pass).'
     required: false
-    default: 'false'
   github-token:
     description: Token used to read the PR and post the comment. The default workflow token is enough.
     required: false

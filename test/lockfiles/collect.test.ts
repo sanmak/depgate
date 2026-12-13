@@ -20,6 +20,7 @@ interface StubOptions {
 function stubGit(opts: StubOptions) {
   const calls: string[] = [];
   const git: Git = {
+    assertCommit: () => Promise.resolve(),
     async mergeBase(a, b) {
       calls.push(`merge-base ${a.slice(0, 1)} ${b.slice(0, 1)}`);
       if (opts.failOn === 'mergeBase') throw new GitError('fatal: no merge base');
