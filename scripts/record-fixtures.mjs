@@ -1,5 +1,9 @@
-// Records real API responses for M2 tests (M2-AC7.3). Run by a maintainer:
-//   node scripts/record-fixtures.mjs [--force]
+// Records real API responses for M2 tests (M2-AC7.3) and, with --m3, for M3 tests
+// (M3-AC8.2). Run by a maintainer:
+//   node scripts/record-fixtures.mjs [--force]        # M2: OSV, KEV, EPSS
+//   node scripts/record-fixtures.mjs --m3 [--force]   # M3: npm registry, npm downloads, PyPI
+// M3 also prints probe facts (404 bodies, redirects, abbreviated packument fields,
+// popular-list sources) for DECISIONS.md; paste that output back into the session.
 // Sends only public package names/versions, advisory ids and CVE ids to the three
 // M2 hosts (api.osv.dev, api.first.org, www.cisa.gov), with the same fixed headers
 // as depgate itself. Writes decoded response bodies byte-for-byte under
@@ -41,6 +45,20 @@ function save(rel, bytes, method, url, what) {
 }
 
 const q = (ecosystem, name, version) => ({ package: { ecosystem, name }, version });
+
+// M3 constants live here: recordM3() runs before the bottom of the module.
+const probes = [];
+const MAX_FIXTURE = 3 * 1024 * 1024;
+const NPM = 'https://registry.npmjs.org';
+const DL = 'https://api.npmjs.org/downloads/point/last-week';
+const PYPI = 'https://pypi.org';
+const MISSING = 'this-package-does-not-exist-zz9q';
+const json = (r) => JSON.parse(r.bytes.toString('utf8'));
+
+if (process.argv.includes('--m3')) {
+  await recordM3();
+  process.exit(0);
+}
 
 async function querybatch(rel, queries, what) {
   const url = 'https://api.osv.dev/v1/querybatch';
@@ -136,3 +154,208 @@ console.log(`MAL sample: ${malFound.id} (npm ${malFound.name}@${malFound.version
 console.log('| File | Request | What | Date | SHA-256 |');
 console.log('| --- | --- | --- | --- | --- |');
 for (const row of rows) console.log(row);
+
+// ---------------------------------------------------------------------------
+// M3: registry responses. Every response is kept whatever its status (404s are
+// the point), with a `.meta.json` sidecar holding status, content type and
+// Location. Redirects are recorded, never followed.
+
+async function raw(url, accept = 'application/json') {
+  const res = await fetch(url, {
+    headers: { ...HEADERS, Accept: accept },
+    redirect: 'manual',
+  });
+  const bytes = Buffer.from(await res.arrayBuffer());
+  return {
+    bytes,
+    status: res.status,
+    contentType: res.headers.get('content-type'),
+    location: res.headers.get('location'),
+  };
+}
+
+function saveRaw(rel, r, url, what) {
+  const meta = Buffer.from(
+    `${JSON.stringify({ status: r.status, contentType: r.contentType, location: r.location }, null, 2)}\n`,
+  );
+  for (const [file, bytes, label] of [
+    [rel, r.bytes, what],
+    [`${rel}.meta.json`, meta, `status/content-type of ${what}`],
+  ]) {
+    const full = join(outDir, file);
+    if (existsSync(full) && !force) throw new Error(`${file} exists; pass --force to overwrite`);
+    mkdirSync(dirname(full), { recursive: true });
+    writeFileSync(full, bytes);
+    const sha = createHash('sha256').update(bytes).digest('hex');
+    rows.push(`| \`sources/${date}/${file}\` | GET ${url} | ${label} | ${date} | \`${sha}\` |`);
+  }
+  const short = r.bytes.length <= 300 ? r.bytes.toString('utf8') : `${r.bytes.length} bytes`;
+  probes.push(
+    `${r.status} ${r.contentType ?? '-'}${r.location ? ` → ${r.location}` : ''}  ${url}  ${short}`,
+  );
+  return r;
+}
+
+async function rec(rel, url, what, accept) {
+  const r = await raw(url, accept);
+  if (r.bytes.length > MAX_FIXTURE) {
+    probes.push(`SKIPPED (${r.bytes.length} bytes > 3 MiB) ${url}`);
+    return r;
+  }
+  return saveRaw(rel, r, url, what);
+}
+
+async function recordM3() {
+  // npm packuments.
+  await rec(
+    'npm/left-pad.json',
+    `${NPM}/left-pad`,
+    'npm packument left-pad (deprecated, no attestations)',
+  );
+  const sig = await rec(
+    'npm/sigstore.json',
+    `${NPM}/sigstore`,
+    'npm packument sigstore (attestations)',
+  );
+  await rec(
+    'npm/bufferutil.json',
+    `${NPM}/bufferutil`,
+    'npm packument bufferutil (install script)',
+  );
+  await rec(
+    'npm/@sigstore%2fcore.json',
+    `${NPM}/@sigstore%2fcore`,
+    'npm packument @sigstore/core (scoped, %2f)',
+  );
+  await rec(
+    'npm/JSONStream.json',
+    `${NPM}/JSONStream`,
+    'npm packument JSONStream (mixed-case legacy name)',
+  );
+  await rec(`npm/${MISSING}.json`, `${NPM}/${MISSING}`, 'npm packument 404');
+  await rec(
+    'npm/left-pad.abbreviated.json',
+    `${NPM}/left-pad`,
+    'npm abbreviated packument left-pad',
+    'application/vnd.npm.install-v1+json',
+  );
+  // npm per-version manifests.
+  const sigVersions = Object.keys(json(sig).versions ?? {});
+  const attested = sigVersions.filter((v) => json(sig).versions[v]?.dist?.attestations);
+  const unattested = sigVersions.filter((v) => !json(sig).versions[v]?.dist?.attestations);
+  probes.push(
+    `sigstore: ${attested.length} attested versions (first ${attested[0]}), ${unattested.length} without (last ${unattested.at(-1)})`,
+  );
+  await rec(
+    'npm/sigstore/5.0.2.json',
+    `${NPM}/sigstore/5.0.2`,
+    'npm version sigstore@5.0.2 (attested)',
+  );
+  await rec(
+    'npm/left-pad/1.3.0.json',
+    `${NPM}/left-pad/1.3.0`,
+    'npm version left-pad@1.3.0 (deprecated)',
+  );
+  await rec(
+    'npm/left-pad/9.9.9.json',
+    `${NPM}/left-pad/9.9.9`,
+    'npm version 404 (missing version)',
+  );
+  await rec(
+    'npm/@sigstore%2fcore/latest.json',
+    `${NPM}/@sigstore%2fcore/latest`,
+    'npm version scoped latest',
+  );
+  // npm downloads.
+  await rec('npmdl/left-pad.json', `${DL}/left-pad`, 'npm downloads left-pad');
+  await rec(
+    'npmdl/@sigstore/core.json',
+    `${DL}/@sigstore/core`,
+    'npm downloads @sigstore/core (scoped, unencoded)',
+  );
+  await rec(`npmdl/${MISSING}.json`, `${DL}/${MISSING}`, 'npm downloads 404');
+  // PyPI.
+  const pySig = await rec(
+    'pypi/sigstore.json',
+    `${PYPI}/pypi/sigstore/json`,
+    'PyPI project sigstore',
+  );
+  await rec(
+    'pypi/requests/2.19.0.json',
+    `${PYPI}/pypi/requests/2.19.0/json`,
+    'PyPI release requests 2.19.0',
+  );
+  await rec(
+    'pypi/requests/0.0.0.json',
+    `${PYPI}/pypi/requests/0.0.0/json`,
+    'PyPI release 404 (missing version)',
+  );
+  await rec(
+    'pypi/Requests.json',
+    `${PYPI}/pypi/Requests/json`,
+    'PyPI non-normalised name (redirect?)',
+  );
+  await rec(`pypi/${MISSING}.json`, `${PYPI}/pypi/${MISSING}/json`, 'PyPI project 404');
+  // PEP 740: newest sigstore file (expected 200) and an old requests file (expected 404).
+  const sigInfo = json(pySig);
+  const latest = sigInfo.info?.version;
+  const file = (sigInfo.releases?.[latest] ?? [])[0]?.filename;
+  if (file) {
+    await rec(
+      `integrity/sigstore/${latest}/${file}.json`,
+      `${PYPI}/integrity/sigstore/${latest}/${file}/provenance`,
+      'PEP 740 provenance (expected 200)',
+    );
+  }
+  const req = json(await raw(`${PYPI}/pypi/requests/2.19.0/json`));
+  const oldFile = req.urls?.[0]?.filename;
+  if (oldFile) {
+    await rec(
+      `integrity/requests/2.19.0/${oldFile}.json`,
+      `${PYPI}/integrity/requests/2.19.0/${oldFile}/provenance`,
+      'PEP 740 provenance (expected 404)',
+    );
+  }
+  // Popular-list sources: probes only, not fixtures.
+  for (const url of [
+    'https://packages.ecosyste.ms/api/v1/registries/npmjs.org/packages?sort=downloads&order=desc&per_page=100&page=1',
+    'https://packages.ecosyste.ms/api/v1/registries/npmjs.org/packages?sort=downloads&order=desc&per_page=1000&page=50',
+    'https://hugovk.dev/top-pypi-packages/top-pypi-packages.min.json',
+  ]) {
+    try {
+      const res = await fetch(url, { headers: HEADERS });
+      const body = await res.text();
+      let summary = `${body.length} bytes`;
+      try {
+        const v = JSON.parse(body);
+        if (Array.isArray(v)) {
+          summary = `array of ${v.length}; first: ${JSON.stringify({ name: v[0]?.name, downloads: v[0]?.downloads, downloads_period: v[0]?.downloads_period })}`;
+        } else {
+          summary = `keys ${Object.keys(v).join(',')}; rows ${v.rows?.length}; last_update ${v.last_update}`;
+        }
+      } catch {
+        // not JSON; keep the size
+      }
+      const headers = [
+        'link',
+        'x-ratelimit-limit',
+        'x-ratelimit-remaining',
+        'x-total-count',
+        'x-per-page',
+      ]
+        .map((h) => (res.headers.get(h) ? `${h}=${res.headers.get(h)}` : null))
+        .filter(Boolean)
+        .join(' ');
+      probes.push(`${res.status} ${url}  ${summary}  ${headers}`);
+    } catch (error) {
+      probes.push(`ERROR ${url}  ${String(error)}`);
+    }
+  }
+
+  console.log(`\nRecorded ${rows.length} files under test/fixtures/sources/${date}/\n`);
+  console.log('Probe results (paste these back):');
+  for (const p of probes) console.log(`  ${p}`);
+  console.log('\n| File | Request | What | Date | SHA-256 |');
+  console.log('| --- | --- | --- | --- | --- |');
+  for (const row of rows) console.log(row);
+}

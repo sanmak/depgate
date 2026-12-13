@@ -1,0 +1,61 @@
+// Refreshes data/popular-npm.json and data/popular-pypi.json (M3-AC6.6). Run by a
+// maintainer only, never by the action or CI:
+//   npm run update-popular
+// Contacts only hugovk.dev (PyPI list) and packages.ecosyste.ms (npm list, about
+// 6 requests; monthly counts converted to a weekly estimate). Sends no package
+// names, only fixed list URLs with page numbers. Validates
+// with the loader's schema before writing; on any error nothing is written. Prints
+// each file's SHA-256 for DECISIONS.md. Response content is data, never executed.
+
+import { createHash } from 'node:crypto';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import process from 'node:process';
+import { buildNpm, buildPypi, serialisePopular } from '../src/trust/popular.ts';
+
+const HEADERS = { Accept: 'application/json', 'User-Agent': 'depgate-maintainer' };
+
+const MAX_ATTEMPTS = 8;
+
+/** GET with retries: honours Retry-After on 429/503, else exponential backoff (max 60 s). */
+async function fetchJson(url: string): Promise<unknown> {
+  for (let attempt = 1; ; attempt++) {
+    const res = await fetch(url, { headers: HEADERS, redirect: 'error' });
+    if (res.ok) return res.json() as Promise<unknown>;
+    const retryable = res.status === 429 || res.status >= 500;
+    if (!retryable || attempt >= MAX_ATTEMPTS)
+      throw new Error(
+        `GET ${url} → HTTP ${String(res.status)} after ${String(attempt)} attempt(s)`,
+      );
+    const header = Number(res.headers.get('retry-after'));
+    const waitMs =
+      Number.isFinite(header) && header > 0
+        ? Math.min(header, 300) * 1000
+        : Math.min(60_000, 1000 * 2 ** attempt);
+    process.stdout.write(
+      `  HTTP ${String(res.status)}; retrying in ${String(Math.round(waitMs / 1000))} s\n`,
+    );
+    await new Promise((r) => setTimeout(r, waitMs));
+  }
+}
+
+const retrieved = new Date().toISOString().slice(0, 10);
+const root = join(import.meta.dirname, '..');
+mkdirSync(join(root, 'data'), { recursive: true });
+process.stdout.write('fetching the PyPI and npm lists…\n');
+const [pypi, npm] = await Promise.all([
+  buildPypi(fetchJson, retrieved),
+  buildNpm(fetchJson, retrieved),
+]);
+
+for (const [file, list] of [
+  ['data/popular-pypi.json', pypi],
+  ['data/popular-npm.json', npm],
+] as const) {
+  const text = serialisePopular(list);
+  writeFileSync(join(root, file), text);
+  const sha = createHash('sha256').update(text).digest('hex');
+  process.stdout.write(
+    `${file}: ${String(list.packages.length)} packages, source ${list.source}, period ${list.period}, retrieved ${list.retrieved}, SHA-256 ${sha}\n`,
+  );
+}

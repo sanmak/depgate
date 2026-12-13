@@ -6,3 +6,4 @@ SPEC.md
 .specops/
 test/fixtures/
 test/hostile/
+data/

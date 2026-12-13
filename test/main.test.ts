@@ -36,7 +36,32 @@ const emptyLookup = vi.fn(async (): Promise<Report> => ({
   kevCatalogVersion: null,
   epssDate: null,
 }));
-const deps = { parse: inProcessParse(), lookup: emptyLookup };
+type Facts = import('../src/sources/registry/facts.js').RegistryFacts;
+type Change = import('../src/types.js').DependencyChange;
+/** No registry requests in M1/M2 tests: every change is reported as not looked up. */
+const quietRegistry = vi.fn(async (changes: readonly Change[]): Promise<Facts> => ({
+  lookups: new Map(),
+  skipped: new Map(changes.map((c) => [c, 'private-source' as const])),
+  diagnostics: [],
+}));
+const filler = Array.from({ length: 1000 }, (_, i) => ({
+  name: `zz-${String(i).padStart(4, '0')}`,
+  downloads: 1,
+}));
+const popularList = (ecosystem: 'npm' | 'PyPI', head: { name: string; downloads: number }[]) => ({
+  schema: 1,
+  ecosystem,
+  source: 'test',
+  retrieved: '2026-12-01',
+  period: 'last-week',
+  packages: [...head, ...filler],
+});
+const POPULAR = {
+  npm: popularList('npm', [{ name: 'lodash', downloads: 50_000_000 }]),
+  pypi: popularList('PyPI', [{ name: 'requests', downloads: 900_000_000 }]),
+};
+const trustStub = { registry: quietRegistry, popular: POPULAR };
+const deps = { parse: inProcessParse(), lookup: emptyLookup, ...trustStub };
 
 const repos: TempRepo[] = [];
 afterEach(() => {
@@ -158,9 +183,12 @@ describe('run', () => {
 
     await run(prEnv(r, base, head), deps);
 
-    expect(core.startGroup).toHaveBeenCalledOnce(); // the stub lookup returns no data
-    expect(core.startGroup).toHaveBeenCalledWith('depgate: lockfile changes');
-    expect(core.endGroup).toHaveBeenCalledOnce();
+    // The stub lookup returns no vulnerability data; the trust group always logs for changes.
+    expect(vi.mocked(core.startGroup).mock.calls.map((c) => c[0])).toEqual([
+      'depgate: lockfile changes',
+      'depgate: trust checks',
+    ]);
+    expect(core.endGroup).toHaveBeenCalledTimes(2);
     const lines = logLines();
     expect(
       lines.some((l) =>
@@ -228,6 +256,7 @@ describe('run', () => {
     const result = await run(prEnv(r, base, head), {
       parse: inProcessParse(),
       lookup: (changes) => lookupVulnerabilities(changes, { http }),
+      ...trustStub,
     });
 
     expect(result.decision).toBe('allow');
@@ -263,10 +292,95 @@ describe('run', () => {
     const result = await run(prEnv(r, base, head), {
       parse: inProcessParse(),
       lookup: (changes) => lookupVulnerabilities(changes, { http }),
+      ...trustStub,
     });
     expect(result.decision).toBe('allow');
     expect(logLines()).toContain(
       'depgate: osv-unavailable (osv, unverified, network): OSV lookup failed for 1 package (network); vulnerabilities could not be verified',
     );
+  });
+
+  it('M3-AC7.3 M2 and registry lookups run concurrently; trust results are logged; still allow', async () => {
+    const r = new TempRepo();
+    repos.push(r);
+    const base = r.commit('empty');
+    r.write('package-lock.json', packageLock({ lodahs: '1.0.0' }));
+    const head = r.commit('add typo');
+    const started: string[] = [];
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const lookup = vi.fn(async (changes: readonly Change[]): Promise<Report> => {
+      started.push('lookup');
+      if (started.length === 2) release();
+      await gate;
+      return {
+        changes: changes.map((c) => ({
+          change: c,
+          status: 'checked',
+          basis: 'registry-version',
+          advisories: [],
+          fixAll: null,
+        })),
+        diagnostics: [],
+        kevCatalogVersion: null,
+        epssDate: null,
+      };
+    });
+    let seenOptions: unknown = null;
+    const registry = vi.fn(async (changes: readonly Change[], options: unknown): Promise<Facts> => {
+      seenOptions = options;
+      started.push('registry');
+      if (started.length === 2) release();
+      await gate;
+      return {
+        lookups: new Map([
+          [
+            'npm\u0000lodahs',
+            {
+              status: 'not-found' as const,
+            },
+          ],
+        ]),
+        skipped: new Map(),
+        diagnostics: changes.length > 0 ? [] : [],
+      };
+    });
+    const result = await run(prEnv(r, base, head), {
+      parse: inProcessParse(),
+      lookup,
+      registry,
+      popular: POPULAR,
+      now: () => Date.parse('2026-12-13T00:00:00Z'),
+    });
+    expect(started.sort()).toEqual(['lookup', 'registry']);
+    expect(seenOptions).toEqual({
+      newPackageDays: 30,
+      freshVersionDays: 3,
+      lowAdoptionWeekly: 100,
+      allowScopes: [],
+    });
+    expect(result.decision).toBe('allow');
+    expect(core.setOutput).toHaveBeenCalledWith('blocked-count', 0);
+    expect(core.setOutput).toHaveBeenCalledWith('warned-count', 0);
+    expect(core.startGroup).toHaveBeenCalledWith('depgate: trust checks');
+    expect(logLines()).toContain(
+      'depgate: not-found lodahs@1.0.0 in package-lock.json: package, did you mean lodash',
+    );
+    expect(summary.addRaw).toHaveBeenCalledWith('✅ No new dependency risk found.', true);
+  });
+
+  it('M3-AC7.3 with no lockfile change nothing is looked up or logged for trust', async () => {
+    const r = new TempRepo();
+    repos.push(r);
+    r.write('README.md', 'a');
+    const base = r.commit('base');
+    r.write('README.md', 'b');
+    const head = r.commit('docs');
+    const registry = vi.fn(quietRegistry);
+    await run(prEnv(r, base, head), { parse: inProcessParse(), registry, popular: POPULAR });
+    expect(registry.mock.calls.every((c) => c[0].length === 0)).toBe(true);
+    expect(logLines().some((l) => l.includes('trust'))).toBe(false);
   });
 });

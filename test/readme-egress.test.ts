@@ -43,3 +43,44 @@ describe('README (M2-AC7.2)', () => {
     }
   });
 });
+
+describe('README (M3-AC8.7, M3-AC6.8)', () => {
+  it('M3-AC8.7 the status line names M1, M2 and M3 and says the action still only logs', () => {
+    const status = readme.split('\n').find((l) => l.startsWith('> **Status')) ?? '';
+    for (const m of ['M1', 'M2', 'M3']) expect(status).toContain(m);
+    expect(status).toMatch(/only logs/);
+    expect(readme).not.toContain('Planned for M3');
+  });
+
+  it('M3-AC8.7 lists every trust check and the provenance caveat', () => {
+    for (const rule of [
+      'not-found',
+      'malicious',
+      'typosquat',
+      'new-package',
+      'fresh-version',
+      'provenance-regression',
+      'install-scripts',
+      'low-adoption',
+      'deprecated',
+    ])
+      expect(readme).toContain(`\`${rule}\``);
+    expect(readme).toMatch(/provenance proves where a package was built, not that it is safe/i);
+  });
+
+  it('M3-AC8.7 says what each registry host receives and the private-package rule', () => {
+    const block = egressBlock();
+    expect(block).toMatch(/registry\.npmjs\.org.*Names and versions/);
+    expect(block).toMatch(/api\.npmjs\.org.*Names of the npm packages/);
+    expect(block).toMatch(/pypi\.org.*file names taken from PyPI/);
+    expect(block).toMatch(
+      /private registries, git or URL sources are \*\*never\*\* sent to `registry\.npmjs\.org`, `api\.npmjs\.org` or `pypi\.org`/,
+    );
+  });
+
+  it('M3-AC6.8 the popular-list hosts are contacted only by a maintainer', () => {
+    const block = egressBlock();
+    expect(block).toMatch(/npm run update-popular/);
+    expect(block).toMatch(/never contacts the list sources/);
+  });
+});

@@ -14,7 +14,7 @@ const MAX_ITEMS = 100_000;
 /** Advisory ids and aliases (M2-AC2.5, M2-AC3.1). */
 export const ADVISORY_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 export const CVE_ID = /^CVE-\d{4}-\d{4,19}$/;
-const TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/;
+export const TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const PROBABILITY = /^(0(\.\d+)?|1(\.0+)?)$/;
 

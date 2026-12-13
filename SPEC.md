@@ -57,10 +57,12 @@ If a feature breaks one of these rules, drop the feature.
 | OSV.dev | `POST https://api.osv.dev/v1/querybatch`, `GET /v1/vulns/{id}` | Vulns + `MAL-` records | 6h |
 | CISA KEV | `https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json` | Exploited in the wild | 24h |
 | FIRST EPSS | `https://api.first.org/data/v1/epss?cve=...` (batch ≤100 CVEs and ≤2 000 characters in `cve`) | Exploit probability | 24h |
-| npm registry | `https://registry.npmjs.org/{name}`, `https://api.npmjs.org/downloads/point/last-week/{name}` | Existence, publish times, downloads, deprecation, `dist.attestations`, install scripts | 24h |
-| PyPI | `https://pypi.org/pypi/{name}/json` (+ PEP 740 attestation info where exposed) | Existence, release dates, attestations | 24h |
+| npm registry | `https://registry.npmjs.org/{name}` (full packument; the abbreviated form has no `time` or `scripts`), `https://registry.npmjs.org/{name}/{version}` (when the packument is over the size cap, and to confirm a missing version), `https://api.npmjs.org/downloads/point/last-week/{name}` | Existence, publish times, downloads, deprecation, `dist.attestations`, install scripts | 24h |
+| PyPI | `https://pypi.org/pypi/{name}/json` (its `releases` key is deprecated by PyPI but still served), `https://pypi.org/pypi/{name}/{version}/json`, `https://pypi.org/integrity/{name}/{version}/{filename}/provenance` (PEP 740) | Existence, release dates, attestations | 24h |
 
 Verify each endpoint and response shape against current docs in M2 and record them in `DECISIONS.md`.
+
+The popular-package lists (§5) are refreshed by the maintainer-run `npm run update-popular`, which contacts only the list sources (`hugovk.dev`, the npm list source recorded in `DECISIONS.md`). The action itself never contacts the list sources.
 
 Requirements:
 - One HTTP client: HTTPS only, 10s timeout, 2 retries with backoff, concurrency limit 8, response size cap (e.g. 20 MB), strict JSON parsing with `zod` schemas. Reject anything that doesn't validate rather than guessing.
@@ -73,10 +75,10 @@ Requirements:
 |---|---|---|---|
 | `not-found` | new packages | Registry returns 404 | **block** (hallucinated name, or a slot an attacker can register) |
 | `malicious` | new + changed | OSV returns a `MAL-` record | **block** |
-| `typosquat` | new packages | Damerau-Levenshtein ≤ 2 to a top-5k package in the same ecosystem, and < 1% of its weekly downloads | warn |
+| `typosquat` | new packages | Damerau-Levenshtein ≤ 2 (≤ 1 when the shorter name has at most 4 characters) to a top-5k package in the same ecosystem that is not itself on the list; for npm also < 1% of that package's weekly downloads (PyPI has no download source in §4) | warn |
 | `new-package` | new packages | First published < 30 days ago | warn |
 | `fresh-version` | new + changed | The resolved version was published < 3 days ago (release cooldown; most hijacked releases are caught and pulled within days) | warn |
-| `provenance-regression` | changed | Previous version had a provenance attestation and the new one doesn't | warn (npm) |
+| `provenance-regression` | changed | Previous version had a provenance attestation and the new one doesn't | warn (npm; PyPI where `pypi.org` exposes PEP 740) |
 | `install-scripts` | new + changed | The resolved npm version declares `preinstall`/`install`/`postinstall`, or the PR adds them to a version that previously had none | warn |
 | `low-adoption` | new packages | npm weekly downloads < 100 | warn |
 | `deprecated` | new + changed | npm `deprecated` field set | warn |
@@ -212,8 +214,8 @@ depgate/
 │   ├── lockfiles/{index,limits,names,guards,collector,diagnostics,safe-json,safe-parse}.ts
 │   ├── lockfiles/{registry,worker-host,parse-worker}.ts  # parsing runs in a worker thread
 │   ├── sources/{transport,http,cache,schemas,osv,kev,epss,cvss,cvss4-table,join,lookup,diagnostics,log}.ts
-│   ├── sources/versions/{semver,pep440,range}.ts  sources/registry/{npm,pypi}.ts
-│   ├── trust/{notFound,typosquat,age,freshVersion,provenance,installScripts,adoption}.ts
+│   ├── sources/versions/{semver,pep440,range}.ts  sources/registry/{facts,npm,pypi,schemas}.ts
+│   ├── trust/{index,notFound,malicious,typosquat,distance,popular,age,freshVersion,provenance,installScripts,adoption,deprecated,log}.ts
 │   ├── policy/{config,decide,overrides}.ts
 │   ├── report/{sanitize,comment,summary,sarif}.ts
 │   └── types.ts                 # Ecosystem interface, Finding (optional reachability field)

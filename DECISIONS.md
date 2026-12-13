@@ -2,6 +2,70 @@
 
 Deviations from SPEC.md and facts verified against current sources. Newest first.
 
+## 2026-12-13 — M3 trust checks
+
+Spec: `.specops/m3-trust-checks/` (approved 2026-12-12).
+
+### Verified endpoints
+
+Checked against the current docs and live GETs (web fetch) on 2026-12-12. Rows marked _probe_ are confirmed by the maintainer-run recorder (`scripts/record-fixtures.mjs --m3`), because the web fetch could not show 404 bodies, content types or redirects. Only public package names, versions and file names are sent.
+
+| Endpoint                                                                   | Facts M3 relies on                                                                                                                                                                                                                                                                                                                                   | Sources                                                                                                       |
+| -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `GET https://registry.npmjs.org/{name}`                                    | Full packument. `time` maps `created`, `modified` and each version to an ISO timestamp. `versions[v]` has `scripts`, `deprecated` (a string) and `dist`. `dist.attestations` is `{url, provenance: {predicateType}}` when attested (`sigstore@5.0.2`), absent otherwise (`left-pad@1.3.0`, which is deprecated). Unknown name → 404 (_probe_: body). | [package-metadata.md](https://github.com/npm/registry/blob/main/docs/responses/package-metadata.md), live GET |
+| abbreviated packument (`application/vnd.npm.install-v1+json`)              | Per the docs: no `time` and no `scripts`. **Not used.**                                                                                                                                                                                                                                                                                              | same                                                                                                          |
+| `GET https://registry.npmjs.org/{name}/{version}`                          | One version object with `scripts`, `deprecated` and `dist.attestations`, but no `time`.                                                                                                                                                                                                                                                              | live GET                                                                                                      |
+| `GET https://api.npmjs.org/downloads/point/last-week/{name}`               | Returns `{downloads, start, end, package}`. Scoped names work unencoded. Bulk queries take at most 128 names and no scoped names. Unknown → 404.                                                                                                                                                                                                     | [download-counts.md](https://github.com/npm/registry/blob/main/docs/download-counts.md), live GET             |
+| `GET https://pypi.org/pypi/{name}/json`                                    | Returns `info`, `releases` (deprecated by PyPI but still served) and `urls`. Each file has `filename`, `upload_time_iso_8601` and `yanked`. Unknown → 404 (_probe_: body).                                                                                                                                                                           | [JSON API](https://docs.pypi.org/api/json/), live GET                                                         |
+| `GET https://pypi.org/pypi/{name}/{version}/json`                          | That release's `urls` only.                                                                                                                                                                                                                                                                                                                          | same                                                                                                          |
+| `GET https://pypi.org/integrity/{project}/{version}/{filename}/provenance` | 200 `{version: 1, attestation_bundles}`; 404 "file has no provenance"; 403 temporarily disabled. The JSON and Simple APIs have no provenance field.                                                                                                                                                                                                  | [Integrity API](https://docs.pypi.org/api/integrity/)                                                         |
+
+**Probe results** (maintainer run of `node scripts/record-fixtures.mjs --m3`, 2026-12-13; fixtures and SHA-256 in `test/fixtures/SOURCES.md`):
+
+- **npm 404s:**
+  - unknown package: `application/json` `{"error":"Not found"}`;
+  - missing version (`/left-pad/9.9.9`): the JSON string `"version not found: 9.9.9"`.
+- **Abbreviated packument:** served as `application/vnd.npm.install-v1+json`, with no `time` and no `scripts`. This confirms D1.
+- **npm downloads 404:** `{"error":"package <name> not found"}`. It never feeds `not-found`.
+- **PyPI 404s:**
+  - unknown project and missing release: `{"message": "Not Found"}`;
+  - file without PEP 740 provenance: `{"message":"No provenance available for <filename>"}`;
+  - a file with provenance (`sigstore` 4.6.0 wheel) returns 200.
+- **PyPI name normalisation:** `pypi.org/pypi/Requests/json` returns 200 with no redirect.
+- **npm list source:** `packages.ecosyste.ms` pages to `per_page=1000`, allows 5 000 requests an hour, and its `downloads` field is monthly (`downloads_period: last-month`). `update-popular` converts it to a weekly estimate (see below).
+- **PyPI list source:** hugovk returns 15 000 rows (`last_update` 2026-12-01).
+
+### Decisions
+
+- **No new dependency.** The distance function, popular-list loader, registry schemas and projections are built in. `zod` and `@rollup/plugin-json` are already present.
+- **npm: full packument, not the abbreviated form** (design D1). The abbreviated form has no publish times and no scripts. A packument over the 20 MiB cap falls back to per-version manifests, and `new-package`/`fresh-version` become `unknown`.
+- **PyPI: `releases` from the project JSON** (D3). It is deprecated but is the only single call with every version's upload time. If PyPI drops it, `fresh-version` falls back to the release JSON and `new-package` becomes `unknown` until a follow-up moves to the Index API.
+- **PyPI PEP 740 through the integrity endpoint** (D4), beyond SPEC §5's "warn (npm)", at the maintainer's request. It applies only to changed packages, with at most 20 files per version and 200 requests per run.
+- **Clean 404 only** (D5). `not-found` needs all of the following: hop 0 (no redirect), status 404, `application/json`, a body of at most 4 KiB, and a body that is exactly the endpoint's single-key signature. An endpoint without a confirmed signature never produces `not-found`, and no 404 is cached. This matters because `not-found` blocks in M4. Signatures confirmed from the recordings:
+  - npm packument: `{error: "Not found"}`;
+  - PyPI project and release: `{message: "Not Found"}`;
+  - npm missing version: the exact JSON string `version not found: <requested version>` (a string form, approved by the maintainer on 2026-12-13);
+  - PyPI integrity: `{message: "No provenance available for <requested file>"}`, built per request.
+
+  Both per-request forms echo the request exactly.
+
+- **Missing version confirmed by a second clean 404** (D6), from `/{name}/{version}` or `/pypi/{name}/{version}/json`. It is reported as `not-found` at level `version`; M4 decides whether that blocks.
+- **Private registries, git and URLs are not looked up** (D7). Their names never reach npm or PyPI, and the registry checks are `unknown (private-source)`, never `passed`. `malicious` and the name-only typosquat check still run. The PR controls this field, so M4 must decide how to warn.
+- **SPEC §5 typosquat changed** (D8):
+  - the distance limit is 1 when the shorter name has at most 4 characters, because at distance 2 almost every short name is near a popular one;
+  - a name on the popular list is never a typosquat;
+  - the 1 % download rule applies per target and to npm only, because SPEC §4 has no PyPI download source.
+- **SPEC §4/§11 changed:** new endpoints in the npm and PyPI rows, a note on the maintainer-time list hosts, and the `trust/` and `registry/` layout.
+- **npm popular-list downloads are estimated from ecosyste.ms** (D8/D9, maintainer decision 2026-12-13). The weekly figure is `round(monthly × 7 / 30)`; rows without a count are skipped, and any period other than `last-month` aborts the refresh. The planned refetch from `api.npmjs.org` was dropped: bulk queries reject scoped names, so it needed about one rate-limited request per scoped name (HTTP 429 with no `Retry-After`), and the maintainer run did not finish. The refresh now makes about 7 requests to `hugovk.dev` and `packages.ecosyste.ms` only. The target's figure and the candidate's live weekly count (still from `api.npmjs.org` at run time) come from different sources, which is acceptable for the coarse 1 % typosquat rule.
+- **Bundled popular lists** (refreshed by the maintainer with `npm run update-popular` on 2026-12-13). `test/popular-data.test.ts` checks these SHA-256 values, so any change to `data/` shows up in review (CODEOWNERS also covers `data/`). Neither source states a licence for its data. The files hold only package names and download counts.
+
+  | File                     | Source                                                                                      | Retrieved  | Period                                | Packages | SHA-256                                                            |
+  | ------------------------ | ------------------------------------------------------------------------------------------- | ---------- | ------------------------------------- | -------- | ------------------------------------------------------------------ |
+  | `data/popular-npm.json`  | https://packages.ecosyste.ms/api/v1/registries/npmjs.org/packages?sort=downloads&order=desc | 2026-12-13 | last-week (estimated from last-month) | 5000     | `57853dbefd12309b0bd0f65a7e4fee8ed6c2d31d0ba4e77d49738564d8d7c747` |
+  | `data/popular-pypi.json` | https://hugovk.dev/top-pypi-packages/top-pypi-packages.min.json (`last_update` 2026-12-01)  | 2026-12-13 | last-month                            | 5000     | `b48dbc3bdc52a26be5c3ee355823e2707011a152259da4322bfe691bcb9c190f` |
+
+- **The cache stores projections** (D10). It keeps `name`, `created` and the versions the run needs, validated on write and on every read. A packument can be 20 MiB, so raw packuments are not cached. Absence is never cached.
+
 ## 2026-12-12 — M2 vulnerability data
 
 Spec: `.specops/m2-vuln-data/` (approved 2026-12-12).

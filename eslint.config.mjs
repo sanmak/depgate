@@ -146,8 +146,12 @@ export default tseslint.config(
     },
   },
   {
-    // Maintainer-run fixture recorder (M2 Task 2): plain fetch to the three M2 hosts.
-    files: ['scripts/record-fixtures.mjs', 'scripts/smoke-fetch-stub.mjs'],
+    // Maintainer-run fixture recorder (M2 Task 2, M3 Task 2) and popular-list refresh (M3 Task 7).
+    files: [
+      'scripts/record-fixtures.mjs',
+      'scripts/smoke-fetch-stub.mjs',
+      'scripts/update-popular.ts',
+    ],
     languageOptions: {
       globals: {
         console: 'readonly',
@@ -156,6 +160,7 @@ export default tseslint.config(
         Response: 'readonly',
         Request: 'readonly',
         URL: 'readonly',
+        setTimeout: 'readonly',
       },
     },
   },

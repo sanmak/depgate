@@ -23,7 +23,8 @@
     "bundle": "rollup --config rollup.config.mjs",
     "all": "npm run format:check && npm run lint && npm run typecheck && npm run test:coverage && npm run bundle && npm run smoke:dist",
     "smoke:dist": "node scripts/smoke-dist.mjs",
-    "test:live": "vitest run --config vitest.live.config.ts"
+    "test:live": "vitest run --config vitest.live.config.ts",
+    "update-popular": "node scripts/update-popular.ts"
   },
   "dependencies": {
     "@actions/core": "^3.0.1",

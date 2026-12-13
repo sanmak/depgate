@@ -2,7 +2,9 @@
 // request: allowlisted HTTPS host, fixed headers, manual redirects re-checked,
 // 10 s per attempt, 20 MiB decoded cap, 2 retries with backoff, 8 at a time,
 // a per-host circuit breaker, a run-wide abort (deadline), strict JSON + zod.
-// Failures are typed causes; nothing partially trusted is ever returned.
+// Failures are typed causes; nothing partially trusted is ever returned. M3 adds
+// getJsonOrNotFound: the only way to learn "this does not exist", and only from a
+// clean 404 (M3 design D5), because `not-found` blocks in M4.
 
 import * as core from '@actions/core';
 import type { z } from 'zod';
@@ -10,10 +12,28 @@ import { sanitizeForLog } from '../report/sanitize.js';
 import type { SourceCause } from '../types.js';
 import { platformFetch, send, type SendInit } from './transport.js';
 
-/** Every host depgate may contact in M2. README "Network access" lists the same set (test-enforced). */
+/** Every host depgate may contact (M2 + M3). README "Network access" lists the same set (test-enforced). */
 export const ALLOWED_HOSTS: ReadonlySet<string> = Object.freeze(
-  new Set(['api.osv.dev', 'api.first.org', 'www.cisa.gov']),
+  new Set([
+    'api.osv.dev',
+    'api.first.org',
+    'www.cisa.gov',
+    'registry.npmjs.org',
+    'api.npmjs.org',
+    'pypi.org',
+  ]),
 );
+
+/**
+ * The exact body a registry endpoint returns for "does not exist" (M3 design D5),
+ * confirmed from recorded responses: a JSON object with one key and one exact
+ * string value, or (npm's missing-version answer) one exact JSON string. null = no
+ * confirmed signature, so the endpoint can never produce notFound (safe default).
+ */
+export type NotFoundSignature = { key: string; value: string } | { string: string } | null;
+
+/** Largest 404 body considered for a not-found signature match. */
+const MAX_NOT_FOUND_BYTES = 4096;
 
 const ATTEMPT_TIMEOUT_MS = 10_000;
 const MAX_BYTES = 20 * 1024 * 1024;
@@ -26,6 +46,7 @@ const BREAKER_THRESHOLD = 5;
 const FIXED_HEADERS = { Accept: 'application/json', 'User-Agent': 'depgate' } as const;
 
 export type HttpResult<T> = { ok: true; value: T } | { ok: false; cause: SourceCause };
+export type HttpLookupResult<T> = HttpResult<T> | { ok: false; notFound: true };
 
 export interface HttpDeps {
   fetch: typeof fetch;
@@ -43,6 +64,12 @@ export interface HttpClient {
     body: unknown,
     schema: S,
   ): Promise<HttpResult<z.output<S>>>;
+  /** GET that may answer notFound, only for a clean 404 matching `notFound` (M3 D5). */
+  getJsonOrNotFound<S extends z.ZodType>(
+    url: string,
+    schema: S,
+    notFound: NotFoundSignature,
+  ): Promise<HttpLookupResult<z.output<S>>>;
   /** Aborts in-flight requests and fails all later ones with cause `deadline`. */
   abortAll(): void;
 }
@@ -107,7 +134,33 @@ type Attempt =
       retryable: boolean;
       retryAfter: number | null;
       countsForBreaker: boolean;
+      /** Set only for a 404 answered at hop 0 with a body of at most 4 KiB. */
+      notFoundBody?: { contentType: string | null; body: Uint8Array };
     };
+
+/** M3 design D5 conditions 3–4: JSON content type and a body that is exactly the signature. */
+export function matchesNotFound(
+  signature: NotFoundSignature,
+  contentType: string | null,
+  body: Uint8Array,
+): boolean {
+  if (signature === null || body.byteLength > MAX_NOT_FOUND_BYTES) return false;
+  if (!JSON_TYPE.test(contentType ?? '')) return false;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(body));
+  } catch {
+    return false;
+  }
+  if ('string' in signature) return parsed === signature.string;
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return false;
+  const keys = Object.keys(parsed);
+  return (
+    keys.length === 1 &&
+    keys[0] === signature.key &&
+    (parsed as Record<string, unknown>)[signature.key] === signature.value
+  );
+}
 
 export function createHttpClient(partial: Partial<HttpDeps> = {}): HttpClient {
   const deps: HttpDeps = {
@@ -213,6 +266,9 @@ export function createHttpClient(partial: Partial<HttpDeps> = {}): HttpClient {
             retryable,
             retryAfter: retryable ? retryAfterMs(res.headers.get('retry-after'), deps.now()) : null,
             countsForBreaker: retryable,
+            ...(status === 404 && hop === 0 && res.body.byteLength <= MAX_NOT_FOUND_BYTES
+              ? { notFoundBody: { contentType: res.headers.get('content-type'), body: res.body } }
+              : {}),
           };
         }
         if (!JSON_TYPE.test(res.headers.get('content-type') ?? '')) {
@@ -259,7 +315,8 @@ export function createHttpClient(partial: Partial<HttpDeps> = {}): HttpClient {
     raw: string,
     init: SendInit,
     schema: S,
-  ): Promise<HttpResult<z.output<S>>> {
+    notFound: NotFoundSignature = null,
+  ): Promise<HttpLookupResult<z.output<S>>> {
     const checked = checkUrl(raw);
     if (!checked.ok) return { ok: false, cause: checked.cause };
     const host = checked.url.hostname;
@@ -274,6 +331,12 @@ export function createHttpClient(partial: Partial<HttpDeps> = {}): HttpClient {
         return { ok: true, value: result.value as z.output<S> };
       }
       last = result.cause;
+      if (
+        result.notFoundBody !== undefined &&
+        matchesNotFound(notFound, result.notFoundBody.contentType, result.notFoundBody.body)
+      ) {
+        return { ok: false, notFound: true };
+      }
       if (result.countsForBreaker) failures.set(host, (failures.get(host) ?? 0) + 1);
       if (!result.retryable || attempt > MAX_RETRIES) break;
       let delay = BASE_BACKOFF_MS * 2 ** (attempt - 1) * (0.8 + 0.4 * deps.random());
@@ -286,18 +349,26 @@ export function createHttpClient(partial: Partial<HttpDeps> = {}): HttpClient {
     return { ok: false, cause: run.signal.aborted ? 'deadline' : (last ?? 'network') };
   }
 
+  /** getJson/postJson pass no signature, so request() can only return HttpResult. */
+  const plain = <T>(r: HttpLookupResult<T>): HttpResult<T> =>
+    'notFound' in r ? { ok: false, cause: 'internal' } : r;
+
   return {
-    getJson: (url, schema) =>
-      request(url, { method: 'GET', headers: { ...FIXED_HEADERS } }, schema),
-    postJson: (url, body, schema) =>
-      request(
-        url,
-        {
-          method: 'POST',
-          headers: { ...FIXED_HEADERS, 'Content-Type': 'application/json' },
-          body: JSON.stringify(body),
-        },
-        schema,
+    getJson: async (url, schema) =>
+      plain(await request(url, { method: 'GET', headers: { ...FIXED_HEADERS } }, schema)),
+    getJsonOrNotFound: (url, schema, notFound) =>
+      request(url, { method: 'GET', headers: { ...FIXED_HEADERS } }, schema, notFound),
+    postJson: async (url, body, schema) =>
+      plain(
+        await request(
+          url,
+          {
+            method: 'POST',
+            headers: { ...FIXED_HEADERS, 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
+          },
+          schema,
+        ),
       ),
     abortAll: () => run.abort(),
   };

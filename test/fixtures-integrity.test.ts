@@ -70,6 +70,26 @@ describe('recorded API responses', () => {
     expect(recorded.map((r) => r.file).sort()).toEqual(filesUnder('sources', 'sources/').sort());
   });
 
+  const REQUIRED_M3 = [
+    /^sources\/[^/]+\/npm\/this-package-does-not-exist-zz9q\.json$/,
+    /^sources\/[^/]+\/pypi\/this-package-does-not-exist-zz9q\.json$/,
+    /^sources\/[^/]+\/npm\/left-pad\.json$/,
+    /^sources\/[^/]+\/npm\/bufferutil\.json$/,
+    /^sources\/[^/]+\/npm\/sigstore\.json$/,
+    /^sources\/[^/]+\/npm\/sigstore\/5\.0\.2\.json$/,
+    /^sources\/[^/]+\/pypi\/sigstore\.json$/,
+    /^sources\/[^/]+\/pypi\/requests\/2\.19\.0\.json$/,
+    /^sources\/[^/]+\/integrity\/sigstore\/.+\.json$/,
+    /^sources\/[^/]+\/integrity\/requests\/.+\.json$/,
+  ];
+
+  it.each(REQUIRED_M3.map((re) => [re.source, re] as const))(
+    'M3-AC8.2 the required registry recording %s is present',
+    (_label, re) => {
+      expect(recorded.some((r) => re.test(r.file))).toBe(true);
+    },
+  );
+
   it.each(REQUIRED.map((re) => [re.source, re] as const))(
     'M2-AC7.3 the required recording %s is present',
     (_label, re) => {

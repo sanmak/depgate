@@ -7,11 +7,16 @@ import { createWorkerParser, type WorkerParser } from './lockfiles/worker-host.j
 import { sanitizeForLog } from './report/sanitize.js';
 import { logVulnerabilities } from './sources/log.js';
 import { lookupVulnerabilities } from './sources/lookup.js';
+import type { RegistryFacts } from './sources/registry/facts.js';
+import { BUNDLED_POPULAR } from './trust/bundled.js';
+import { evaluateTrust, fetchRegistryFacts, resolveOptions } from './trust/index.js';
+import { logTrust } from './trust/log.js';
 import type {
   DependencyChange,
   Diagnostic,
   LockfileDiffResult,
   RunResult,
+  TrustOptions,
   VulnerabilityReport,
 } from './types.js';
 
@@ -61,14 +66,22 @@ function logDiff(diff: LockfileDiffResult): void {
 }
 
 /**
- * Orchestration only. M1: lockfile diff; M2: vulnerability data. Later milestones plug in:
- * data sources (M2) → trust checks (M3) → policy (M4) → reporting (M5).
+ * Orchestration only. M1: lockfile diff; M2: vulnerability data; M3: trust checks.
+ * Later milestones plug in: policy (M4) → reporting (M5).
  */
 export interface RunDeps {
   /** Lockfile parsing. Default: a worker thread with a hard time limit (dist/parse-worker.js). */
   parse?: ParseFn;
   /** Vulnerability data (M2). Default: OSV, KEV and EPSS through the hardened client. */
   lookup?: (changes: readonly DependencyChange[]) => Promise<VulnerabilityReport>;
+  /** Registry data (M3). Default: npm and PyPI through the hardened client. */
+  registry?: (
+    changes: readonly DependencyChange[],
+    options: TrustOptions,
+  ) => Promise<RegistryFacts>;
+  /** Raw popular lists (M3). Default: the bundled data/popular-*.json. */
+  popular?: { npm: unknown; pypi: unknown };
+  now?: () => number;
 }
 
 export async function run(
@@ -94,17 +107,32 @@ export async function run(
       try {
         const diff = await collectChanges(git, pr, { parse });
         logDiff(diff);
-        const report = await (deps.lookup ?? lookupVulnerabilities)(diff.changes);
-        logVulnerabilities(report, logLine, {
-          start: (name) => core.startGroup(name),
+        const group = {
+          start: (name: string) => core.startGroup(name),
           end: () => core.endGroup(),
-        });
+        };
+        // M3: config arrives in M4; until then the SPEC §5/§7 defaults (M3-AC5.13).
+        const options = resolveOptions();
+        // M3-AC7.3: M2 and the registry lookups run concurrently; both never reject.
+        const [report, facts] = await Promise.all([
+          (deps.lookup ?? lookupVulnerabilities)(diff.changes),
+          (deps.registry ?? fetchRegistryFacts)(diff.changes, options),
+        ]);
+        logVulnerabilities(report, logLine, group);
+        const trust = evaluateTrust(
+          diff.changes,
+          report,
+          facts,
+          { popular: deps.popular ?? BUNDLED_POPULAR, ...(deps.now ? { now: deps.now } : {}) },
+          options,
+        );
+        logTrust(trust, logLine, group);
       } finally {
         await worker?.close();
       }
     }
 
-    // Nothing blocks or warns yet: decisions arrive with M4 (M1 AC6.4, M2-AC6.5).
+    // Nothing blocks or warns yet: decisions arrive with M4 (M1 AC6.4, M2-AC6.5, M3-AC7.3).
     const result: RunResult = { decision: 'allow', findings: [] };
     core.setOutput('decision', result.decision);
     core.setOutput('blocked-count', 0);

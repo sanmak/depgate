@@ -38,8 +38,9 @@ async function settle<T>(p: Promise<T>): Promise<T> {
 }
 
 describe('allowlist and scheme (M2-AC1.2)', () => {
-  it('M2-AC1.2 exports exactly the three M2 hosts', () => {
-    expect([...ALLOWED_HOSTS].sort()).toEqual(['api.first.org', 'api.osv.dev', 'www.cisa.gov']);
+  it('M2-AC1.2 exports the three M2 hosts (M3 adds the registries)', () => {
+    for (const host of ['api.first.org', 'api.osv.dev', 'www.cisa.gov'])
+      expect(ALLOWED_HOSTS.has(host)).toBe(true);
     expect(Object.isFrozen(ALLOWED_HOSTS)).toBe(true);
   });
 

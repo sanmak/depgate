@@ -1,4 +1,4 @@
-// Source diagnostic catalogue (requirements.md → "Source diagnostic catalogue").
+// Source diagnostic catalogue (M2 and M3 requirements.md → "Source diagnostic catalogue").
 // Every failure in src/sources becomes one of these; nothing is dropped silently.
 
 import type {
@@ -72,6 +72,40 @@ export const CATALOGUE: Readonly<Record<SourceDiagnosticCode, CatalogueRow>> = {
     impact: 'info',
     source: 'cache',
     causes: ['schema', 'stale', 'key-mismatch'],
+    http: false,
+  },
+  // M3 (registry data and trust checks)
+  'npm-unavailable': request('unverified', 'npm'),
+  'npm-version-unavailable': request('degraded', 'npm'),
+  'npm-downloads-unavailable': request('degraded', 'npm'),
+  'pypi-unavailable': request('unverified', 'pypi'),
+  'pypi-version-unavailable': request('degraded', 'pypi'),
+  'pypi-provenance-unavailable': {
+    ...request('degraded', 'pypi'),
+    causes: [...REQUEST_CAUSES, 'limit'],
+  },
+  'too-many-registry-lookups': {
+    impact: 'unverified',
+    source: 'registry',
+    causes: ['limit'],
+    http: false,
+  },
+  'not-looked-up': {
+    impact: 'unverified',
+    source: 'registry',
+    causes: ['private-source'],
+    http: false,
+  },
+  'publish-time-invalid': {
+    impact: 'degraded',
+    source: 'registry',
+    causes: ['clock-skew', 'schema'],
+    http: false,
+  },
+  'popular-list-invalid': {
+    impact: 'degraded',
+    source: 'popular',
+    causes: ['schema'],
     http: false,
   },
 };

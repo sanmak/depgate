@@ -7,6 +7,19 @@ import {
 } from '../../src/sources/diagnostics.js';
 import type { DependencyChange, SourceDiagnosticCode } from '../../src/types.js';
 
+const M3_CODES: SourceDiagnosticCode[] = [
+  'npm-unavailable',
+  'npm-version-unavailable',
+  'npm-downloads-unavailable',
+  'pypi-unavailable',
+  'pypi-version-unavailable',
+  'pypi-provenance-unavailable',
+  'too-many-registry-lookups',
+  'not-looked-up',
+  'publish-time-invalid',
+  'popular-list-invalid',
+];
+
 const change: DependencyChange = {
   pkg: { ecosystem: 'npm', name: 'lodash', version: '4.17.15' },
   kind: 'added',
@@ -32,6 +45,7 @@ describe('source diagnostics', () => {
       'cvss-unparseable',
       'version-unorderable',
       'cache-rejected',
+      ...M3_CODES,
     ];
     expect(Object.keys(CATALOGUE).sort()).toEqual([...codes].sort());
     expect(CATALOGUE['osv-unavailable'].impact).toBe('unverified');
@@ -65,5 +79,67 @@ describe('source diagnostics', () => {
 
   it('M2-AC6.1 change keys join lockfile, name and version with NUL', () => {
     expect(changeKey(change)).toBe('package-lock.json\u0000lodash\u00004.17.15');
+  });
+
+  it('M3-AC1.4 registry diagnostics have the catalogue impact and source', () => {
+    expect(CATALOGUE['npm-unavailable']).toMatchObject({ impact: 'unverified', source: 'npm' });
+    expect(CATALOGUE['npm-version-unavailable']).toMatchObject({
+      impact: 'degraded',
+      source: 'npm',
+    });
+    expect(CATALOGUE['npm-downloads-unavailable']).toMatchObject({
+      impact: 'degraded',
+      source: 'npm',
+    });
+    expect(CATALOGUE['pypi-unavailable']).toMatchObject({ impact: 'unverified', source: 'pypi' });
+    expect(CATALOGUE['pypi-version-unavailable']).toMatchObject({
+      impact: 'degraded',
+      source: 'pypi',
+    });
+    expect(CATALOGUE['pypi-provenance-unavailable']).toMatchObject({
+      impact: 'degraded',
+      source: 'pypi',
+    });
+    expect(CATALOGUE['too-many-registry-lookups']).toMatchObject({
+      impact: 'unverified',
+      source: 'registry',
+    });
+    expect(CATALOGUE['not-looked-up']).toMatchObject({ impact: 'unverified', source: 'registry' });
+    expect(CATALOGUE['publish-time-invalid']).toMatchObject({
+      impact: 'degraded',
+      source: 'registry',
+    });
+    expect(CATALOGUE['popular-list-invalid']).toMatchObject({
+      impact: 'degraded',
+      source: 'popular',
+    });
+  });
+
+  it('M3-AC1.4 registry diagnostics accept only their allowed causes', () => {
+    for (const code of [
+      'npm-unavailable',
+      'npm-version-unavailable',
+      'npm-downloads-unavailable',
+      'pypi-unavailable',
+      'pypi-version-unavailable',
+    ] as const) {
+      expect(isAllowedCause(code, 'http-404')).toBe(true);
+      expect(isAllowedCause(code, 'too-large')).toBe(true);
+      expect(isAllowedCause(code, 'internal')).toBe(true);
+      expect(isAllowedCause(code, 'limit')).toBe(false);
+      expect(isAllowedCause(code, 'private-source')).toBe(false);
+    }
+    expect(isAllowedCause('pypi-provenance-unavailable', 'limit')).toBe(true);
+    expect(isAllowedCause('pypi-provenance-unavailable', 'http-403')).toBe(true);
+    expect(isAllowedCause('too-many-registry-lookups', 'limit')).toBe(true);
+    expect(isAllowedCause('too-many-registry-lookups', 'network')).toBe(false);
+    expect(isAllowedCause('not-looked-up', 'private-source')).toBe(true);
+    expect(isAllowedCause('not-looked-up', 'http-404')).toBe(false);
+    expect(isAllowedCause('publish-time-invalid', 'clock-skew')).toBe(true);
+    expect(isAllowedCause('publish-time-invalid', 'schema')).toBe(true);
+    expect(isAllowedCause('publish-time-invalid', 'network')).toBe(false);
+    expect(isAllowedCause('popular-list-invalid', 'schema')).toBe(true);
+    expect(isAllowedCause('popular-list-invalid', 'http-404')).toBe(false);
+    expect(() => sourceDiagnostic('not-looked-up', 'network', [], 'x')).toThrow(/not allowed/);
   });
 });

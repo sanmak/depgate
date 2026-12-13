@@ -1,9 +1,9 @@
 {
   "id": "depgate-v0.1",
   "title": "depgate v0.1",
-  "description": "Build depgate v0.1 as specified in SPEC.md §14 (M1–M7). M0 (scaffold) shipped as standalone spec m0-scaffold before this initiative existed. Milestones run in order; each is one spec, one branch and one PR. SPEC.md is the source of truth; each spec restates its sections as EARS criteria.",
+  "description": "Build depgate v0.1 as specified in SPEC.md \u00a714 (M1\u2013M7). M0 (scaffold) shipped as standalone spec m0-scaffold before this initiative existed. Milestones run in order; each is one spec, one branch and one PR. SPEC.md is the source of truth; each spec restates its sections as EARS criteria.",
   "created": "2026-12-12T06:52:27Z",
-  "updated": "2026-12-12T10:14:16Z",
+  "updated": "2026-12-13T06:48:51Z",
   "author": "sanmak",
   "specs": [
     "m1-lockfile-diff",
@@ -45,8 +45,8 @@
       "specs": [
         {
           "id": "m1-lockfile-diff",
-          "description": "SPEC.md §14 M1: detect changed lockfiles, parse six formats, diff base vs head, with fixtures, size caps and hostile inputs.",
-          "context": "Covers SPEC.md §3, §9, §11 (lockfiles layout, fixtures, ≥85% coverage) and the diff side of §15. No network, no rendering."
+          "description": "SPEC.md \u00a714 M1: detect changed lockfiles, parse six formats, diff base vs head, with fixtures, size caps and hostile inputs.",
+          "context": "Covers SPEC.md \u00a73, \u00a79, \u00a711 (lockfiles layout, fixtures, \u226585% coverage) and the diff side of \u00a715. No network, no rendering."
         }
       ]
     },
@@ -56,8 +56,8 @@
       "specs": [
         {
           "id": "m2-vuln-data",
-          "description": "SPEC.md §14 M2: HTTP client, OSV, KEV, EPSS, caching with validation, alias join, fix selection. Verify endpoints and record them in DECISIONS.md.",
-          "context": "SPEC.md §4, §9 (cache integrity, egress hosts)."
+          "description": "SPEC.md \u00a714 M2: HTTP client, OSV, KEV, EPSS, caching with validation, alias join, fix selection. Verify endpoints and record them in DECISIONS.md.",
+          "context": "SPEC.md \u00a74, \u00a79 (cache integrity, egress hosts)."
         }
       ]
     },
@@ -67,8 +67,8 @@
       "specs": [
         {
           "id": "m3-trust-checks",
-          "description": "SPEC.md §14 M3: all checks in §5, plus npm/PyPI registry sources and popular-package lists.",
-          "context": "SPEC.md §4 (registries), §5."
+          "description": "SPEC.md \u00a714 M3: all checks in \u00a75, plus npm/PyPI registry sources and popular-package lists.",
+          "context": "SPEC.md \u00a74 (registries), \u00a75."
         }
       ]
     },
@@ -78,8 +78,8 @@
       "specs": [
         {
           "id": "m4-policy",
-          "description": "SPEC.md §14 M4: config from base ref, decision engine, ignores with expiry, label override.",
-          "context": "SPEC.md §6, §7."
+          "description": "SPEC.md \u00a714 M4: config from base ref, decision engine, ignores with expiry, label override.",
+          "context": "SPEC.md \u00a76, \u00a77."
         }
       ]
     },
@@ -89,8 +89,8 @@
       "specs": [
         {
           "id": "m5-reporting",
-          "description": "SPEC.md §14 M5: sanitiser, sticky comment, summary, SARIF, fork-PR path, golden + hostile tests, fresh-eyes security review.",
-          "context": "SPEC.md §8, §12 item 5."
+          "description": "SPEC.md \u00a714 M5: sanitiser, sticky comment, summary, SARIF, fork-PR path, golden + hostile tests, fresh-eyes security review.",
+          "context": "SPEC.md \u00a78, \u00a712 item 5."
         }
       ]
     },
@@ -100,8 +100,8 @@
       "specs": [
         {
           "id": "m6-hardening",
-          "description": "SPEC.md §14 M6: fail-open/closed, timeouts, perf budget, threat model doc, self-test e2e, actionlint in CI, fresh-eyes security review.",
-          "context": "SPEC.md §2, §9, §10."
+          "description": "SPEC.md \u00a714 M6: fail-open/closed, timeouts, perf budget, threat model doc, self-test e2e, actionlint in CI, fresh-eyes security review.",
+          "context": "SPEC.md \u00a72, \u00a79, \u00a710."
         }
       ]
     },
@@ -111,8 +111,8 @@
       "specs": [
         {
           "id": "m7-docs-release",
-          "description": "SPEC.md §14 M7: README, SECURITY.md, examples, release workflow (draft → assets → attestation → publish). A human cuts the first release.",
-          "context": "SPEC.md §10, §15."
+          "description": "SPEC.md \u00a714 M7: README, SECURITY.md, examples, release workflow (draft \u2192 assets \u2192 attestation \u2192 publish). A human cuts the first release.",
+          "context": "SPEC.md \u00a710, \u00a715."
         }
       ]
     }

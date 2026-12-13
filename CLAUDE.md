@@ -8,6 +8,7 @@ GitHub Action (TypeScript, ESM, node24 runtime — the newest `runs.using` GitHu
 - `npm run all` — format, lint, typecheck, test, bundle, check-dist (must pass before any PR)
 - `npm test` — unit tests (network-free) · `npm run test:live` — live API tests (opt-in)
 - `npm run bundle` — the only way to produce `dist/`
+- `npm run update-popular` — maintainer only (needs network): refresh `data/popular-*.json`, then pin the SHA-256 in DECISIONS.md
 - `zizmor .github/workflows && actionlint` — after any workflow change
 
 ## Layout
