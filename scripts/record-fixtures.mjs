@@ -46,6 +46,15 @@ function save(rel, bytes, method, url, what) {
 
 const q = (ecosystem, name, version) => ({ package: { ecosystem, name }, version });
 
+// M3 constants live here: recordM3() runs before the bottom of the module.
+const probes = [];
+const MAX_FIXTURE = 3 * 1024 * 1024;
+const NPM = 'https://registry.npmjs.org';
+const DL = 'https://api.npmjs.org/downloads/point/last-week';
+const PYPI = 'https://pypi.org';
+const MISSING = 'this-package-does-not-exist-zz9q';
+const json = (r) => JSON.parse(r.bytes.toString('utf8'));
+
 if (process.argv.includes('--m3')) {
   await recordM3();
   process.exit(0);
@@ -187,9 +196,6 @@ function saveRaw(rel, r, url, what) {
   return r;
 }
 
-const probes = [];
-const MAX_FIXTURE = 3 * 1024 * 1024;
-
 async function rec(rel, url, what, accept) {
   const r = await raw(url, accept);
   if (r.bytes.length > MAX_FIXTURE) {
@@ -198,12 +204,6 @@ async function rec(rel, url, what, accept) {
   }
   return saveRaw(rel, r, url, what);
 }
-
-const json = (r) => JSON.parse(r.bytes.toString('utf8'));
-const NPM = 'https://registry.npmjs.org';
-const DL = 'https://api.npmjs.org/downloads/point/last-week';
-const PYPI = 'https://pypi.org';
-const MISSING = 'this-package-does-not-exist-zz9q';
 
 async function recordM3() {
   // npm packuments.
