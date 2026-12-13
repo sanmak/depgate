@@ -1,0 +1,60 @@
+{
+  "id": "m3-trust-checks",
+  "type": "feature",
+  "status": "approved",
+  "version": 3,
+  "created": "2026-12-12T18:15:57Z",
+  "updated": "2026-12-13T02:49:53Z",
+  "specopsCreatedWith": "1.8.0",
+  "specopsUpdatedWith": "1.8.0",
+  "author": {
+    "name": "sanmak"
+  },
+  "reviewers": [
+    {
+      "name": "sanmak",
+      "status": "approved",
+      "selfApproval": true,
+      "reviewedAt": "2026-12-13T02:49:53Z",
+      "round": 1
+    }
+  ],
+  "reviewRounds": 1,
+  "approvals": 1,
+  "requiredApprovals": 1,
+  "depth": "deep",
+  "partOf": "depgate-v0.1",
+  "specDependencies": [
+    {
+      "specId": "m1-lockfile-diff",
+      "reason": "DependencyChange (origin, registry, previousVersion), normalisePypiName, sanitiser",
+      "required": true
+    },
+    {
+      "specId": "m2-vuln-data",
+      "reason": "HTTP client, cache, diagnostics, VulnerabilityReport (MAL- groups), PEP 440 ordering, recorder",
+      "required": true
+    }
+  ],
+  "relatedSpecs": [
+    "m1-lockfile-diff",
+    "m2-vuln-data",
+    "m4-policy",
+    "m5-reporting",
+    "m6-hardening"
+  ],
+  "evaluation": {
+    "spec": {
+      "iterations": 2,
+      "passed": false,
+      "scores": {
+        "criteriaTestability": 7,
+        "criteriaCompleteness": 7,
+        "designCoherence": 7,
+        "taskCoverage": 6
+      },
+      "evaluatedAt": "2026-12-12T18:30:33Z",
+      "notes": "Iteration 1 failed 6/6/6/7; iteration 2 scored 7/7/7/6 (Task Coverage). maxIterations reached; all iteration-2 findings folded into revision 3 without a third evaluation (TC2-1 Task 9 → Task 8 edge, Task 7 → Task 2 edge and import ordering, five SPEC edits in Task 1)."
+    }
+  }
+}

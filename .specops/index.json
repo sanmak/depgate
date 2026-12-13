@@ -24,5 +24,14 @@
     "author": "sanmak",
     "updated": "2026-12-12T17:48:43Z",
     "partOf": "depgate-v0.1"
+  },
+  {
+    "id": "m3-trust-checks",
+    "type": "feature",
+    "status": "approved",
+    "version": 3,
+    "author": "sanmak",
+    "updated": "2026-12-13T02:49:53Z",
+    "partOf": "depgate-v0.1"
   }
 ]
