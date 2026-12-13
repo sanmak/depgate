@@ -1,0 +1,18 @@
+name: probe
+on:
+  pull_request:
+permissions: {}
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ISSUE: repos/${{ github.repository }}/issues/${{ github.event.number }}
+    steps:
+      # The repository is public, so 200 alone proves little: the header names the
+      # permission each endpoint accepts.
+      - run: gh api -i "$ISSUE/labels" | grep -iE '^(HTTP/|x-accepted-github-permissions)'
+      - run: gh api -i "$ISSUE/timeline" | grep -iE '^(HTTP/|x-accepted-github-permissions)'
