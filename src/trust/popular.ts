@@ -87,28 +87,35 @@ export function sortEntries(entries: PopularEntry[]): PopularEntry[] {
 }
 
 // ---------------------------------------------------------------------------
-// Maintainer-time refresh (M3-AC6.6). The transport is injected so tests run offline.
+// Maintainer-time refresh (M3-AC6.6): hugovk.dev (PyPI) and packages.ecosyste.ms
+// (npm) only. The transport is injected so tests run offline.
 
 export type FetchJson = (url: string) => Promise<unknown>;
 
 export const PYPI_SOURCE = 'https://hugovk.dev/top-pypi-packages/top-pypi-packages.min.json';
 export const NPM_SOURCE =
   'https://packages.ecosyste.ms/api/v1/registries/npmjs.org/packages?sort=downloads&order=desc';
-const NPM_DOWNLOADS = 'https://api.npmjs.org/downloads/point/last-week/';
 const NPM_PAGE_SIZE = 1000;
-/** Scoped names need one point query each; api.npmjs.org rate-limits bursts. */
-const PARALLEL = 2;
 const NPM_CANDIDATES = 6000;
-const BULK = 128;
+/** ecosyste.ms reports monthly npm downloads (probe 2026-12-13); anything else is refused. */
+const ECOSYSTEMS_PERIOD = 'last-month';
+export const NPM_PERIOD = 'last-week (estimated from last-month)';
 
 const hugovkSchema = z.object({
   rows: z.array(
     z.object({ project: z.string().max(256), download_count: z.number().int().nonnegative() }),
   ),
 });
-const ecosystemsPageSchema = z.array(z.object({ name: z.string().max(214) }));
-const pointSchema = z.object({ downloads: z.number().int().nonnegative(), package: z.string() });
-const bulkSchema = z.record(z.string(), pointSchema.nullable());
+const ecosystemsPageSchema = z.array(
+  z.object({
+    name: z.string().max(214),
+    downloads: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER).nullable(),
+    downloads_period: z.string().max(64).nullable(),
+  }),
+);
+
+/** Monthly → weekly estimate, so the runtime 1 % rule compares weekly figures. */
+export const weeklyFromMonthly = (monthly: number): number => Math.round((monthly * 7) / 30);
 
 function finish(
   ecosystem: PopularEcosystem,
@@ -142,51 +149,36 @@ export async function buildPypi(fetchJson: FetchJson, retrieved: string): Promis
   );
 }
 
+/**
+ * npm list from ecosyste.ms (sorted by downloads). Its monthly counts are converted
+ * to a weekly estimate here; no per-package refetch (npm's downloads API rate-limits the
+ * one-request-per-scoped-name queries that would need). Rows without a count are
+ * skipped; a count for any other period aborts the run (nothing is written).
+ */
 export async function buildNpm(fetchJson: FetchJson, retrieved: string): Promise<PopularList> {
-  const names: string[] = [];
+  const entries: PopularEntry[] = [];
   const seen = new Set<string>();
   for (
     let page = 1;
-    names.length < NPM_CANDIDATES && page <= NPM_CANDIDATES / NPM_PAGE_SIZE + 10;
+    entries.length < NPM_CANDIDATES && page <= NPM_CANDIDATES / NPM_PAGE_SIZE + 10;
     page++
   ) {
     const rows = ecosystemsPageSchema.parse(
       await fetchJson(`${NPM_SOURCE}&per_page=${String(NPM_PAGE_SIZE)}&page=${String(page)}`),
     );
     if (rows.length === 0) break;
-    for (const { name } of rows) {
-      if (!seen.has(name)) {
-        seen.add(name);
-        names.push(name);
+    for (const row of rows) {
+      if (row.downloads === null || seen.has(row.name)) continue;
+      if (row.downloads_period !== ECOSYSTEMS_PERIOD) {
+        throw new Error(
+          `ecosyste.ms downloads_period is ${String(row.downloads_period)}, expected ${ECOSYSTEMS_PERIOD}`,
+        );
       }
+      seen.add(row.name);
+      entries.push({ name: row.name, downloads: weeklyFromMonthly(row.downloads) });
     }
   }
-  // Weekly downloads from api.npmjs.org, so the typosquat 1 % rule compares like with like.
-  const entries: PopularEntry[] = [];
-  const unscoped = names.filter((n) => !n.startsWith('@'));
-  for (let i = 0; i < unscoped.length; i += BULK) {
-    const chunk = unscoped.slice(i, i + BULK);
-    const raw =
-      chunk.length === 1
-        ? {
-            [chunk[0] ?? '']: await fetchJson(
-              `${NPM_DOWNLOADS}${encodeURIComponent(chunk[0] ?? '')}`,
-            ),
-          }
-        : await fetchJson(`${NPM_DOWNLOADS}${chunk.map((n) => encodeURIComponent(n)).join(',')}`);
-    for (const [name, value] of Object.entries(bulkSchema.parse(raw)))
-      if (value !== null) entries.push({ name, downloads: value.downloads });
-  }
-  const scoped = names.filter((n) => n.startsWith('@'));
-  for (let i = 0; i < scoped.length; i += PARALLEL) {
-    const batch = scoped.slice(i, i + PARALLEL);
-    const values = await Promise.all(
-      batch.map(async (name) => pointSchema.parse(await fetchJson(`${NPM_DOWNLOADS}${name}`))),
-    );
-    for (const [j, value] of values.entries())
-      entries.push({ name: batch[j] ?? '', downloads: value.downloads });
-  }
-  return finish('npm', entries, NPM_SOURCE, retrieved, 'last-week');
+  return finish('npm', entries, NPM_SOURCE, retrieved, NPM_PERIOD);
 }
 
 /** 2-space JSON with a trailing newline (deterministic bytes for the SHA-256 pin). */

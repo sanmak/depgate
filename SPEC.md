@@ -62,7 +62,7 @@ If a feature breaks one of these rules, drop the feature.
 
 Verify each endpoint and response shape against current docs in M2 and record them in `DECISIONS.md`.
 
-The popular-package lists (§5) are refreshed by the maintainer-run `npm run update-popular`, which contacts the list sources (`hugovk.dev`, the npm list source recorded in `DECISIONS.md`) and `api.npmjs.org`. The action itself never contacts the list sources.
+The popular-package lists (§5) are refreshed by the maintainer-run `npm run update-popular`, which contacts only the list sources (`hugovk.dev`, the npm list source recorded in `DECISIONS.md`). The action itself never contacts the list sources.
 
 Requirements:
 - One HTTP client: HTTPS only, 10s timeout, 2 retries with backoff, concurrency limit 8, response size cap (e.g. 20 MB), strict JSON parsing with `zod` schemas. Reject anything that doesn't validate rather than guessing.

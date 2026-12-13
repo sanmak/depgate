@@ -5,6 +5,7 @@ import {
   buildPypi,
   MAX_POPULAR,
   normaliseForMatch,
+  NPM_PERIOD,
   NPM_SOURCE,
   parsePopular,
   popularListSchema,
@@ -12,6 +13,7 @@ import {
   serialisePopular,
   type FetchJson,
   type PopularList,
+  weeklyFromMonthly,
 } from '../../src/trust/popular.js';
 
 function list(n: number, ecosystem: 'npm' | 'PyPI' = 'npm'): PopularList {
@@ -135,35 +137,69 @@ describe('update-popular transform (M3-AC6.6)', () => {
     expect(serialisePopular(out).endsWith('}\n')).toBe(true);
   });
 
-  it('M3-AC6.6 npm: pages the source, refreshes weekly downloads, sorts by them', async () => {
-    const names = [
-      ...Array.from({ length: 1200 }, (_, i) => `pkg-${String(i)}`),
-      '@scope/one',
-      'JSONStream',
-    ];
-    const { fetchJson, urls } = fakeFetch((url) => {
-      if (url.startsWith(NPM_SOURCE)) {
-        const page = Number(new URL(url).searchParams.get('page'));
-        const size = Number(new URL(url).searchParams.get('per_page'));
-        return names.slice((page - 1) * size, page * size).map((name) => ({ name }));
-      }
-      const tail = url.slice('https://api.npmjs.org/downloads/point/last-week/'.length);
-      if (tail.startsWith('@')) return { downloads: 7, package: tail };
-      const parts = tail.split(',').map(decodeURIComponent);
-      if (parts.length === 1) return { downloads: 1, package: parts[0] };
-      return Object.fromEntries(
-        parts.map((p) => [p, p === 'pkg-5' ? null : { downloads: p.length * 1000, package: p }]),
-      );
+  function ecosystems(
+    rows: { name: string; downloads: number | null; downloads_period?: string | null }[],
+  ) {
+    return fakeFetch((url) => {
+      expect(url.startsWith(NPM_SOURCE), url).toBe(true);
+      const u = new URL(url);
+      const size = Number(u.searchParams.get('per_page'));
+      const page = Number(u.searchParams.get('page'));
+      return rows
+        .slice((page - 1) * size, page * size)
+        .map((r) => ({ downloads_period: r.downloads === null ? null : 'last-month', ...r }));
     });
+  }
+
+  it('M3-AC6.6 npm: pages ecosyste.ms only and converts monthly downloads to a weekly estimate', async () => {
+    const rows = [
+      { name: 'JSONStream', downloads: 30_000_000 },
+      { name: '@scope/one', downloads: 3_000 },
+      { name: 'no-count', downloads: null },
+      ...Array.from({ length: 1200 }, (_, i) => ({
+        name: `pkg-${String(i)}`,
+        downloads: 30_000 - i,
+      })),
+    ];
+    const { fetchJson, urls } = ecosystems(rows);
     const out = await buildNpm(fetchJson, '2026-12-13');
-    expect(out.ecosystem).toBe('npm');
-    expect(out.period).toBe('last-week');
-    expect(out.packages.map((p) => p.name)).toContain('jsonstream');
-    expect(out.packages.map((p) => p.name)).toContain('@scope/one');
-    expect(out.packages.map((p) => p.name)).not.toContain('pkg-5'); // no downloads data
-    expect(out.packages[0]?.name).toBe('jsonstream'); // longest name → most downloads here
-    expect(urls.filter((u) => u.includes(',')).every((u) => u.split(',').length <= 128)).toBe(true);
-    expect(urls.some((u) => u.endsWith('/@scope/one'))).toBe(true);
+    expect(out).toMatchObject({ ecosystem: 'npm', period: NPM_PERIOD, source: NPM_SOURCE });
+    expect(out.packages[0]).toEqual({ name: 'jsonstream', downloads: 7_000_000 });
+    expect(out.packages.find((p) => p.name === '@scope/one')).toEqual({
+      name: '@scope/one',
+      downloads: 700,
+    });
+    expect(out.packages.some((p) => p.name === 'no-count')).toBe(false); // no count: skipped
+    expect(out.packages).toHaveLength(1202);
+    expect(urls.every((u) => u.startsWith('https://packages.ecosyste.ms/'))).toBe(true);
+    expect(urls.some((u) => u.includes('api.npmjs.org'))).toBe(false);
+    expect(urls[0]).toContain('per_page=1000');
+    expect(weeklyFromMonthly(30)).toBe(7);
+    expect(weeklyFromMonthly(2)).toBe(0);
+  });
+
+  it('M3-AC6.6 npm: a count for any period other than last-month aborts the run', async () => {
+    const rows = [
+      ...Array.from({ length: 1100 }, (_, i) => ({
+        name: `pkg-${String(i)}`,
+        downloads: 5000 - i,
+      })),
+      { name: 'odd', downloads: 10, downloads_period: 'last-week' },
+    ];
+    await expect(buildNpm(ecosystems(rows).fetchJson, '2026-12-13')).rejects.toThrow(
+      /downloads_period/,
+    );
+  });
+
+  it('M3-AC6.6 npm: stops paging at an empty page', async () => {
+    const rows = Array.from({ length: 1500 }, (_, i) => ({
+      name: `pkg-${String(i)}`,
+      downloads: 9000 - i,
+    }));
+    const { fetchJson, urls } = ecosystems(rows);
+    const out = await buildNpm(fetchJson, '2026-12-13');
+    expect(out.packages).toHaveLength(1500);
+    expect(urls).toHaveLength(3); // pages 1, 2 and the empty page 3
   });
 
   it('M3-AC6.6 a result that fails the schema throws (nothing would be written)', async () => {

@@ -63,7 +63,7 @@ Packages from private registries, git or URL sources are **never** sent to `regi
 
 Every changed package is still looked up on OSV, including packages from private registries and git or URL sources. **Package names from private registries therefore reach `api.osv.dev`.** If that is not acceptable for your organisation, do not run depgate on those repositories until an opt-out exists.
 
-The lists of popular packages behind `typosquat` and "did you mean" are bundled with the action. A maintainer refreshes them with `npm run update-popular`, which contacts `hugovk.dev`, `packages.ecosyste.ms` and `api.npmjs.org`. The action itself never contacts the list sources.
+The lists of popular packages behind `typosquat` and "did you mean" are bundled with the action. A maintainer refreshes them with `npm run update-popular`, which contacts only `hugovk.dev` and `packages.ecosyste.ms`. The action itself never contacts the list sources.
 
 Caching: responses are cached in memory for the duration of one run only (OSV 6 hours; KEV, EPSS and registry data 24 hours; keys per source and UTC day), and every cached entry is validated as strictly as a live response. Nothing is written to disk and nothing is shared between runs.
 

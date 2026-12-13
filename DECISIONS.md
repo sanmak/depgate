@@ -32,7 +32,7 @@ Checked against the current docs and live GETs (web fetch) on 2026-12-12. Rows m
   - file without PEP 740 provenance: `{"message":"No provenance available for <filename>"}`;
   - a file with provenance (`sigstore` 4.6.0 wheel) returns 200.
 - **PyPI name normalisation:** `pypi.org/pypi/Requests/json` returns 200 with no redirect.
-- **npm list source:** `packages.ecosyste.ms` pages to `per_page=1000`, allows 5 000 requests an hour, and its `downloads` field is monthly. depgate refreshes weekly counts from `api.npmjs.org`.
+- **npm list source:** `packages.ecosyste.ms` pages to `per_page=1000`, allows 5 000 requests an hour, and its `downloads` field is monthly (`downloads_period: last-month`). `update-popular` converts it to a weekly estimate (see below).
 - **PyPI list source:** hugovk returns 15 000 rows (`last_update` 2026-12-01).
 
 ### Decisions
@@ -56,6 +56,7 @@ Checked against the current docs and live GETs (web fetch) on 2026-12-12. Rows m
   - a name on the popular list is never a typosquat;
   - the 1 % download rule applies per target and to npm only, because SPEC §4 has no PyPI download source.
 - **SPEC §4/§11 changed:** new endpoints in the npm and PyPI rows, a note on the maintainer-time list hosts, and the `trust/` and `registry/` layout.
+- **npm popular-list downloads are estimated from ecosyste.ms** (D8/D9, maintainer decision 2026-12-13). The weekly figure is `round(monthly × 7 / 30)`; rows without a count are skipped, and any period other than `last-month` aborts the refresh. The planned refetch from `api.npmjs.org` was dropped: bulk queries reject scoped names, so it needed about one rate-limited request per scoped name (HTTP 429 with no `Retry-After`), and the maintainer run did not finish. The refresh now makes about 7 requests to `hugovk.dev` and `packages.ecosyste.ms` only. The target's figure and the candidate's live weekly count (still from `api.npmjs.org` at run time) come from different sources, which is acceptable for the coarse 1 % typosquat rule.
 - **The cache stores projections** (D10). It keeps `name`, `created` and the versions the run needs, validated on write and on every read. A packument can be 20 MiB, so raw packuments are not cached. Absence is never cached.
 
 ## 2026-12-12 — M2 vulnerability data

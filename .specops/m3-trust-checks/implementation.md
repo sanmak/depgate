@@ -46,11 +46,13 @@ Not started (spec in review).
 | 3 | Synthetic registry fixtures inline in tests, not in `test/fixtures/registry-synthetic/` | Small hand-built bodies read better next to the assertion; real recordings live under `test/fixtures/sources/2026-12-13/` | Tasks 3–6 |
 | 4 | npm missing-version signature is an exact JSON string; npm version and PyPI integrity signatures built per request | Recorded 404 bodies (Task 2); maintainer approved the string form | Task 2 |
 | 5 | `update-popular` pages ecosyste.ms at 1 000 per page and fetches scoped downloads 8 at a time | The first maintainer run did not finish in reasonable time | Task 7 |
+| 6 | npm popular-list downloads estimated from ecosyste.ms monthly counts (`round(m × 7 / 30)`); `api.npmjs.org` refetch and request pacing removed (supersedes #5) | Scoped names need one rate-limited point query each; the run never finished. Maintainer-approved plan 2026-12-13 | Task 7 |
 
 ## Deviations
 
 | Planned | Actual | Reason |
 | ------- | ------ | ------ |
+| AC6.6: refresh npm weekly downloads from `api.npmjs.org` | Weekly estimate from ecosyste.ms monthly counts | Rate limits made the refresh impractical; requirements rev 3b, design D8/D9 updated |
 
 ## Blockers
 
