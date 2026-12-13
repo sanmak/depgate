@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ACCEPT_RISK_LABEL, readOverride } from '../../src/policy/overrides.js';
 import { createHttpClient } from '../../src/sources/http.js';
@@ -47,6 +49,18 @@ describe('readOverride', () => {
       api([{ name: 'bug' }, LABEL], [noise, event('labeled', 'ana', '2026-12-13T10:00:00Z')]),
     );
     expect(result).toEqual({ status: 'applied', actor: 'ana', at: '2026-12-13T10:00:00Z' });
+  });
+
+  it('M4-AC6.2 M4-AC6.3 reads the recorded GitHub responses (label added, removed, added)', async () => {
+    const load = (name: string) =>
+      JSON.parse(
+        readFileSync(
+          join(import.meta.dirname, '../fixtures/sources/2026-12-13/github', `${name}.json`),
+          'utf8',
+        ),
+      ) as unknown[];
+    const { result } = await read(api(load('labels'), load('timeline')));
+    expect(result).toEqual({ status: 'applied', actor: 'sanmak', at: '2026-12-13T13:40:08Z' });
   });
 
   it('M4-AC6.1 without the label the timeline is not requested', async () => {

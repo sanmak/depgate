@@ -25,7 +25,9 @@ Read in the docs on 2026-12-13. `X-GitHub-Api-Version: 2026-03-10`.
 | `GET /repos/{owner}/{repo}/issues/{n}/labels`   | Array of labels with `name`; `per_page` up to 100                                                                                                                               | [labels](https://docs.github.com/en/rest/issues/labels)                                                                                          |
 | `GET /repos/{owner}/{repo}/issues/{n}/timeline` | `labeled` and `unlabeled` events with `id`, `actor.login`, `created_at`, `label.name`; supported for pull requests. **Order is not documented**, so depgate compares timestamps | [timeline](https://docs.github.com/en/rest/issues/timeline), [event types](https://docs.github.com/en/rest/using-the-rest-api/issue-event-types) |
 
-**Open:** those pages do not say which token permission is needed. To be confirmed by the maintainer probe (M4 Task 2) before the PR is ready.
+Response shapes confirmed on 2026-12-13 with a user token on PR #63 (recordings in `test/fixtures/sources/2026-12-13/github/`).
+
+**Open:** those pages do not say which token permission is needed, and the recording did not show it. To be confirmed with `github.token` in a workflow (M4 Task 2) before the PR is ready.
 
 ## 2026-12-13 — M3 trust checks
 

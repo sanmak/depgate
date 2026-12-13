@@ -49,7 +49,7 @@ Tests come first for config, decisions and the override. Each test title starts 
 **Dependencies:** Task 1
 **Priority:** High
 **IssueID:** #53
-**Blocker:** Maintainer run needed: the label, a test PR, the recorder with a token, and a workflow that checks the `github.token` permission. Step 1 (the recorder) is done.
+**Blocker:** A workflow must still check the `github.token` permission; the maintainer has to push it. The recordings are done.
 
 **Implementation Steps:**
 
@@ -59,7 +59,7 @@ Tests come first for config, decisions and the override. Each test title starts 
 
 **Acceptance Criteria:**
 
-- [ ] Recorded fixtures hashed in `test/fixtures/SOURCES.md`
+- [x] Recorded fixtures hashed in `test/fixtures/SOURCES.md`
 - [ ] Permission confirmed or spec revised
 
 **Files to Modify:** `scripts/record-fixtures.mjs`, `test/fixtures/sources/`, `test/fixtures/SOURCES.md`, `DECISIONS.md`

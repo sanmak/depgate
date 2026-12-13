@@ -35,8 +35,8 @@ Run inline by the authoring agent, not by an independent evaluator or a differen
 Run inline by the implementing agent, not independently. Treat it as a self-check. No scores are given and the verdict stays open until Task 2 is done.
 
 - FD-1 (P1, HIGH 0.9), fixed: under `fail-closed`, an added package whose version could not be confirmed only warned, because `npm-version-unavailable` and `pypi-version-unavailable` hid the unknown `not-found` check. Reproduced with two failing tests, then fixed in `src/policy/decide.ts`.
-- FD-2 (P1, open): the labels and timeline endpoints have not been called with a real `github.token`. If the documented permissions are not enough, the label never applies and blocks stay (safe, but the feature would not work).
-- TV-1 (P2, open): the override tests use synthetic responses until the recordings from Task 2 exist.
+- FD-2 (P1, open): the labels and timeline endpoints answer a user token with the expected shapes, but have not been called with a workflow's `github.token`. If the documented permissions are not enough, the label never applies and blocks stay (safe, but the feature would not work).
+- TV-1 (P2), fixed: the override is also tested against responses recorded from PR #63.
 - Every `M4-AC` id appears in a test title (`test/spec-coverage.test.ts`). That checks titles, not test quality.
 
 **Verdict:** pending Task 2.

@@ -1,0 +1,41 @@
+[
+  {
+    "event": "committed"
+  },
+  {
+    "event": "committed"
+  },
+  {
+    "id": 39198320174,
+    "event": "labeled",
+    "actor": {
+      "login": "sanmak"
+    },
+    "created_at": "2026-12-13T13:40:03Z",
+    "label": {
+      "name": "depgate:accept-risk"
+    }
+  },
+  {
+    "id": 39198322679,
+    "event": "unlabeled",
+    "actor": {
+      "login": "sanmak"
+    },
+    "created_at": "2026-12-13T13:40:06Z",
+    "label": {
+      "name": "depgate:accept-risk"
+    }
+  },
+  {
+    "id": 39198324820,
+    "event": "labeled",
+    "actor": {
+      "login": "sanmak"
+    },
+    "created_at": "2026-12-13T13:40:08Z",
+    "label": {
+      "name": "depgate:accept-risk"
+    }
+  }
+]
