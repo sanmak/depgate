@@ -20,3 +20,4 @@
 | 2026-12-12T18:15:57Z | m3-trust-checks | dispatched | Wave 3, deps met: m2-vuln-data completed; endpoints verified via docs + live GETs; probe items for maintainer |
 | 2026-12-12T18:30:33Z | m3-trust-checks | in-review | Spec eval: it1 6/6/6/7, it2 7/7/7/6 (max iterations); it2 findings folded into revision 3; awaiting approval |
 | 2026-12-13T02:49:53Z | m3-trust-checks | approved | Self-approved as-is; issues #37–#50 |
+| 2026-12-13T02:50:09Z | m3-trust-checks | implementing | Phase 3 started (Task 1) |

@@ -10,7 +10,19 @@ import type { z } from 'zod';
 import type { SourceCause, SourceDiagnostic } from '../types.js';
 import { sourceDiagnostic } from './diagnostics.js';
 
-export type CacheSource = 'osvq' | 'osvr' | 'kev' | 'epss';
+/** M2: osvq, osvr, kev, epss. M3 (24 h, SPEC §4): npm packument projection, npm version
+ * manifest, npm downloads, PyPI project projection, PyPI release, PyPI provenance. */
+export type CacheSource =
+  | 'osvq'
+  | 'osvr'
+  | 'kev'
+  | 'epss'
+  | 'npm'
+  | 'npmv'
+  | 'npmdl'
+  | 'pypi'
+  | 'pypiv'
+  | 'pypiprov';
 
 const HOUR = 3_600_000;
 export const TTL_MS: Readonly<Record<CacheSource, number>> = Object.freeze({
@@ -18,6 +30,12 @@ export const TTL_MS: Readonly<Record<CacheSource, number>> = Object.freeze({
   osvr: 6 * HOUR,
   kev: 24 * HOUR,
   epss: 24 * HOUR,
+  npm: 24 * HOUR,
+  npmv: 24 * HOUR,
+  npmdl: 24 * HOUR,
+  pypi: 24 * HOUR,
+  pypiv: 24 * HOUR,
+  pypiprov: 24 * HOUR,
 });
 
 export interface CacheStore {

@@ -57,8 +57,19 @@ describe('cache debug lines', () => {
 });
 
 describe('cache keys and TTLs', () => {
-  it('M2-AC4.1 TTLs: OSV 6 h, KEV 24 h, EPSS 24 h', () => {
-    expect(TTL_MS).toEqual({ osvq: 6 * HOUR, osvr: 6 * HOUR, kev: 24 * HOUR, epss: 24 * HOUR });
+  it('M2-AC4.1 M3-AC1.6 TTLs: OSV 6 h, KEV 24 h, EPSS 24 h, registry sources 24 h', () => {
+    expect(TTL_MS).toEqual({
+      osvq: 6 * HOUR,
+      osvr: 6 * HOUR,
+      kev: 24 * HOUR,
+      epss: 24 * HOUR,
+      npm: 24 * HOUR,
+      npmv: 24 * HOUR,
+      npmdl: 24 * HOUR,
+      pypi: 24 * HOUR,
+      pypiv: 24 * HOUR,
+      pypiprov: 24 * HOUR,
+    });
   });
 
   it('M2-AC4.2 keys are source, UTC date and a SHA-256 of the identity; no request text', () => {

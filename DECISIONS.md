@@ -2,6 +2,40 @@
 
 Deviations from SPEC.md and facts verified against current sources. Newest first.
 
+## 2026-12-13 — M3 trust checks
+
+Spec: `.specops/m3-trust-checks/` (approved 2026-12-12).
+
+### Verified endpoints
+
+Checked against the current docs and live GETs (web fetch) on 2026-12-12. Rows marked _probe_ are confirmed by the maintainer-run recorder (`scripts/record-fixtures.mjs --m3`), because the web fetch could not show 404 bodies, content types or redirects. Only public package names, versions and file names are sent.
+
+| Endpoint | Facts M3 relies on | Sources |
+| --- | --- | --- |
+| `GET https://registry.npmjs.org/{name}` | Full packument. `time` maps `created`, `modified` and each version to an ISO timestamp. `versions[v]` has `scripts`, `deprecated` (a string) and `dist`. `dist.attestations` is `{url, provenance: {predicateType}}` when attested (`sigstore@5.0.2`), absent otherwise (`left-pad@1.3.0`, which is deprecated). Unknown name → 404 (_probe_: body). | [package-metadata.md](https://github.com/npm/registry/blob/main/docs/responses/package-metadata.md), live GET |
+| abbreviated packument (`application/vnd.npm.install-v1+json`) | Per the docs: no `time` and no `scripts`. **Not used.** | same |
+| `GET https://registry.npmjs.org/{name}/{version}` | One version object with `scripts`, `deprecated` and `dist.attestations`, but no `time`. | live GET |
+| `GET https://api.npmjs.org/downloads/point/last-week/{name}` | Returns `{downloads, start, end, package}`. Scoped names work unencoded. Bulk queries take at most 128 names and no scoped names. Unknown → 404. | [download-counts.md](https://github.com/npm/registry/blob/main/docs/download-counts.md), live GET |
+| `GET https://pypi.org/pypi/{name}/json` | Returns `info`, `releases` (deprecated by PyPI but still served) and `urls`. Each file has `filename`, `upload_time_iso_8601` and `yanked`. Unknown → 404 (_probe_: body). | [JSON API](https://docs.pypi.org/api/json/), live GET |
+| `GET https://pypi.org/pypi/{name}/{version}/json` | That release's `urls` only. | same |
+| `GET https://pypi.org/integrity/{project}/{version}/{filename}/provenance` | 200 `{version: 1, attestation_bundles}`; 404 "file has no provenance"; 403 temporarily disabled. The JSON and Simple APIs have no provenance field. | [Integrity API](https://docs.pypi.org/api/integrity/) |
+
+### Decisions
+
+- **No new dependency.** The distance function, popular-list loader, registry schemas and projections are built in. `zod` and `@rollup/plugin-json` are already present.
+- **npm: full packument, not the abbreviated form** (design D1). The abbreviated form has no publish times and no scripts. A packument over the 20 MiB cap falls back to per-version manifests, and `new-package`/`fresh-version` become `unknown`.
+- **PyPI: `releases` from the project JSON** (D3). It is deprecated but is the only single call with every version's upload time. If PyPI drops it, `fresh-version` falls back to the release JSON and `new-package` becomes `unknown` until a follow-up moves to the Index API.
+- **PyPI PEP 740 through the integrity endpoint** (D4), beyond SPEC §5's "warn (npm)", at the maintainer's request. It applies only to changed packages, with at most 20 files per version and 200 requests per run.
+- **Clean 404 only** (D5). `not-found` needs all of the following: hop 0 (no redirect), status 404, `application/json`, a body of at most 4 KiB, and a body that is exactly the endpoint's single-key signature. An endpoint without a confirmed signature never produces `not-found`, and no 404 is cached. This matters because `not-found` blocks in M4.
+- **Missing version confirmed by a second clean 404** (D6), from `/{name}/{version}` or `/pypi/{name}/{version}/json`. It is reported as `not-found` at level `version`; M4 decides whether that blocks.
+- **Private registries, git and URLs are not looked up** (D7). Their names never reach npm or PyPI, and the registry checks are `unknown (private-source)`, never `passed`. `malicious` and the name-only typosquat check still run. The PR controls this field, so M4 must decide how to warn.
+- **SPEC §5 typosquat changed** (D8):
+  - the distance limit is 1 when the shorter name has at most 4 characters, because at distance 2 almost every short name is near a popular one;
+  - a name on the popular list is never a typosquat;
+  - the 1 % download rule applies per target and to npm only, because SPEC §4 has no PyPI download source.
+- **SPEC §4/§11 changed:** new endpoints in the npm and PyPI rows, a note on the maintainer-time list hosts, and the `trust/` and `registry/` layout.
+- **The cache stores projections** (D10). It keeps `name`, `created` and the versions the run needs, validated on write and on every read. A packument can be 20 MiB, so raw packuments are not cached. Absence is never cached.
+
 ## 2026-12-12 — M2 vulnerability data
 
 Spec: `.specops/m2-vuln-data/` (approved 2026-12-12).

@@ -17,12 +17,13 @@ Tests come first for the HTTP client change, registry schemas, distance and ever
 
 | Blocker | Resolution Type | Resolution Detail | Date |
 | ------- | --------------- | ----------------- | ---- |
+| Task 2: no sandbox route to npm/PyPI | external action | Recorder `--m3` written; maintainer to run `node scripts/record-fixtures.mjs --m3` | pending |
 
 ## Task Breakdown
 
 ### Task 1: Foundation — SPEC edits, DECISIONS, types, catalogue
 
-**Status:** Pending
+**Status:** Completed
 **Estimated Effort:** M
 **Dependencies:** None
 **Priority:** High
@@ -40,9 +41,9 @@ Tests come first for the HTTP client change, registry schemas, distance and ever
 
 **Acceptance Criteria:**
 
-- [ ] SPEC.md and DECISIONS.md updated before any `src/trust` or `src/sources/registry` code
-- [ ] Catalogue rows enforced by tests
-- [ ] `npm run typecheck` passes with the new types
+- [x] SPEC.md and DECISIONS.md updated before any `src/trust` or `src/sources/registry` code
+- [x] Catalogue rows enforced by tests
+- [x] `npm run typecheck` passes with the new types
 
 **Files to Modify:** `SPEC.md`, `DECISIONS.md`, `.specops/steering/structure.md`, `src/types.ts`, `src/sources/registry/facts.ts`, `src/sources/diagnostics.ts`, `src/sources/cache.ts`, `test/sources/diagnostics.test.ts`
 
@@ -50,7 +51,7 @@ Tests come first for the HTTP client change, registry schemas, distance and ever
 
 ### Task 2: Live verification probe and recorded fixtures (maintainer run)
 
-**Status:** Pending
+**Status:** Blocked
 **Estimated Effort:** M
 **Dependencies:** Task 1
 **Priority:** High
@@ -84,7 +85,7 @@ Tests come first for the HTTP client change, registry schemas, distance and ever
 
 ### Task 3: HTTP client — registry hosts and clean 404
 
-**Status:** Pending
+**Status:** Completed
 **Estimated Effort:** M
 **Dependencies:** Task 1
 **Priority:** High
@@ -98,8 +99,8 @@ Tests come first for the HTTP client change, registry schemas, distance and ever
 
 **Acceptance Criteria:**
 
-- [ ] M3-AC1.1, M3-AC1.2, M3-AC1.3, M3-AC1.4 (client half)
-- [ ] M2 HTTP tests still pass unchanged
+- [x] M3-AC1.1, M3-AC1.2, M3-AC1.3, M3-AC1.4 (client half)
+- [x] M2 HTTP tests still pass unchanged
 
 **Files to Modify:** `src/sources/http.ts`, `test/sources/http.test.ts`
 
@@ -107,7 +108,7 @@ Tests come first for the HTTP client change, registry schemas, distance and ever
 
 ### Task 4: Registry schemas, projections and cache
 
-**Status:** Pending
+**Status:** Completed
 **Estimated Effort:** M
 **Dependencies:** Task 1
 **Priority:** High
@@ -122,8 +123,8 @@ Tests come first for the HTTP client change, registry schemas, distance and ever
 
 **Acceptance Criteria:**
 
-- [ ] M3-AC1.5, M3-AC1.6, M3-AC2.6
-- [ ] Every cache hit revalidated; no cached form can express not-found
+- [x] M3-AC1.5, M3-AC1.6, M3-AC2.6
+- [x] Every cache hit revalidated; no cached form can express not-found
 
 **Files to Modify:** `src/sources/registry/schemas.ts`, `src/sources/cache.ts`, `test/sources/registry/schemas.test.ts`, `test/sources/cache.test.ts`
 
@@ -131,7 +132,7 @@ Tests come first for the HTTP client change, registry schemas, distance and ever
 
 ### Task 5: npm source
 
-**Status:** Pending
+**Status:** Completed
 **Estimated Effort:** L
 **Dependencies:** Task 3, Task 4
 **Priority:** High
@@ -145,7 +146,7 @@ Tests come first for the HTTP client change, registry schemas, distance and ever
 
 **Acceptance Criteria:**
 
-- [ ] M3-AC2.1 – M3-AC2.5, M3-AC2.7, M3-AC1.7 (npm)
+- [x] M3-AC2.1 – M3-AC2.5, M3-AC2.7, M3-AC1.7 (npm)
 
 **Files to Modify:** `src/sources/registry/npm.ts`, `test/sources/registry/npm.test.ts`, `test/fixtures/registry-synthetic/npm/*`
 
@@ -153,7 +154,7 @@ Tests come first for the HTTP client change, registry schemas, distance and ever
 
 ### Task 6: PyPI source
 
-**Status:** Pending
+**Status:** Completed
 **Estimated Effort:** L
 **Dependencies:** Task 3, Task 4
 **Priority:** High
@@ -167,7 +168,7 @@ Tests come first for the HTTP client change, registry schemas, distance and ever
 
 **Acceptance Criteria:**
 
-- [ ] M3-AC3.1 – M3-AC3.5, M3-AC1.7 (PyPI)
+- [x] M3-AC3.1 – M3-AC3.5, M3-AC1.7 (PyPI)
 
 **Files to Modify:** `src/sources/registry/pypi.ts`, `test/sources/registry/pypi.test.ts`, `test/fixtures/registry-synthetic/pypi/*`
 

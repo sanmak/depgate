@@ -162,9 +162,10 @@ export interface LockfileDiffResult {
 // ---------------------------------------------------------------------------
 // Vulnerability data (M2)
 
-export type SourceId = 'osv' | 'kev' | 'epss' | 'cache';
+export type SourceId = 'osv' | 'kev' | 'epss' | 'cache' | 'npm' | 'pypi' | 'registry' | 'popular';
 
-export type SourceDiagnosticCode =
+/** M2 codes (vulnerability data). */
+export type VulnDiagnosticCode =
   | 'osv-unavailable'
   | 'osv-incomplete'
   | 'osv-record-unavailable'
@@ -177,6 +178,21 @@ export type SourceDiagnosticCode =
   | 'cvss-unparseable'
   | 'version-unorderable'
   | 'cache-rejected';
+
+/** M3 codes (registry data and trust checks). */
+export type TrustDiagnosticCode =
+  | 'npm-unavailable'
+  | 'npm-version-unavailable'
+  | 'npm-downloads-unavailable'
+  | 'pypi-unavailable'
+  | 'pypi-version-unavailable'
+  | 'pypi-provenance-unavailable'
+  | 'too-many-registry-lookups'
+  | 'not-looked-up'
+  | 'publish-time-invalid'
+  | 'popular-list-invalid';
+
+export type SourceDiagnosticCode = VulnDiagnosticCode | TrustDiagnosticCode;
 
 export type SourceCause =
   | 'network'
@@ -197,6 +213,9 @@ export type SourceCause =
   | 'unparseable'
   | 'stale'
   | 'key-mismatch'
+  | 'private-source'
+  | 'clock-skew'
+  | 'osv-unknown'
   | 'internal';
 
 /**
@@ -277,6 +296,96 @@ export interface VulnerabilityReport {
   diagnostics: SourceDiagnostic[];
   kevCatalogVersion: string | null;
   epssDate: string | null;
+}
+
+// ---------------------------------------------------------------------------
+// Trust checks (M3)
+
+export type TrustRule =
+  | 'not-found'
+  | 'malicious'
+  | 'typosquat'
+  | 'new-package'
+  | 'fresh-version'
+  | 'provenance-regression'
+  | 'install-scripts'
+  | 'low-adoption'
+  | 'deprecated';
+
+/** SPEC §5 order; every ChangeTrust has one check per rule in this order. */
+export const TRUST_RULES: readonly TrustRule[] = Object.freeze([
+  'not-found',
+  'malicious',
+  'typosquat',
+  'new-package',
+  'fresh-version',
+  'provenance-regression',
+  'install-scripts',
+  'low-adoption',
+  'deprecated',
+]);
+
+export type InstallScriptName = 'preinstall' | 'install' | 'postinstall';
+
+export type RegistryStatus =
+  | { status: 'found' }
+  | { status: 'not-found'; level: 'package' | 'version' }
+  | { status: 'unknown'; cause: SourceCause }
+  | { status: 'not-looked-up'; cause: 'private-source' };
+
+/** A popular package a name resembles. Name is raw (from the bundled list). */
+export interface PopularMatch {
+  name: string;
+  distance: number;
+  downloads: number;
+}
+
+export type TrustEvidence =
+  | { rule: 'not-found'; level: 'package' | 'version'; suggestions: PopularMatch[] }
+  | { rule: 'malicious'; advisoryIds: string[] }
+  | { rule: 'typosquat'; targets: PopularMatch[]; candidateDownloads: number | null }
+  | { rule: 'new-package'; firstPublished: string; ageDays: number }
+  | { rule: 'fresh-version'; published: string; ageHours: number }
+  | { rule: 'provenance-regression'; previousVersion: string }
+  | {
+      rule: 'install-scripts';
+      /** Raw registry text, at most 1 000 characters each. Never logged. */
+      scripts: Partial<Record<InstallScriptName, string>>;
+      introduced: boolean | null;
+    }
+  | { rule: 'low-adoption'; weeklyDownloads: number }
+  /** Raw registry text, at most 1 000 characters. Never logged. */
+  | { rule: 'deprecated'; message: string };
+
+export type TrustCheck =
+  | { rule: TrustRule; status: 'flagged'; evidence: TrustEvidence }
+  | { rule: TrustRule; status: 'passed' }
+  | { rule: TrustRule; status: 'unknown'; cause: SourceCause }
+  | { rule: TrustRule; status: 'skipped'; reason: 'allow-scope' | 'not-found' }
+  | { rule: TrustRule; status: 'not-applicable' };
+
+export interface ChangeTrust {
+  /** The identical M1 object (M3-AC7.6). */
+  change: DependencyChange;
+  registry: RegistryStatus;
+  /** Exactly one per rule, in TRUST_RULES order. */
+  checks: TrustCheck[];
+}
+
+export interface TrustReport {
+  /** One entry per input change, in input order. */
+  changes: ChangeTrust[];
+  diagnostics: SourceDiagnostic[];
+  /** `retrieved` dates of the bundled popular lists; null if a list is invalid. */
+  popular: { npm: string | null; pypi: string | null };
+}
+
+export interface TrustOptions {
+  newPackageDays: number;
+  freshVersionDays: number;
+  lowAdoptionWeekly: number;
+  /** npm scopes (`@org`) that skip typosquat and low-adoption. */
+  allowScopes: readonly string[];
 }
 
 export interface RunResult {

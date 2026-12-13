@@ -5,7 +5,7 @@ import { MESSAGES } from '../../src/sources/lookup.js';
 import type {
   AdvisoryGroup,
   ChangeVulnerabilities,
-  SourceDiagnosticCode,
+  VulnDiagnosticCode,
 } from '../../src/types.js';
 
 const change = (name: string): ChangeVulnerabilities['change'] => ({
@@ -131,8 +131,10 @@ describe('vulnerability log lines (M2-AC6.4)', () => {
     );
   });
 
-  it('M2-AC6.1 every catalogue code has a message of at most 200 characters with no subject text', () => {
-    for (const code of Object.keys(CATALOGUE) as SourceDiagnosticCode[]) {
+  it('M2-AC6.1 every M2 catalogue code has a message of at most 200 characters with no subject text', () => {
+    const m2 = Object.keys(CATALOGUE).filter((c) => c in MESSAGES) as VulnDiagnosticCode[];
+    expect(m2).toHaveLength(12);
+    for (const code of m2) {
       for (const count of [1, 2]) {
         const message = MESSAGES[code]('network', count);
         expect(message.length).toBeLessThanOrEqual(200);

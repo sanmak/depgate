@@ -13,7 +13,7 @@ import type {
   KevStatus,
   SourceCause,
   SourceDiagnostic,
-  SourceDiagnosticCode,
+  VulnDiagnosticCode,
   VulnerabilityReport,
 } from '../types.js';
 import { Cache, MemoryStore } from './cache.js';
@@ -47,10 +47,10 @@ export interface LookupDeps {
 class DiagnosticSink {
   private readonly buckets = new Map<
     string,
-    { code: SourceDiagnosticCode; cause: SourceCause; subjects: string[] }
+    { code: VulnDiagnosticCode; cause: SourceCause; subjects: string[] }
   >();
   readonly extra: SourceDiagnostic[] = [];
-  add(code: SourceDiagnosticCode, cause: SourceCause, subject: string | null): void {
+  add(code: VulnDiagnosticCode, cause: SourceCause, subject: string | null): void {
     const k = `${code}\u0000${cause}`;
     const b = this.buckets.get(k) ?? { code, cause, subjects: [] };
     if (subject !== null && !b.subjects.includes(subject)) b.subjects.push(subject);
@@ -68,7 +68,7 @@ class DiagnosticSink {
 }
 
 const n = (count: number, what: string) => `${String(count)} ${what}${count === 1 ? '' : 's'}`;
-export const MESSAGES: Record<SourceDiagnosticCode, (cause: SourceCause, count: number) => string> =
+export const MESSAGES: Record<VulnDiagnosticCode, (cause: SourceCause, count: number) => string> =
   {
     'osv-unavailable': (c, k) =>
       `OSV lookup failed for ${n(k, 'package')} (${c}); vulnerabilities could not be verified`,
@@ -183,7 +183,7 @@ export async function lookupVulnerabilities(
     new Cache(
       new MemoryStore(),
       now,
-      (d) => sink.add(d.code, d.cause, null),
+      (d) => sink.add('cache-rejected', d.cause, null),
       core.isDebug() ? (l) => core.debug(l) : null,
     );
   const deadline = setTimeout(() => http.abortAll(), DEADLINE_MS);
