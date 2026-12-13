@@ -41,6 +41,7 @@ Spec: `m4-policy` (feature) · Initiative: `depgate-v0.1` wave 4 · Branch: `fea
 | Task 8 starts after Task 2 | Written first, on synthetic GitHub responses | Task 2 needs the maintainer. A wrong shape fails safe: the blocks stay |
 | Tests strictly first | Tests for the config, decisions and override were written in the same batch as the code, not always before it | The `fail-closed` fix (decision 3) did start from failing tests |
 | M4-AC4.3 and D4 as approved: failed version lookups never block | They block under `fail-closed` when they leave `not-found` unknown for an added package | Closes a gap found after approval; M4-AC4.7 and D4 amended |
+| M1 tests untouched | The 1 s YAML throughput test in `test/hostile.test.ts` now takes the best CPU time of three runs; the limit is unchanged | It failed twice on CI (1 155 and 1 095 ms). The parser is unchanged (about 155 ms alone on `main` and M4), but M4's tests compete for CPU in the full run |
 
 ## Phase 3 Completion Summary
 

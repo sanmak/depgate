@@ -93,6 +93,6 @@ describe('allow-packages', () => {
     };
     await fetchRegistryFacts([change('tool')], allow('tool'), { http });
     expect(urls.length).toBeGreaterThan(0);
-    expect(urls.some((u) => u.includes('api.npmjs.org'))).toBe(false);
+    expect(urls.map((u) => new URL(u).hostname)).not.toContain('api.npmjs.org');
   });
 });
