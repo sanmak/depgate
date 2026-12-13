@@ -45,9 +45,10 @@ Spec: `m4-policy` (feature) · Initiative: `depgate-v0.1` wave 4 · Branch: `fea
 
 ## Phase 3 Completion Summary
 
-- Tasks: 10 of 11 completed. Task 2 is blocked on the maintainer.
-- `npm run all` passed outside the sandbox on 2026-12-13: 61 files, 1 443 tests, coverage 96.9 % statements and 90.97 % branches, all dist smoke checks ok.
-- Not run: `npm run test:live`, and any real call to the GitHub labels and timeline endpoints.
+- Tasks: 11 of 11 completed.
+- `npm run all` passed outside the sandbox on 2026-12-13: 61 files, 1 446 tests, coverage 96.9 % statements and 90.97 % branches, all dist smoke checks ok.
+- GitHub endpoints: responses recorded from PR #63, token permission confirmed on PR #64.
+- Not run: `npm run test:live`, and the bundled action against a real labelled PR.
 
 ## Documentation Review
 
@@ -56,5 +57,5 @@ Spec: `m4-policy` (feature) · Initiative: `depgate-v0.1` wave 4 · Branch: `fea
 | `README.md`    | updated | Status line names M4. New Policy section (what blocks, configuration, ignores, accept-risk label and its caveats, recovering from a broken config). `api.github.com` in the egress table; the "nothing about your repository" sentence now says only GitHub receives it. |
 | `CLAUDE.md`    | updated | Config is read at the base branch tip. |
 | `SPEC.md`      | updated | §4 GitHub API row; §6 warn, could-not-verify, dev-dependency, label and ignore rules; §7 base tip, defaults, `allow-packages`; §9 base-tip exception; §11 `policy/log.ts`. |
-| `DECISIONS.md` | updated | M4 section: decisions and verified GitHub endpoints. Token permission still to be confirmed (Task 2). |
+| `DECISIONS.md` | updated | M4 section: decisions and verified GitHub endpoints. Token permission confirmed by a workflow probe. |
 | `docs/`        | flagged | `docs/threat-model.md` arrives in M6. It must cover stale and self-applied labels, and allow-listed packages that change registry. |

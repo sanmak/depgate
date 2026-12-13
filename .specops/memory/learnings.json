@@ -141,6 +141,38 @@
       "supersededBy": null,
       "discoveredAt": "2026-12-13T06:48:51Z",
       "resolvedAt": "2026-12-13T06:48:51Z"
+    },
+    {
+      "id": "L-m4-policy-1",
+      "specId": "m4-policy",
+      "category": "reliability",
+      "severity": "medium",
+      "description": "A 1 s wall-clock test in M1 failed on CI because M4 added tests that run in parallel. It was first blamed on a slow runner; measuring main against the branch showed the real cause.",
+      "resolution": "CPU time, best of three, same limit.",
+      "preventionRule": "Do not assert absolute wall-clock time in tests that run in parallel. Before calling a CI failure flaky, measure main against the branch under the same load.",
+      "affectedFiles": [
+        "test/hostile.test.ts"
+      ],
+      "reconsiderWhen": [],
+      "supersedes": null,
+      "supersededBy": null,
+      "discoveredAt": "2026-12-13T13:56:36Z",
+      "resolvedAt": "2026-12-13T13:56:36Z"
+    },
+    {
+      "id": "L-m4-policy-2",
+      "specId": "m4-policy",
+      "category": "reliability",
+      "severity": "low",
+      "description": "The M3 issues stayed open after PR #51 merged, although its body had correct `Closes` lines.",
+      "resolution": "Closed by hand with a comment naming the PR.",
+      "preventionRule": "After a milestone PR merges, check that its issues are closed, and close any left open with a comment naming the PR.",
+      "affectedFiles": [],
+      "reconsiderWhen": [],
+      "supersedes": null,
+      "supersededBy": null,
+      "discoveredAt": "2026-12-13T13:56:36Z",
+      "resolvedAt": "2026-12-13T13:56:36Z"
     }
   ]
 }

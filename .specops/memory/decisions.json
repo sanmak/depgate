@@ -250,6 +250,36 @@
       "task": "Remediation",
       "date": "2026-12-13",
       "completedAt": "2026-12-13T06:48:51Z"
+    },
+    {
+      "specId": "m4-policy",
+      "specType": "feature",
+      "number": 1,
+      "decision": "Policy read from the base branch tip, not the merge base",
+      "rationale": "A branch cut from an older commit could otherwise use an older, looser policy",
+      "task": "Task 4",
+      "date": "2026-12-13",
+      "completedAt": "2026-12-13T13:56:36Z"
+    },
+    {
+      "specId": "m4-policy",
+      "specType": "feature",
+      "number": 2,
+      "decision": "An unknown not-found check gates under fail-closed even when a warning-only diagnostic names the package",
+      "rationale": "A failed version lookup would have passed fail-closed",
+      "task": "Task 6",
+      "date": "2026-12-13",
+      "completedAt": "2026-12-13T13:56:36Z"
+    },
+    {
+      "specId": "m4-policy",
+      "specType": "feature",
+      "number": 3,
+      "decision": "The label and its actor are read from the GitHub API; if either is unclear the blocks stay",
+      "rationale": "The event payload is stale on re-runs, and an override must name a person",
+      "task": "Task 8",
+      "date": "2026-12-13",
+      "completedAt": "2026-12-13T13:56:36Z"
     }
   ]
 }

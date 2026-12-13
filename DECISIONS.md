@@ -27,7 +27,7 @@ Read in the docs on 2026-12-13. `X-GitHub-Api-Version: 2026-03-10`.
 
 Response shapes confirmed on 2026-12-13 with a user token on PR #63 (recordings in `test/fixtures/sources/2026-12-13/github/`).
 
-**Open:** those pages do not say which token permission is needed, and the recording did not show it. To be confirmed with `github.token` in a workflow (M4 Task 2) before the PR is ready.
+**Token permission:** the docs do not name it, so it was probed on 2026-12-13 in a workflow on PR #64 (closed, not merged). A `github.token` with `contents: read` and `pull-requests: write`, and no `issues` permission, got 200 on both endpoints. Both sent `X-Accepted-Github-Permissions: issues=read; pull_requests=read`, so the documented permissions are enough. The repository is public, so for private ones this rests on that header.
 
 ## 2026-12-13 — M3 trust checks
 

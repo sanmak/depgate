@@ -1,10 +1,10 @@
 {
   "id": "m4-policy",
   "type": "feature",
-  "status": "implementing",
+  "status": "completed",
   "version": 2,
   "created": "2026-12-13T13:20:00Z",
-  "updated": "2026-12-13T13:36:24Z",
+  "updated": "2026-12-13T13:56:36Z",
   "specopsCreatedWith": "1.8.0",
   "specopsUpdatedWith": "1.8.0",
   "author": {
@@ -60,6 +60,32 @@
       },
       "evaluatedAt": "2026-12-13T13:20:00Z",
       "notes": "Run inline by the authoring agent, not independently. CT-1, CC-1 and DC-1 fixed."
+    },
+    "implementation": {
+      "iteration": 1,
+      "scores": {
+        "functionalityDepth": 8,
+        "designFidelity": 7,
+        "codeQuality": 8,
+        "testVerification": 7
+      },
+      "passed": true,
+      "date": "2026-12-13",
+      "remediated": [
+        "FD-1",
+        "FD-2",
+        "TV-1",
+        "TV-2"
+      ],
+      "notes": "Run inline by the implementing agent, not independently. No persona review."
     }
+  },
+  "metrics": {
+    "tasksCompleted": 11,
+    "tasksTotal": 11,
+    "acceptanceCriteriaVerified": 71,
+    "acceptanceCriteriaDeferred": 0,
+    "tests": 1446,
+    "notes": "test:live not run."
   }
 }

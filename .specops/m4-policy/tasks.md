@@ -44,12 +44,12 @@ Tests come first for config, decisions and the override. Each test title starts 
 
 ### Task 2: GitHub API probe and recordings (maintainer run)
 
-**Status:** Blocked
+**Status:** Completed
 **Estimated Effort:** S
 **Dependencies:** Task 1
 **Priority:** High
 **IssueID:** #53
-**Blocker:** A workflow must still check the `github.token` permission; the maintainer has to push it. The recordings are done.
+**Blocker:** None
 
 **Implementation Steps:**
 
@@ -60,7 +60,7 @@ Tests come first for config, decisions and the override. Each test title starts 
 **Acceptance Criteria:**
 
 - [x] Recorded fixtures hashed in `test/fixtures/SOURCES.md`
-- [ ] Permission confirmed or spec revised
+- [x] Permission confirmed or spec revised
 
 **Files to Modify:** `scripts/record-fixtures.mjs`, `test/fixtures/sources/`, `test/fixtures/SOURCES.md`, `DECISIONS.md`
 

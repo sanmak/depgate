@@ -32,11 +32,22 @@ Run inline by the authoring agent, not by an independent evaluator or a differen
 
 ### Iteration 1 (2026-12-13)
 
-Run inline by the implementing agent, not independently. Treat it as a self-check. No scores are given and the verdict stays open until Task 2 is done.
+Run inline by the implementing agent, not independently. Treat the scores as a self-check.
 
 - FD-1 (P1, HIGH 0.9), fixed: under `fail-closed`, an added package whose version could not be confirmed only warned, because `npm-version-unavailable` and `pypi-version-unavailable` hid the unknown `not-found` check. Reproduced with two failing tests, then fixed in `src/policy/decide.ts`.
-- FD-2 (P1, open): the labels and timeline endpoints answer a user token with the expected shapes, but have not been called with a workflow's `github.token`. If the documented permissions are not enough, the label never applies and blocks stay (safe, but the feature would not work).
+- FD-2 (P1), resolved by the probe on PR #64 (see DECISIONS.md): `github.token` with only pull request access reads both endpoints. Before that: the labels and timeline endpoints answer a user token with the expected shapes, but have not been called with a workflow's `github.token`. If the documented permissions are not enough, the label never applies and blocks stay (safe, but the feature would not work).
 - TV-1 (P2), fixed: the override is also tested against responses recorded from PR #63.
 - Every `M4-AC` id appears in a test title (`test/spec-coverage.test.ts`). That checks titles, not test quality.
 
-**Verdict:** pending Task 2.
+- TV-2 (P2), fixed: M4's tests pushed the M1 YAML throughput test over its limit on CI. It now measures CPU time, best of three.
+
+| Dimension | Score | Pass (≥ 7) |
+| --- | --- | --- |
+| Functionality Depth | 8 | yes |
+| Design Fidelity | 7 | yes |
+| Code Quality | 8 | yes |
+| Test Verification | 7 | yes |
+
+Not covered: an end-to-end run of the bundled action with the label on a real PR, and `npm run test:live`.
+
+**Verdict:** pass, as a self-check.
