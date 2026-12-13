@@ -4,7 +4,7 @@
 // neither error path can produce `not-found`.
 
 import * as core from '@actions/core';
-import { Cache, MemoryStore } from '../sources/cache.js';
+import { Cache, MemoryStore, type CacheStore } from '../sources/cache.js';
 import { changeKey, sourceDiagnostic } from '../sources/diagnostics.js';
 import { createHttpClient, type HttpClient } from '../sources/http.js';
 import { lookupKey, type PackageLookup, type RegistryFacts } from '../sources/registry/facts.js';
@@ -99,7 +99,10 @@ const keyOf = (c: DependencyChange): string => lookupKey(c.pkg.ecosystem, c.pkg.
 
 export interface FetchDeps {
   http?: HttpClient;
+  /** A ready cache (its own rejection callback). Default: a memory cache whose rejections become `cache-rejected` diagnostics. */
   cache?: Cache;
+  /** Store for the default cache (tests seed poisoned entries here). */
+  store?: CacheStore;
   now?: () => number;
   /** Test override of the not-found signatures (design D5). */
   signatures?: SignatureOverrides;
@@ -157,47 +160,64 @@ export async function fetchRegistryFacts(
 
   const now = deps.now ?? Date.now;
   const http = deps.http ?? createHttpClient({ now });
+  // M3-AC1.6: a rejected cache hit is dropped, refetched and reported.
+  const rejected = new Map<SourceCause, number>();
   const cache =
     deps.cache ??
     new Cache(
-      new MemoryStore(),
+      deps.store ?? new MemoryStore(),
       now,
-      () => undefined,
+      (d) => rejected.set(d.cause, (rejected.get(d.cause) ?? 0) + 1),
       core.isDebug() ? (l) => core.debug(l) : null,
+    );
+  const diagnostics = (): SourceDiagnostic[] =>
+    [...rejected].map(([cause, count]) =>
+      sourceDiagnostic(
+        'cache-rejected',
+        cause,
+        [],
+        `${String(count)} cached registry entr${count === 1 ? 'y' : 'ies'} rejected (${cause}) and refetched`,
+      ),
     );
   const deadline = setTimeout(() => http.abortAll(), DEADLINE_MS);
   const budget = provenanceBudget();
   try {
-    await Promise.all(
-      [...needs].map(async ([key, n]) => {
+    // One failing lookup must not hide the others (evaluation finding CQ-2).
+    const entries = [...needs];
+    const settled = await Promise.allSettled(
+      entries.map(([, n]) => {
         const versions = [...n.versions];
-        const lookup =
-          n.ecosystem === 'npm'
-            ? await fetchNpm(
-                n.name,
-                { versions, downloads: n.downloads },
-                http,
-                cache,
-                deps.signatures,
-              )
-            : await fetchPypi(
-                n.name,
-                { versions, provenance: [...n.provenance] },
-                http,
-                cache,
-                deps.signatures,
-                budget,
-              );
-        lookups.set(key, lookup);
+        return n.ecosystem === 'npm'
+          ? fetchNpm(n.name, { versions, downloads: n.downloads }, http, cache, deps.signatures)
+          : fetchPypi(
+              n.name,
+              { versions, provenance: [...n.provenance] },
+              http,
+              cache,
+              deps.signatures,
+              budget,
+            );
       }),
     );
-    return { lookups, skipped, diagnostics: [] };
+    for (const [i, result] of settled.entries()) {
+      const key = entries[i]?.[0] ?? '';
+      if (result.status === 'fulfilled') {
+        lookups.set(key, result.value);
+      } else {
+        core.debug(
+          `depgate: internal error in registry lookup: ${result.reason instanceof Error ? (result.reason.stack ?? result.reason.message) : String(result.reason)}`,
+        );
+        lookups.set(key, { status: 'unknown', cause: 'internal' });
+      }
+    }
+    return { lookups, skipped, diagnostics: diagnostics() };
   } catch (error) {
     core.debug(
       `depgate: internal error in registry lookup: ${error instanceof Error ? (error.stack ?? error.message) : String(error)}`,
     );
-    for (const key of needs.keys()) lookups.set(key, { status: 'unknown', cause: 'internal' });
-    return { lookups, skipped, diagnostics: [] };
+    for (const key of needs.keys())
+      if (!lookups.has(key)) lookups.set(key, { status: 'unknown', cause: 'internal' });
+    return { lookups, skipped, diagnostics: diagnostics() };
   } finally {
     clearTimeout(deadline);
   }

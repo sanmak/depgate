@@ -161,7 +161,8 @@ describe('npm schemas and projection (M3-AC2.1, M3-AC2.6)', () => {
 
   it('M3-AC2.2 a per-version manifest projects to an entry without a publish time', () => {
     expect(
-      projectNpmVersion('2.0.0', {
+      projectNpmVersion('demo', '2.0.0', {
+        name: 'demo',
         version: '2.0.0',
         scripts: { preinstall: 'a', install: 'b', postinstall: 'c', prepare: 'd' },
       }),
@@ -173,7 +174,20 @@ describe('npm schemas and projection (M3-AC2.1, M3-AC2.6)', () => {
       provenance: false,
       deprecated: null,
     });
-    expect(projectNpmVersion('2.0.0', { scripts: [] })).toEqual({ version: '2.0.0', ok: false });
+    expect(
+      projectNpmVersion('demo', '2.0.0', { name: 'demo', version: '2.0.0', scripts: [] }),
+    ).toEqual({ version: '2.0.0', ok: false });
+  });
+
+  it('M3-AC2.2 a manifest for another name or version is invalid (dist-tags, substitution)', () => {
+    const latest = { name: 'demo', version: '9.1.0', scripts: {} };
+    expect(projectNpmVersion('demo', 'latest', latest)).toEqual({ version: 'latest', ok: false });
+    expect(projectNpmVersion('other', '9.1.0', latest)).toEqual({ version: '9.1.0', ok: false });
+    expect(projectNpmVersion('demo', '9.1.0', { scripts: {} })).toEqual({
+      version: '9.1.0',
+      ok: false,
+    });
+    expect(projectNpmVersion('demo', '9.1.0', latest).ok).toBe(true);
     expect(npmVersionEntrySchema.safeParse({ version: '1', ok: false }).success).toBe(true);
   });
 

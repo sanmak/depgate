@@ -267,7 +267,7 @@ describe('missing versions (M3-AC2.3)', () => {
       router({
         'registry.npmjs.org/demo': () => json(packument()),
         'registry.npmjs.org/demo/3.0.0': () =>
-          json({ version: '3.0.0', scripts: { install: 'x' } }),
+          json({ name: 'demo', version: '3.0.0', scripts: { install: 'x' } }),
       }),
     );
     const r = await fetchNpm('demo', { versions: ['3.0.0'], downloads: false }, http, cache);
@@ -285,6 +285,31 @@ describe('missing versions (M3-AC2.3)', () => {
   });
 });
 
+describe('version path safety (M3-AC2.7)', () => {
+  it.each(['..', '.'])(
+    'M3-AC2.7 a lockfile version %s is never requested (it would resolve to another URL)',
+    async (version) => {
+      const { http, cache } = setup(router({ 'registry.npmjs.org/demo': () => json(packument()) }));
+      const r = await fetchNpm('demo', { versions: [version], downloads: false }, http, cache);
+      if (r.status !== 'found') throw new Error('found expected');
+      expect(r.versions.get(version)).toEqual({ status: 'unknown', cause: 'schema' });
+      expect(paths()).toEqual(['registry.npmjs.org/demo']);
+    },
+  );
+
+  it("M3-AC2.7 a dist-tag version (latest) gets another version's manifest and is unknown", async () => {
+    const { http, cache } = setup(
+      router({
+        'registry.npmjs.org/demo': () => json(packument()),
+        'registry.npmjs.org/demo/latest': () => json({ name: 'demo', version: '2.0.0', dist: {} }),
+      }),
+    );
+    const r = await fetchNpm('demo', { versions: ['latest'], downloads: false }, http, cache);
+    if (r.status !== 'found') throw new Error('found expected');
+    expect(r.versions.get('latest')).toEqual({ status: 'unknown', cause: 'schema' });
+  });
+});
+
 describe('packument over the size cap (M3-AC2.2)', () => {
   const huge = () =>
     new Response(streamOf(1024 * 1024, 21), { headers: { 'content-type': 'application/json' } });
@@ -294,7 +319,7 @@ describe('packument over the size cap (M3-AC2.2)', () => {
       router({
         'registry.npmjs.org/demo': huge,
         'registry.npmjs.org/demo/2.0.0': () =>
-          json({ version: '2.0.0', deprecated: 'old', dist: {} }),
+          json({ name: 'demo', version: '2.0.0', deprecated: 'old', dist: {} }),
       }),
     );
     const r = await fetchNpm('demo', { versions: ['2.0.0'], downloads: false }, http, cache);

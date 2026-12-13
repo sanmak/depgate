@@ -79437,6 +79437,14 @@ function own(obj, key) {
         return undefined;
     return Object.getOwnPropertyDescriptor(obj, key)?.value;
 }
+/**
+ * A version string that is safe as one URL path segment: `.` and `..` would be
+ * collapsed by URL resolution (`/left-pad/..` is the registry root), so they are
+ * never requested (evaluation finding FD-2).
+ */
+function isSafeSegment(value) {
+    return value !== '.' && value !== '..' && value.length > 0;
+}
 function isTimestamp(value) {
     return typeof value === 'string' && value.length <= 64 && TIMESTAMP.test(value);
 }
@@ -79524,8 +79532,14 @@ function projectNpm(p, needed) {
     }
     return { name: p.name, created: isTimestamp(created) ? created : null, versions };
 }
-/** Per-version manifest (`/{name}/{version}`) → entry without a publish time (AC2.2). */
-function projectNpmVersion(version, manifest) {
+/**
+ * Per-version manifest (`/{name}/{version}`) → entry without a publish time (AC2.2).
+ * The manifest must name exactly this package and version: a dist-tag such as
+ * `latest` in the lockfile would otherwise return another version's manifest.
+ */
+function projectNpmVersion(name, version, manifest) {
+    if (own(manifest, 'name') !== name || own(manifest, 'version') !== version)
+        return { version, ok: false };
     return npmEntry(version, manifest, undefined);
 }
 /** Any JSON for the per-version manifest; projected (and validated) by projectNpmVersion. */
@@ -79704,6 +79718,8 @@ const entryLookup = (entry, timeCause) => entry.ok
     : { status: 'unknown', cause: 'schema' };
 /** Per-version manifest: cached entry, else live (clean 404 → not-found, D6). */
 async function fetchVersion(name, version, timeCause, http, cache, signature) {
+    if (!isSafeSegment(version))
+        return { status: 'unknown', cause: 'schema' };
     const identity = `${name}\u0000${version}`;
     const cached = await cache.get('npmv', identity, npmVersionEntrySchema);
     if (cached !== null && cached.version === version)
@@ -79711,7 +79727,7 @@ async function fetchVersion(name, version, timeCause, http, cache, signature) {
     const res = await http.getJsonOrNotFound(npmPackumentUrl(name, version), npmManifestSchema, signature);
     if (!res.ok)
         return 'notFound' in res ? { status: 'not-found' } : { status: 'unknown', cause: res.cause };
-    const entry = projectNpmVersion(version, res.value);
+    const entry = projectNpmVersion(name, version, res.value);
     await cache.set('npmv', identity, npmVersionEntrySchema, entry);
     return entryLookup(entry, timeCause);
 }
@@ -79804,6 +79820,14 @@ const provenanceBudget = (n = MAX_PROVENANCE_REQUESTS) => ({
     remaining: n,
 });
 const enc = encodeURIComponent;
+/** The release PyPI returned is the one requested (PEP 440 equality, e.g. 1.0 == 1.0.0). */
+function samePep440(got, want) {
+    if (got === want)
+        return true;
+    const a = parsePep440(got);
+    const b = parsePep440(want);
+    return a !== null && b !== null && comparePep440(a, b) === 0;
+}
 const pypiProjectUrl = (name, version) => version === undefined
     ? `${PYPI}pypi/${enc(name)}/json`
     : `${PYPI}pypi/${enc(name)}/${enc(version)}/json`;
@@ -79836,6 +79860,8 @@ async function projectProjection(name, needed, http, cache, signature) {
 }
 /** Release JSON (AC3.3, AC3.4): files, or a confirmed absence. */
 async function fetchRelease(name, version, http, cache, signature) {
+    if (!isSafeSegment(version))
+        return { cause: 'schema' };
     const identity = `${name}\u0000${version}`;
     const cached = await cache.get('pypiv', identity, pypiReleaseProjectionSchema);
     if (cached !== null && normalisePypiName(cached.name) === name)
@@ -79843,7 +79869,8 @@ async function fetchRelease(name, version, http, cache, signature) {
     const res = await http.getJsonOrNotFound(pypiProjectUrl(name, version), pypiReleaseSchema, signature);
     if (!res.ok)
         return 'notFound' in res ? { notFound: true } : { cause: res.cause };
-    if (normalisePypiName(res.value.info.name) !== name)
+    if (normalisePypiName(res.value.info.name) !== name ||
+        !samePep440(res.value.info.version, version))
         return { cause: 'schema' };
     const projection = projectPypiRelease(res.value);
     await cache.set('pypiv', identity, pypiReleaseProjectionSchema, projection);
@@ -80507,25 +80534,40 @@ async function fetchRegistryFacts(changes, options = DEFAULT_OPTIONS, deps = {})
         return { lookups, skipped, diagnostics: [] };
     const now = deps.now ?? Date.now;
     const http = deps.http ?? createHttpClient({ now });
+    // M3-AC1.6: a rejected cache hit is dropped, refetched and reported.
+    const rejected = new Map();
     const cache = deps.cache ??
-        new Cache(new MemoryStore(), now, () => undefined, isDebug() ? (l) => debug(l) : null);
+        new Cache(deps.store ?? new MemoryStore(), now, (d) => rejected.set(d.cause, (rejected.get(d.cause) ?? 0) + 1), isDebug() ? (l) => debug(l) : null);
+    const diagnostics = () => [...rejected].map(([cause, count]) => sourceDiagnostic('cache-rejected', cause, [], `${String(count)} cached registry entr${count === 1 ? 'y' : 'ies'} rejected (${cause}) and refetched`));
     const deadline = setTimeout(() => http.abortAll(), DEADLINE_MS);
     const budget = provenanceBudget();
     try {
-        await Promise.all([...needs].map(async ([key, n]) => {
+        // One failing lookup must not hide the others (evaluation finding CQ-2).
+        const entries = [...needs];
+        const settled = await Promise.allSettled(entries.map(([, n]) => {
             const versions = [...n.versions];
-            const lookup = n.ecosystem === 'npm'
-                ? await fetchNpm(n.name, { versions, downloads: n.downloads }, http, cache, deps.signatures)
-                : await fetchPypi(n.name, { versions, provenance: [...n.provenance] }, http, cache, deps.signatures, budget);
-            lookups.set(key, lookup);
+            return n.ecosystem === 'npm'
+                ? fetchNpm(n.name, { versions, downloads: n.downloads }, http, cache, deps.signatures)
+                : fetchPypi(n.name, { versions, provenance: [...n.provenance] }, http, cache, deps.signatures, budget);
         }));
-        return { lookups, skipped, diagnostics: [] };
+        for (const [i, result] of settled.entries()) {
+            const key = entries[i]?.[0] ?? '';
+            if (result.status === 'fulfilled') {
+                lookups.set(key, result.value);
+            }
+            else {
+                debug(`depgate: internal error in registry lookup: ${result.reason instanceof Error ? (result.reason.stack ?? result.reason.message) : String(result.reason)}`);
+                lookups.set(key, { status: 'unknown', cause: 'internal' });
+            }
+        }
+        return { lookups, skipped, diagnostics: diagnostics() };
     }
     catch (error) {
         debug(`depgate: internal error in registry lookup: ${error instanceof Error ? (error.stack ?? error.message) : String(error)}`);
         for (const key of needs.keys())
-            lookups.set(key, { status: 'unknown', cause: 'internal' });
-        return { lookups, skipped, diagnostics: [] };
+            if (!lookups.has(key))
+                lookups.set(key, { status: 'unknown', cause: 'internal' });
+        return { lookups, skipped, diagnostics: diagnostics() };
     }
     finally {
         clearTimeout(deadline);
@@ -80705,7 +80747,7 @@ function describeEvidence(e) {
         case 'provenance-regression':
             return `${sanitizeForLog(e.previousVersion)} had provenance`;
         case 'install-scripts':
-            return `${Object.keys(e.scripts).join(', ')}; ${e.introduced === null ? 'previous unknown' : e.introduced ? 'newly added' : 'already present'}`;
+            return `${Object.keys(e.scripts).map(sanitizeForLog).join(', ')}; ${e.introduced === null ? 'previous unknown' : e.introduced ? 'newly added' : 'already present'}`;
         case 'low-adoption':
             return `${String(e.weeklyDownloads)} weekly downloads`;
         case 'deprecated':

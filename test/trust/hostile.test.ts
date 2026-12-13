@@ -176,7 +176,7 @@ describe('hostile registry responses (M3-AC8.1)', () => {
                 headers: { 'content-type': 'application/json' },
               },
             )
-          : new Response(JSON.stringify({ version: '1.0.0' }), {
+          : new Response(JSON.stringify({ name: 'hostile', version: '1.0.0' }), {
               headers: { 'content-type': 'application/json' },
             }),
     );

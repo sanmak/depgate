@@ -24,7 +24,7 @@ export function describeEvidence(e: TrustEvidence): string {
     case 'provenance-regression':
       return `${s(e.previousVersion)} had provenance`;
     case 'install-scripts':
-      return `${Object.keys(e.scripts).join(', ')}; ${e.introduced === null ? 'previous unknown' : e.introduced ? 'newly added' : 'already present'}`;
+      return `${Object.keys(e.scripts).map(s).join(', ')}; ${e.introduced === null ? 'previous unknown' : e.introduced ? 'newly added' : 'already present'}`;
     case 'low-adoption':
       return `${String(e.weeklyDownloads)} weekly downloads`;
     case 'deprecated':

@@ -209,6 +209,27 @@ describe('PyPI project (M3-AC3.1 – M3-AC3.4)', () => {
     expect(r.versions.get('9.9')).toEqual({ status: 'unknown', cause: 'http-500' });
   });
 
+  it.each(['..', '.'])('M3-AC3.4 a version %s is never requested', async (version) => {
+    const { http, cache } = setup(router({ '/pypi/demo-pkg/json': () => json(project(RELEASES)) }));
+    const r = await fetchPypi('demo-pkg', needs([version]), http, cache, SIGS);
+    if (r.status !== 'found') throw new Error('found expected');
+    expect(r.versions.get(version)).toEqual({ status: 'unknown', cause: 'schema' });
+    expect(paths()).toEqual(['/pypi/demo-pkg/json']);
+  });
+
+  it('M3-AC3.4 a release response for another version is unknown (schema)', async () => {
+    const { http, cache } = setup(
+      router({
+        '/pypi/demo-pkg/json': () => json(project(RELEASES)),
+        '/pypi/demo-pkg/9.9/json': () =>
+          json({ info: { name: 'demo-pkg', version: '2.0' }, urls: [] }),
+      }),
+    );
+    const r = await fetchPypi('demo-pkg', needs(['9.9']), http, cache, SIGS);
+    if (r.status !== 'found') throw new Error('found expected');
+    expect(r.versions.get('9.9')).toEqual({ status: 'unknown', cause: 'schema' });
+  });
+
   it('M3-AC3.4 PEP 440 equal versions match (1.0.0 is 1.0)', async () => {
     const { http, cache } = setup(router({ '/pypi/demo-pkg/json': () => json(project(RELEASES)) }));
     const r = await fetchPypi('demo-pkg', needs(['1.0.0']), http, cache, SIGS);

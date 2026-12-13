@@ -66,6 +66,15 @@ export function own(obj: unknown, key: string): unknown {
   return Object.getOwnPropertyDescriptor(obj, key)?.value;
 }
 
+/**
+ * A version string that is safe as one URL path segment: `.` and `..` would be
+ * collapsed by URL resolution (`/left-pad/..` is the registry root), so they are
+ * never requested (evaluation finding FD-2).
+ */
+export function isSafeSegment(value: string): boolean {
+  return value !== '.' && value !== '..' && value.length > 0;
+}
+
 export function isTimestamp(value: unknown): value is string {
   return typeof value === 'string' && value.length <= 64 && TIMESTAMP.test(value);
 }
@@ -164,8 +173,18 @@ export function projectNpm(p: NpmPackument, needed: readonly string[]): NpmProje
   return { name: p.name, created: isTimestamp(created) ? created : null, versions };
 }
 
-/** Per-version manifest (`/{name}/{version}`) → entry without a publish time (AC2.2). */
-export function projectNpmVersion(version: string, manifest: unknown): NpmVersionEntry {
+/**
+ * Per-version manifest (`/{name}/{version}`) → entry without a publish time (AC2.2).
+ * The manifest must name exactly this package and version: a dist-tag such as
+ * `latest` in the lockfile would otherwise return another version's manifest.
+ */
+export function projectNpmVersion(
+  name: string,
+  version: string,
+  manifest: unknown,
+): NpmVersionEntry {
+  if (own(manifest, 'name') !== name || own(manifest, 'version') !== version)
+    return { version, ok: false };
   return npmEntry(version, manifest, undefined);
 }
 

@@ -9,6 +9,7 @@ import type { Cache } from '../cache.js';
 import type { HttpClient, NotFoundSignature } from '../http.js';
 import type { PackageLookup, VersionFacts, VersionLookup } from './facts.js';
 import {
+  isSafeSegment,
   NOT_FOUND,
   npmDownloadsSchema,
   npmManifestSchema,
@@ -83,6 +84,7 @@ async function fetchVersion(
   cache: Cache,
   signature: NotFoundSignature,
 ): Promise<VersionLookup> {
+  if (!isSafeSegment(version)) return { status: 'unknown', cause: 'schema' };
   const identity = `${name}\u0000${version}`;
   const cached = await cache.get('npmv', identity, npmVersionEntrySchema);
   if (cached !== null && cached.version === version) return entryLookup(cached, timeCause);
@@ -93,7 +95,7 @@ async function fetchVersion(
   );
   if (!res.ok)
     return 'notFound' in res ? { status: 'not-found' } : { status: 'unknown', cause: res.cause };
-  const entry = projectNpmVersion(version, res.value);
+  const entry = projectNpmVersion(name, version, res.value);
   await cache.set('npmv', identity, npmVersionEntrySchema, entry);
   return entryLookup(entry, timeCause);
 }

@@ -4,11 +4,13 @@
 // provenance per file for changed versions. `not-found` only from a clean 404.
 
 import { normalisePypiName } from '../../lockfiles/names.js';
+import { comparePep440, parsePep440 } from '../versions/pep440.js';
 import type { SourceCause } from '../../types.js';
 import type { Cache } from '../cache.js';
 import type { HttpClient, NotFoundSignature } from '../http.js';
 import type { PackageLookup, VersionFacts, VersionLookup } from './facts.js';
 import {
+  isSafeSegment,
   NOT_FOUND,
   projectPypi,
   projectPypiRelease,
@@ -45,6 +47,14 @@ export const provenanceBudget = (n = MAX_PROVENANCE_REQUESTS): ProvenanceBudget 
 type File = { filename: string; uploaded: string | null };
 
 const enc = encodeURIComponent;
+
+/** The release PyPI returned is the one requested (PEP 440 equality, e.g. 1.0 == 1.0.0). */
+function samePep440(got: string, want: string): boolean {
+  if (got === want) return true;
+  const a = parsePep440(got);
+  const b = parsePep440(want);
+  return a !== null && b !== null && comparePep440(a, b) === 0;
+}
 export const pypiProjectUrl = (name: string, version?: string): string =>
   version === undefined
     ? `${PYPI}pypi/${enc(name)}/json`
@@ -89,6 +99,7 @@ async function fetchRelease(
   cache: Cache,
   signature: NotFoundSignature,
 ): Promise<{ key: string; files: File[] } | { notFound: true } | { cause: SourceCause }> {
+  if (!isSafeSegment(version)) return { cause: 'schema' };
   const identity = `${name}\u0000${version}`;
   const cached = await cache.get('pypiv', identity, pypiReleaseProjectionSchema);
   if (cached !== null && normalisePypiName(cached.name) === name)
@@ -99,7 +110,11 @@ async function fetchRelease(
     signature,
   );
   if (!res.ok) return 'notFound' in res ? { notFound: true } : { cause: res.cause };
-  if (normalisePypiName(res.value.info.name) !== name) return { cause: 'schema' };
+  if (
+    normalisePypiName(res.value.info.name) !== name ||
+    !samePep440(res.value.info.version, version)
+  )
+    return { cause: 'schema' };
   const projection = projectPypiRelease(res.value);
   await cache.set('pypiv', identity, pypiReleaseProjectionSchema, projection);
   return { key: projection.version, files: projection.files };

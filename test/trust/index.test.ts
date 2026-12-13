@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Cache, MemoryStore } from '../../src/sources/cache.js';
+import { Cache, cacheKey, MemoryStore } from '../../src/sources/cache.js';
 import { createHttpClient, type HttpClient } from '../../src/sources/http.js';
 import type { RegistryFacts } from '../../src/sources/registry/facts.js';
 import {
@@ -284,6 +284,95 @@ describe('lookups (M3-AC1.7, M3-AC1.8, M3-AC1.9)', () => {
     await vi.advanceTimersByTimeAsync(1);
     const facts = await pending;
     expect(facts.lookups.get('npm\u0000slow')).toEqual({ status: 'unknown', cause: 'deadline' });
+  });
+});
+
+describe('cache, isolation and the real deadline (M3-AC1.5, M3-AC1.6, M3-AC1.9, M3-AC7.5)', () => {
+  it('M3-AC1.5 M3-AC1.6 a poisoned cache entry claiming not-found is rejected, reported and refetched', async () => {
+    const store = new MemoryStore();
+    for (const payload of [{ notFound: true }, { status: 'not-found' }]) {
+      const key = cacheKey('npm', 'poisoned\u00001.0.0', NOW);
+      await store.set(key, JSON.stringify({ v: 1, key, storedAt: NOW, payload }));
+      fake = createFakeFetch(okRouter);
+      const http = createHttpClient({
+        fetch: fake.fetch,
+        random: () => 0.5,
+        sleep: () => Promise.resolve(),
+        debug: null,
+      });
+      const c = change({
+        name: 'poisoned',
+        version: '1.0.0',
+        kind: 'changed',
+        previousVersion: '1.0.0',
+      });
+      const facts = await fetchRegistryFacts([c], DEFAULT_OPTIONS, {
+        http,
+        store,
+        now: () => NOW,
+        signatures: SIGS,
+      });
+      expect(facts.lookups.get('npm\u0000poisoned')?.status).toBe('found');
+      expect(facts.diagnostics).toEqual([
+        expect.objectContaining({ code: 'cache-rejected', cause: 'schema', impact: 'info' }),
+      ]);
+      const r = evaluateTrust([c], report([c]), facts, { now: () => NOW, popular: POPULAR });
+      expect(r.diagnostics.some((d) => d.code === 'cache-rejected')).toBe(true);
+      assertEgress(fake.requests);
+    }
+  });
+
+  it('M3-AC7.5 one lookup that throws does not hide the others', async () => {
+    const http: HttpClient = {
+      getJson: (url, schema) =>
+        Promise.resolve({
+          ok: true,
+          value: schema.parse({ downloads: 5000, start: 'a', end: 'b', package: 'good' }),
+        }),
+      postJson: () => Promise.reject(new Error('unused')),
+      getJsonOrNotFound: (url, schema) =>
+        url.endsWith('/bad')
+          ? Promise.reject(new Error('boom'))
+          : Promise.resolve({ ok: true, value: schema.parse(packument('good')) }),
+      abortAll: () => undefined,
+    };
+    const facts = await fetchRegistryFacts(
+      [change({ name: 'bad', version: '1.0.0' }), change({ name: 'good', version: '1.0.0' })],
+      DEFAULT_OPTIONS,
+      { http, now: () => NOW },
+    );
+    expect(facts.lookups.get('npm\u0000bad')).toEqual({ status: 'unknown', cause: 'internal' });
+    expect(facts.lookups.get('npm\u0000good')?.status).toBe('found');
+  });
+
+  it('M3-AC1.9 with the real client, lookups still queued at 120 s fail with deadline (never not-found)', async () => {
+    vi.useFakeTimers();
+    // Each packument answers after 9 s (under the 10 s attempt timeout, so no retries or breaker);
+    // 8 at a time, 200 names need about 225 s, so the tail meets the 120 s deadline.
+    const d = deps(
+      (req) =>
+        new Promise<Response>((resolve) => {
+          const name = decodeURIComponent(req.url.pathname.slice(1));
+          setTimeout(() => resolve(json(packument(name))), 9_000);
+        }),
+    );
+    const changes = Array.from({ length: 200 }, (_, i) =>
+      change({
+        name: `p${String(i)}`,
+        version: '1.0.0',
+        kind: 'changed',
+        previousVersion: '1.0.0',
+      }),
+    );
+    const pending = fetchRegistryFacts(changes, DEFAULT_OPTIONS, d);
+    for (let t = 0; t < 130; t++) await vi.advanceTimersByTimeAsync(1_000);
+    const facts = await pending;
+    const statuses = [...facts.lookups.values()].map((l) =>
+      l.status === 'unknown' ? l.cause : l.status,
+    );
+    expect(statuses).toContain('found');
+    expect(statuses).toContain('deadline');
+    expect(statuses).not.toContain('not-found');
   });
 });
 

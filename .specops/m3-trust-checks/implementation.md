@@ -65,6 +65,10 @@ Also updated: `.specops/steering/structure.md` (`trust/`, `sources/registry/`, `
 | Planned | Actual | Reason |
 | ------- | ------ | ------ |
 | AC6.6: refresh npm weekly downloads from `api.npmjs.org` | Weekly estimate from ecosyste.ms monthly counts | Rate limits made the refresh impractical; requirements rev 3b, design D8/D9 updated |
+| D12: read registry records via null-prototype copies | Own-property reads (`own()`, `Object.hasOwn` + descriptor) on the parsed objects, no copies | Same guarantee (prototype keys stay data, tested in schemas and hostile tests) without copying 20 MiB packuments; Phase 4 DF-1 |
+| AC3.5: "request every file" of the new version | Each version stops at its first 200; "no provenance" still needs every file to be a clean 404 | A single attested file already rules out a regression; requirements rev 3c wording; Phase 4 FD-3 |
+| AC2.2/AC2.3: per-version manifest accepted as JSON | Manifest must carry the requested `name` and `version`; `.`/`..` versions never requested; PyPI release `info.version` must be PEP 440-equal | Phase 4 FD-2: `..` resolved to the registry root and `latest` to another version's manifest |
+| Design: signature constants only | `SignatureOverrides` parameter on `fetchNpm`/`fetchPypi`/`fetchRegistryFacts` | Test hook for synthetic 404 bodies; `main.ts` never passes it (Phase 4 DF-2) |
 
 ## Blockers
 

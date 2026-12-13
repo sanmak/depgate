@@ -288,3 +288,91 @@ MODERATE: CT2-1, CT2-2, CT2-3, CC2-1, CC2-2, CC2-3, DC2-2, DC2-3, TC2-2, TC2-3, 
 Advisory (LOW, not scored): CC2-4, DC2-4, CT2-4.
 
 **Verdict:** fail
+
+## Implementation Evaluation — Iteration 1
+
+**Date:** 2026-12-13 · **Evaluator:** Sonnet 5.5 (`claude-sonnet-5-5`), adversarial, read-only (only this file was edited).
+
+### Test command output
+
+- `npx vitest run`: 53 files passed, 1 failed (`test/sources/transport.loopback.test.ts`, `listen EPERM`, a sandbox limit); 1 183 tests passed, 2 skipped (the loopback tests). Matches the maintainer's `npm run all` (54 files, 1 185 tests).
+- `npx tsc --noEmit`: no output (clean).
+- Not re-run here: coverage, bundle, `check-dist`, dist smoke (the maintainer reports them green).
+
+### Scores
+
+| Dimension           | Score | Summary |
+| ------------------- | ----- | ------- |
+| Functionality Depth | 7 | All 64 criteria have code; the not-found path is tight. Gaps: AC1.6 reporting not wired, AC3.5 "request every file" not done, npm manifest identity unchecked. |
+| Design Fidelity     | 7 | D1–D13 reflected. D12 changed (own-property reads instead of null-prototype copies) and AC3.5 differ without a Deviations row. |
+| Code Quality        | 7 | Small focused rules and shared gates. `trust/index.ts` mixes five concerns; duplicated signature-override plumbing; dead `diagnostics` field. |
+| Test Verification   | 7 | 1 183 pass; per-failure `getJsonOrNotFound` tests are strong. Weak spots: AC1.9 and AC1.5 tests are partly tautological; no pipeline test for cache-rejected; no dot-segment version test. |
+
+### Safety properties (verified by reading code and tests)
+
+1. **Only a clean 404 yields `not-found`.** `attemptOnce` sets `notFoundBody` only when `status === 404 && hop === 0 && body <= 4096` (`src/sources/http.ts:~238-250`); `request()` returns `notFound` only after `matchesNotFound` (JSON type, ≤ 4 KiB, exact one-key/one-string signature) (`http.ts:~296-302`). `getJson`/`postJson` pass `null` and `plain()` turns a stray `notFound` into `internal`. 5xx, 429, 403, 410, redirect (hop > 0), too-large (a 404 body over 20 MiB gives `too-large`, over 4 KiB gives `http-404`), the deadline and the circuit open all give typed causes. The `catch` paths in `fetchRegistryFacts` and `evaluateTrust` give `unknown (internal)`. Cache entries cannot express it: `npmProjectionSchema` and `pypiProjectionSchema` have no such field; `provenanceCacheSchema` is `hasProvenance: z.literal(true)`; a version absent from a cached projection re-requests live (`npm.ts:fetchNpm`). The recorded bodies match the signatures (`schemas.test.ts` "signatures match the bodies recorded"). No path found that violates this property.
+2. **Private, git and URL changes never reach the registries.** `isPublic` requires `origin === 'registry' && registry === null` (`src/trust/index.ts:~87`); `needs` is built only from public changes, so a same-name private change is not looked up (AC4.4). `evaluateTrust` downgrades any registry-based `passed` to `unknown(private-source)` (`index.ts:~340`). `typosquat` still runs name-only (AC4.3, intended).
+3. **Every cache hit is revalidated** (`cache.ts:get`: envelope, key, TTL, schema; the projection `name` is compared on read). Exception: the rejection is not reported (FD-1).
+4. **Registry text in logs.** `describeEvidence` never prints script commands or messages (`deprecated` prints the literal `deprecated`); `TRUST_MESSAGES` are fixed text plus counts; names go through `sanitizeForLog`. Residual (advisory): `Object.keys(e.scripts)` is unsanitised (`src/trust/log.ts:27`), safe only because `npmVersionEntrySchema` fixes the three key names; the `core.debug` stack dumps in `trust/index.ts` print raw `error.stack`.
+
+### Functionality Depth
+
+- **FD-1 (P2, MODERATE 0.8)** AC1.6 says a rejected cache hit is "refetched and reported as `cache-rejected`". `fetchRegistryFacts` builds the cache with `onRejected = () => undefined` (`src/trust/index.ts:165`), `RegistryFacts.diagnostics` is always `[]` (`index.ts:156,194,200`), and `TRUST_MESSAGES` has no `cache-rejected`. Consequence: a rejected entry is dropped silently in the real pipeline; only the cache-level unit tests see the callback. Fix (gated): forward the callback into `facts.diagnostics`, add a `cache-rejected` message, add a `fetchRegistryFacts` test with a poisoned `MemoryStore`.
+- **FD-2 (P2, MODERATE 0.7)** The npm per-version manifest is not identity-checked: `npmManifestSchema = plainObject` (`src/sources/registry/schemas.ts:173`) and `fetchVersion` (`npm.ts:89-100`) accept any 200 object. Lockfile versions allow any printable ASCII (`src/lockfiles/names.ts:10`, so `..` and dist-tags such as `latest` are valid). `encodeURIComponent('..')` is `..`, so `https://registry.npmjs.org/x/..` resolves to the registry root (verified with `new URL`), whose JSON object projects to `ok: true` with no scripts, no provenance and no deprecation, and the version is "found". `latest` would return another version's manifest. Consequence: checks `passed` on data that is not for the requested version (AC1.2 and AC2.7 intend only name and version path segments). PyPI `/pypi/x/../json` resolves to `/pypi/json`, which fails the release schema (safe). Fix (gated): require `manifest.name === name` and `manifest.version === version` in `npmManifestSchema`/`fetchVersion`; reject `.` and `..` segments in `npmPackumentUrl`/`pypiProjectUrl` (`npm.ts`, `pypi.ts`, `schemas.ts`); add tests.
+- **FD-3 (P3, MODERATE 0.65)** AC3.5: "For the new version it SHALL request every file; no provenance only if every file returns a clean 404; any non-200/non-clean-404 response makes it unknown." `provenanceOf` (`src/sources/registry/pypi.ts:~118-142`) returns `has: true` at the first 200 for both versions, so a later 403 or 5xx on another file of the new version is never seen. Direction is lenient (a regression is more likely `passed`), and the budget saved is minor. Either change the code or amend AC3.5 and log it in Deviations.
+
+### Design Fidelity
+
+- **DF-1 (P3, MODERATE 0.65)** Two undocumented deviations. D12 says records are read "on null-prototype copies"; the code reads own properties without copying (`own()`, `schemas.ts`). Safe and arguably simpler, but `implementation.md` → Deviations lists only the AC6.6 download change. AC3.5 (FD-3) is also missing. Add rows.
+- **DF-2 (P3, MODERATE 0.6)** Test-only `SignatureOverrides` (`FetchDeps.signatures`, `fetchNpm`/`fetchPypi` parameters) is part of the production API: a caller can pass a broader signature or one that never matches. `main.ts` does not use it, so there is no runtime exposure, but the safety property then rests on convention. Consider keeping it on a test-only seam.
+- Verified as built: D1 (too-large fallback), D3, D4 (budget 200, 20 files, filename regex), D5 (hop 0, 4 KiB, exact signature, null never matches), D6, D7, D8 (limit, list exclusion, per-target 1 %, downloads only after `found`), D9 (static import), D10, D11 (own client, 120 s), D13 (skew 5 min). No new runtime dependency (`package.json` unchanged for dependencies).
+
+### Code Quality
+
+- **CQ-1 (P3, MODERATE 0.65)** `src/trust/index.ts` (407 lines) holds option validation, applicability tables, the fetch orchestrator, message catalogue, the diagnostics sink, per-change `diagnose` and the evaluator. Split into `options.ts`, `fetch.ts`, `evaluate.ts`; no behaviour change.
+- **CQ-2 (P3, MODERATE 0.6)** The `x === undefined ? DEFAULT : x` override pattern is repeated for 5 signatures (`npm.ts:140-143`, `pypi.ts:150-158`); `RegistryFacts.diagnostics` is dead (always `[]`); `fetchRegistryFacts`'s catch overwrites lookups that already succeeded with `unknown (internal)` (conservative, but loses data for one thrown lookup).
+- Positives: rule gates (`packageGate`/`versionGate`) are shared, so no rule can report `passed` on missing data; rules are 15-30 lines each.
+
+### Test Verification
+
+- **TV-1 (P3, MODERATE 0.7)** `M3-AC1.9` (`test/trust/index.test.ts:259`) uses a hand-made `HttpClient` whose `abortAll` resolves a promise and whose requests answer `deadline`; it proves the 120 s timer calls `abortAll`, not that the real client then fails requests with `deadline` (that is covered separately by `http-notfound.test.ts` "the run deadline"). `M3-AC1.5` "poisoned cache" tests an entry that omits a version, not an entry claiming not-found (which no schema can express; the schema test covers this). Adequate, but the titles over-claim.
+- **TV-2 (P3, MODERATE 0.65)** No test for the AC1.6 `cache-rejected` report through `fetchRegistryFacts` (FD-1), none for dot-segment or dist-tag versions (FD-2), none for AC3.5's "every file" rule (FD-3).
+- Strengths: `M3-AC1.4` has one `it.each` row per listed failure (500, 502, 429, 408, 403 with the signature body, 410, network, off-list redirect, over 20 MiB for 200 and 404, HTML, invalid JSON, schema) plus timeout, open circuit and deadline, each asserting `notFound` is absent; the recorded-fixture signature test; the log test with bidi, `::error::` and secret text. The spec-coverage test enforces titles only, but a spot check of AC1.3-AC1.5, AC4.1, AC4.4, AC5.12, AC7.4 and AC7.5 found titled tests that exercise the criterion.
+
+## Multi-Persona Review
+
+**Security** (SPEC §9, threat model)
+
+- P2, MODERATE 0.7, gated_fix: unvalidated npm manifest identity plus `..` and dist-tag versions (FD-2): wrong-version data reported as that version's facts; `src/sources/registry/schemas.ts:173`, `src/sources/registry/npm.ts:89`.
+- P3, LOW 0.5, [Advisory], auto_fix: `Object.keys(e.scripts)` logged without `sanitizeForLog` (`src/trust/log.ts:27`); `core.debug` of raw `error.stack` (`src/trust/index.ts:~190,~380`).
+- No P0 or P1: egress hosts match SPEC §4 (`ALLOWED_HOSTS`), maintainer-only hosts are not allowlisted, private changes make no request, no dynamic code.
+
+**Reliability**
+
+- P2, MODERATE 0.8, gated_fix: rejected cache entries never reported (FD-1; `src/trust/index.ts:165`).
+- P3, MODERATE 0.6, manual: one thrown lookup marks every lookup `unknown (internal)` (`index.ts:~196-200`), losing already-found data; acceptable fail-safe but coarse.
+- P3, MODERATE 0.65, gated_fix: AC3.5 leniency (FD-3; `src/sources/registry/pypi.ts:~132`).
+- Fail-open semantics hold: every failure is `unknown`, never `passed` or `not-found`; the deadline, the breaker and the 200-request budget are in place.
+
+**Maintainer**
+
+- P3, MODERATE 0.65, manual: split `trust/index.ts` (CQ-1).
+- P3, MODERATE 0.65, auto_fix: add Deviations rows for D12 and AC3.5 (DF-1); `docs/threat-model.md` is flagged for M6 in the Documentation Review (accepted).
+- README status line and egress table match the code (spot check; `test/readme-egress.test.ts` enforces hosts).
+
+### Finding index (HIGH and MODERATE)
+
+HIGH: none.
+MODERATE: FD-1, FD-2, FD-3, DF-1, DF-2, CQ-1, CQ-2, TV-1, TV-2.
+Advisory (LOW, not scored): unsanitised `Object.keys(e.scripts)`, raw stack in `core.debug`.
+P0/P1 persona findings: none.
+
+### Remediation (all dimensions are 7, none below)
+
+1. FD-1: forward the cache `onRejected` into `RegistryFacts.diagnostics` (`src/trust/index.ts`), add a `cache-rejected` message, add a test.
+2. FD-2: check manifest `name` and `version`, reject dot-segment path parts (`src/sources/registry/schemas.ts`, `npm.ts`, `pypi.ts`) with tests.
+3. FD-3/DF-1: align `provenanceOf` with AC3.5 or amend AC3.5; add Deviations rows (`implementation.md`).
+
+Scores: Functionality Depth 7, Design Fidelity 7, Code Quality 7, Test Verification 7. All four are identical, so they were re-evaluated: FD stays at 7 because the safety-critical not-found path has no defect found and the gaps are P2/P3; DF would be 8 without the undocumented deviations; TV would be 8 without the weak titles; CQ stays at 7 because of the single oversized module. The identical scores follow from the evidence, not from anchoring.
+
+**Verdict:** pass
