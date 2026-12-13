@@ -37,7 +37,7 @@ describe('spec coverage (M1)', () => {
     const missing = ids.filter(
       (id) =>
         !PENDING_M1B.has(id) &&
-        !new RegExp(`(['\x60])[^'\x60\\n]*\\b${id.replace('.', '\\.')}\\b[^'\x60\\n]*\\1`).test(
+        !new RegExp(`(['\x60])[^'\x60\\n]*\\b${id.replaceAll('.', '\\.')}\\b[^'\x60\\n]*\\1`).test(
           tests,
         ),
     );
@@ -65,7 +65,9 @@ describe('spec coverage (M2)', () => {
   it('M2-AC7.7 every M2 acceptance criterion appears in a test title', () => {
     const missing = ids.filter(
       (id) =>
-        !new RegExp(`(['\x60])[^'\x60\\n]*${id.replace('.', '\\.')}\\b[^'\x60\\n]*\\1`).test(tests),
+        !new RegExp(`(['\x60])[^'\x60\\n]*${id.replaceAll('.', '\\.')}\\b[^'\x60\\n]*\\1`).test(
+          tests,
+        ),
     );
     expect(missing).toEqual([]);
   });
@@ -89,7 +91,9 @@ describe('spec coverage (M3)', () => {
   it('M3-AC8.6 every M3 acceptance criterion appears in a test title', () => {
     const missing = ids.filter(
       (id) =>
-        !new RegExp(`(['\x60])[^'\x60\\n]*${id.replace('.', '\\.')}\\b[^'\x60\\n]*\\1`).test(tests),
+        !new RegExp(`(['\x60])[^'\x60\\n]*${id.replaceAll('.', '\\.')}\\b[^'\x60\\n]*\\1`).test(
+          tests,
+        ),
     );
     expect(missing).toEqual([]);
   });

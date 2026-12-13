@@ -171,8 +171,8 @@ describe('update-popular transform (M3-AC6.6)', () => {
     });
     expect(out.packages.some((p) => p.name === 'no-count')).toBe(false); // no count: skipped
     expect(out.packages).toHaveLength(1202);
-    expect(urls.every((u) => u.startsWith('https://packages.ecosyste.ms/'))).toBe(true);
-    expect(urls.some((u) => u.includes('api.npmjs.org'))).toBe(false);
+    const hosts = new Set(urls.map((u) => new URL(u).hostname));
+    expect([...hosts]).toEqual(['packages.ecosyste.ms']); // never api.npmjs.org
     expect(urls[0]).toContain('per_page=1000');
     expect(weeklyFromMonthly(30)).toBe(7);
     expect(weeklyFromMonthly(2)).toBe(0);

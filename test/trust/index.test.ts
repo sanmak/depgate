@@ -71,7 +71,8 @@ const okRouter: Handler = (req) => {
     const name = decodeURIComponent(req.url.pathname.split('/last-week/')[1] ?? '');
     return json({ downloads: 5000, start: 'a', end: 'b', package: name });
   }
-  const name = decodeURIComponent(req.url.pathname.slice(1)).replace('%2f', '/');
+  // decodeURIComponent also turns the scoped `%2f` back into `/`.
+  const name = decodeURIComponent(req.url.pathname.slice(1));
   if (name === 'missing') return NPM_404();
   return json(packument(name, { '1.0.0': iso(400 * DAY), '2.0.0': iso(400 * DAY) }));
 };
