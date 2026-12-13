@@ -16,14 +16,28 @@ const HEADERS = { Accept: 'application/json', 'User-Agent': 'depgate-maintainer'
 
 const MAX_ATTEMPTS = 8;
 let calls = 0;
+/** Shared pacing: every request waits for `nextAt`; a 429 widens the gap, a success narrows it. */
+let gapMs = 0;
+let nextAt = 0;
+async function pace(): Promise<void> {
+  const now = Date.now();
+  const at = Math.max(now, nextAt);
+  nextAt = at + gapMs;
+  if (at > now) await new Promise((r) => setTimeout(r, at - now));
+}
 
 /** GET with retries: honours Retry-After on 429/503, else exponential backoff (max 60 s). */
 async function fetchJson(url: string): Promise<unknown> {
   calls += 1;
   if (calls % 200 === 0) process.stdout.write(`  ${String(calls)} requests…\n`);
   for (let attempt = 1; ; attempt++) {
+    await pace();
     const res = await fetch(url, { headers: HEADERS, redirect: 'error' });
-    if (res.ok) return res.json() as Promise<unknown>;
+    if (res.ok) {
+      gapMs = Math.max(0, Math.floor(gapMs * 0.95));
+      return res.json() as Promise<unknown>;
+    }
+    if (res.status === 429) gapMs = Math.min(5_000, Math.max(250, gapMs * 2));
     const retryable = res.status === 429 || res.status >= 500;
     if (!retryable || attempt >= MAX_ATTEMPTS)
       throw new Error(
