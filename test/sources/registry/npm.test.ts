@@ -234,7 +234,7 @@ describe('missing versions (M3-AC2.3)', () => {
     expect(r.versions.get('9.9.9')).toEqual({ status: 'not-found' });
   });
 
-  it('M3-AC2.3 without a confirmed version signature the absence stays unknown', async () => {
+  it("M3-AC2.3 a version 404 that is not npm's exact answer stays unknown", async () => {
     const { http, cache } = setup(
       router({
         'registry.npmjs.org/demo': () => json(packument()),

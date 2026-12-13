@@ -20,23 +20,33 @@ const MAX_FILES = 1000;
 const MAX_FILENAME = 255;
 
 /**
- * Not-found signatures per endpoint (design D5). Provisional until the Task 2
- * recordings confirm them; null = no confirmed signature, so the endpoint can only
- * ever produce `unknown`, never `not-found`.
+ * Not-found signatures per endpoint (design D5), confirmed from the responses
+ * recorded on 2026-12-13 (test/fixtures/sources/2026-12-13/). Two depend on the
+ * request, so they are built per call: npm answers a missing version with the JSON
+ * string `"version not found: <version>"`, and PyPI answers a file without PEP 740
+ * provenance with `{"message":"No provenance available for <filename>"}`.
  */
-export const NOT_FOUND: Readonly<Record<string, NotFoundSignature>> & {
-  npmPackument: NotFoundSignature;
-  npmVersion: NotFoundSignature;
-  pypiProject: NotFoundSignature;
-  pypiRelease: NotFoundSignature;
-  pypiIntegrity: NotFoundSignature;
-} = Object.freeze({
-  npmPackument: { key: 'error', value: 'Not found' },
-  npmVersion: null,
-  pypiProject: null,
-  pypiRelease: null,
-  pypiIntegrity: null,
+export const NOT_FOUND = Object.freeze({
+  npmPackument: { key: 'error', value: 'Not found' } as NotFoundSignature,
+  pypiProject: { key: 'message', value: 'Not Found' } as NotFoundSignature,
+  pypiRelease: { key: 'message', value: 'Not Found' } as NotFoundSignature,
+  npmVersion: (version: string): NotFoundSignature => ({
+    string: `version not found: ${version}`,
+  }),
+  pypiIntegrity: (filename: string): NotFoundSignature => ({
+    key: 'message',
+    value: `No provenance available for ${filename}`,
+  }),
 });
+
+/** Test overrides: a fixed signature (or null) replaces the per-call one. */
+export interface SignatureOverrides {
+  npmPackument?: NotFoundSignature;
+  npmVersion?: NotFoundSignature;
+  pypiProject?: NotFoundSignature;
+  pypiRelease?: NotFoundSignature;
+  pypiIntegrity?: NotFoundSignature;
+}
 
 export const INSTALL_SCRIPTS: readonly InstallScriptName[] = [
   'preinstall',

@@ -19,6 +19,7 @@ import {
   projectNpmVersion,
   type NpmProjection,
   type NpmVersionEntry,
+  type SignatureOverrides,
 } from './schemas.js';
 
 const REGISTRY = 'https://registry.npmjs.org/';
@@ -30,8 +31,6 @@ export interface NpmNeeds {
   /** Whether weekly downloads are needed (an added, non-allow-scoped change). */
   downloads: boolean;
 }
-
-type Signatures = Pick<typeof NOT_FOUND, 'npmPackument' | 'npmVersion'>;
 
 /** `@scope/pkg` → `@scope%2fpkg` (npm CLI form, AC2.7); versions path-encoded. */
 export function npmPackumentUrl(name: string, version?: string): string {
@@ -136,15 +135,14 @@ export async function fetchNpm(
   needs: NpmNeeds,
   http: HttpClient,
   cache: Cache,
-  signatures: Partial<Signatures> = {},
+  signatures: SignatureOverrides = {},
 ): Promise<PackageLookup> {
-  const sig: Signatures = {
-    npmPackument:
-      signatures.npmPackument === undefined ? NOT_FOUND.npmPackument : signatures.npmPackument,
-    npmVersion: signatures.npmVersion === undefined ? NOT_FOUND.npmVersion : signatures.npmVersion,
-  };
+  const packumentSig =
+    signatures.npmPackument === undefined ? NOT_FOUND.npmPackument : signatures.npmPackument;
+  const versionSig = (version: string): NotFoundSignature =>
+    signatures.npmVersion === undefined ? NOT_FOUND.npmVersion(version) : signatures.npmVersion;
   const needed = [...new Set(needs.versions)].sort();
-  const packument = await packumentProjection(name, needed, http, cache, sig.npmPackument);
+  const packument = await packumentProjection(name, needed, http, cache, packumentSig);
   if ('notFound' in packument) return { status: 'not-found' };
 
   const versions = new Map<string, VersionLookup>();
@@ -159,7 +157,7 @@ export async function fetchNpm(
     for (const version of needed)
       versions.set(
         version,
-        await fetchVersion(name, version, 'too-large', http, cache, sig.npmVersion),
+        await fetchVersion(name, version, 'too-large', http, cache, versionSig(version)),
       );
   } else {
     firstPublished = packument.created;
@@ -170,7 +168,7 @@ export async function fetchNpm(
       versions.set(
         version,
         entry === undefined
-          ? await fetchVersion(name, version, 'schema', http, cache, sig.npmVersion)
+          ? await fetchVersion(name, version, 'schema', http, cache, versionSig(version))
           : entryLookup(entry, 'schema'),
       );
     }

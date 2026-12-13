@@ -41,6 +41,11 @@ Not started (spec in review).
 
 | #   | Decision | Reason | Task |
 | --- | -------- | ------ | ---- |
+| 1 | Shared rule gates in `src/trust/rule.ts` (not in the §11 list) | One place turns missing registry data into `unknown`/`skipped`; avoids nine copies | Task 9 |
+| 2 | `src/trust/popular.ts` imports only zod and mirrors the name rules of `lockfiles/names.ts` (agreement tested) | `scripts/update-popular.ts` runs under Node type stripping, which cannot resolve `.js` specifiers | Task 7 |
+| 3 | Synthetic registry fixtures inline in tests, not in `test/fixtures/registry-synthetic/` | Small hand-built bodies read better next to the assertion; real recordings live under `test/fixtures/sources/2026-12-13/` | Tasks 3–6 |
+| 4 | npm missing-version signature is an exact JSON string; npm version and PyPI integrity signatures built per request | Recorded 404 bodies (Task 2); maintainer approved the string form | Task 2 |
+| 5 | `update-popular` pages ecosyste.ms at 1 000 per page and fetches scoped downloads 8 at a time | The first maintainer run did not finish in reasonable time | Task 7 |
 
 ## Deviations
 

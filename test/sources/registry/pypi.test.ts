@@ -133,10 +133,12 @@ describe('PyPI project (M3-AC3.1 – M3-AC3.4)', () => {
 
   it('M3-AC1.4 a 404 without a confirmed signature is unknown (safe default)', async () => {
     const { http, cache } = setup(router({ '/pypi/demo-pkg/json': notFound }));
-    expect(await fetchPypi('demo-pkg', needs(['2.0']), http, cache)).toEqual({
-      status: 'unknown',
-      cause: 'http-404',
-    });
+    expect(await fetchPypi('demo-pkg', needs(['2.0']), http, cache, { pypiProject: null })).toEqual(
+      {
+        status: 'unknown',
+        cause: 'http-404',
+      },
+    );
   });
 
   it.each([
@@ -291,6 +293,7 @@ describe('PEP 740 provenance (M3-AC3.5)', () => {
     );
     const r = await fetchPypi('demo-pkg', needs(['2.0'], ['2.0']), http, cache, {
       pypiProject: SIG,
+      pypiIntegrity: null,
     });
     if (r.status !== 'found') throw new Error('found expected');
     expect(r.versions.get('2.0')).toMatchObject({

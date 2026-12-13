@@ -10,7 +10,7 @@ import { createHttpClient, type HttpClient } from '../sources/http.js';
 import { lookupKey, type PackageLookup, type RegistryFacts } from '../sources/registry/facts.js';
 import { fetchNpm } from '../sources/registry/npm.js';
 import { fetchPypi, provenanceBudget } from '../sources/registry/pypi.js';
-import type { NOT_FOUND } from '../sources/registry/schemas.js';
+import type { SignatureOverrides } from '../sources/registry/schemas.js';
 import {
   TRUST_RULES,
   type ChangeTrust,
@@ -102,7 +102,7 @@ export interface FetchDeps {
   cache?: Cache;
   now?: () => number;
   /** Test override of the not-found signatures (design D5). */
-  signatures?: Partial<typeof NOT_FOUND>;
+  signatures?: SignatureOverrides;
 }
 
 interface Needs {

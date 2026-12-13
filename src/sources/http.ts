@@ -25,11 +25,12 @@ export const ALLOWED_HOSTS: ReadonlySet<string> = Object.freeze(
 );
 
 /**
- * The exact body a registry endpoint returns for "does not exist": a JSON object
- * with one key and one fixed string value. null = no confirmed signature, so the
- * endpoint can never produce notFound (M3 design D5, safe default).
+ * The exact body a registry endpoint returns for "does not exist" (M3 design D5),
+ * confirmed from recorded responses: a JSON object with one key and one exact
+ * string value, or (npm's missing-version answer) one exact JSON string. null = no
+ * confirmed signature, so the endpoint can never produce notFound (safe default).
  */
-export type NotFoundSignature = { key: string; value: string } | null;
+export type NotFoundSignature = { key: string; value: string } | { string: string } | null;
 
 /** Largest 404 body considered for a not-found signature match. */
 const MAX_NOT_FOUND_BYTES = 4096;
@@ -151,6 +152,7 @@ export function matchesNotFound(
   } catch {
     return false;
   }
+  if ('string' in signature) return parsed === signature.string;
   if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return false;
   const keys = Object.keys(parsed);
   return (

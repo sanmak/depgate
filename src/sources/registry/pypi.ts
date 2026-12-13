@@ -19,6 +19,7 @@ import {
   pypiReleaseProjectionSchema,
   pypiReleaseSchema,
   type PypiProjection,
+  type SignatureOverrides,
 } from './schemas.js';
 
 const PYPI = 'https://pypi.org/';
@@ -41,7 +42,6 @@ export const provenanceBudget = (n = MAX_PROVENANCE_REQUESTS): ProvenanceBudget 
   remaining: n,
 });
 
-type Signatures = Pick<typeof NOT_FOUND, 'pypiProject' | 'pypiRelease' | 'pypiIntegrity'>;
 type File = { filename: string; uploaded: string | null };
 
 const enc = encodeURIComponent;
@@ -112,7 +112,7 @@ async function provenanceOf(
   files: readonly File[],
   http: HttpClient,
   cache: Cache,
-  signature: NotFoundSignature,
+  signature: (filename: string) => NotFoundSignature,
   budget: ProvenanceBudget,
 ): Promise<{ has: boolean } | { cause: SourceCause }> {
   if (files.length === 0) return { cause: 'schema' };
@@ -127,7 +127,7 @@ async function provenanceOf(
     const res = await http.getJsonOrNotFound(
       pypiIntegrityUrl(name, key, f.filename),
       pypiIntegritySchema,
-      signature,
+      signature(f.filename),
     );
     if (res.ok) {
       await cache.set('pypiprov', identity, provenanceCacheSchema, { hasProvenance: true });
@@ -143,16 +143,18 @@ export async function fetchPypi(
   needs: PypiNeeds,
   http: HttpClient,
   cache: Cache,
-  signatures: Partial<Signatures> = {},
+  signatures: SignatureOverrides = {},
   budget: ProvenanceBudget = provenanceBudget(),
 ): Promise<PackageLookup> {
-  const sig: Signatures = {
+  const sig = {
     pypiProject:
       signatures.pypiProject === undefined ? NOT_FOUND.pypiProject : signatures.pypiProject,
     pypiRelease:
       signatures.pypiRelease === undefined ? NOT_FOUND.pypiRelease : signatures.pypiRelease,
-    pypiIntegrity:
-      signatures.pypiIntegrity === undefined ? NOT_FOUND.pypiIntegrity : signatures.pypiIntegrity,
+    pypiIntegrity: (filename: string): NotFoundSignature =>
+      signatures.pypiIntegrity === undefined
+        ? NOT_FOUND.pypiIntegrity(filename)
+        : signatures.pypiIntegrity,
   };
   const needed = [...new Set(needs.versions)].sort();
   const wantsProvenance = new Set(needs.provenance);

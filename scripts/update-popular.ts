@@ -27,6 +27,7 @@ async function fetchJson(url: string): Promise<unknown> {
 const retrieved = new Date().toISOString().slice(0, 10);
 const root = join(import.meta.dirname, '..');
 mkdirSync(join(root, 'data'), { recursive: true });
+process.stdout.write('fetching the PyPI and npm lists (a few minutes)…\n');
 const [pypi, npm] = await Promise.all([
   buildPypi(fetchJson, retrieved),
   buildNpm(fetchJson, retrieved),

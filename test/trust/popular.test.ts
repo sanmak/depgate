@@ -144,7 +144,8 @@ describe('update-popular transform (M3-AC6.6)', () => {
     const { fetchJson, urls } = fakeFetch((url) => {
       if (url.startsWith(NPM_SOURCE)) {
         const page = Number(new URL(url).searchParams.get('page'));
-        return names.slice((page - 1) * 100, page * 100).map((name) => ({ name }));
+        const size = Number(new URL(url).searchParams.get('per_page'));
+        return names.slice((page - 1) * size, page * size).map((name) => ({ name }));
       }
       const tail = url.slice('https://api.npmjs.org/downloads/point/last-week/'.length);
       if (tail.startsWith('@')) return { downloads: 7, package: tail };

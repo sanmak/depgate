@@ -262,7 +262,11 @@ describe('hostile registry responses (M3-AC8.1)', () => {
   });
 
   it('M3-AC8.1 hostile package names in the change are sanitised in the log', async () => {
-    const c = change({ name: 'hostile', version: '1.0.0\u202e\n::warning::x', lockfile: 'a\u202eb.json' });
+    const c = change({
+      name: 'hostile',
+      version: '1.0.0\u202e\n::warning::x',
+      lockfile: 'a\u202eb.json',
+    });
     const { lines } = await run([c], () => new Response('', { status: 503 }));
     const text = lines.join('\n');
     expect(text).not.toContain('\u202e');

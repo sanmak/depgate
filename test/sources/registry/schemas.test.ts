@@ -1,4 +1,7 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { matchesNotFound, type NotFoundSignature } from '../../../src/sources/http.js';
 import {
   NOT_FOUND,
   npmDownloadsSchema,
@@ -302,19 +305,52 @@ describe('not-found signatures (M3-AC1.5)', () => {
     expect(provenanceCacheSchema.safeParse({ hasProvenance: false }).success).toBe(false);
   });
 
-  it('M3-AC1.3 unconfirmed endpoints have no signature (safe default)', () => {
-    expect(Object.keys(NOT_FOUND).sort()).toEqual([
-      'npmPackument',
-      'npmVersion',
-      'pypiIntegrity',
-      'pypiProject',
-      'pypiRelease',
-    ]);
-    for (const sig of Object.values(NOT_FOUND)) {
-      if (sig !== null) {
-        expect(typeof sig.key).toBe('string');
-        expect(typeof sig.value).toBe('string');
-      }
+  it('M3-AC1.3 signatures match the bodies recorded on 2026-12-13', () => {
+    const dir = join(import.meta.dirname, '..', '..', 'fixtures', 'sources', '2026-12-13');
+    const recorded = (rel: string) => {
+      const meta = JSON.parse(readFileSync(join(dir, `${rel}.meta.json`), 'utf8')) as {
+        status: number;
+        contentType: string;
+      };
+      return { meta, body: readFileSync(join(dir, rel)) };
+    };
+    const cases: [string, NotFoundSignature][] = [
+      ['npm/this-package-does-not-exist-zz9q.json', NOT_FOUND.npmPackument],
+      ['npm/left-pad/9.9.9.json', NOT_FOUND.npmVersion('9.9.9')],
+      ['pypi/this-package-does-not-exist-zz9q.json', NOT_FOUND.pypiProject],
+      ['pypi/requests/0.0.0.json', NOT_FOUND.pypiRelease],
+      [
+        'integrity/requests/2.19.0/requests-2.19.0-py2.py3-none-any.whl.json',
+        NOT_FOUND.pypiIntegrity('requests-2.19.0-py2.py3-none-any.whl'),
+      ],
+    ];
+    for (const [rel, sig] of cases) {
+      const { meta, body } = recorded(rel);
+      expect(meta.status, rel).toBe(404);
+      expect(matchesNotFound(sig, meta.contentType, body), rel).toBe(true);
     }
+    // Per-call signatures echo the request exactly.
+    expect(
+      matchesNotFound(
+        NOT_FOUND.npmVersion('9.9.8'),
+        'application/json',
+        recorded('npm/left-pad/9.9.9.json').body,
+      ),
+    ).toBe(false);
+    expect(
+      matchesNotFound(
+        NOT_FOUND.pypiIntegrity('other.whl'),
+        'application/json',
+        recorded('integrity/requests/2.19.0/requests-2.19.0-py2.py3-none-any.whl.json').body,
+      ),
+    ).toBe(false);
+    // The npm downloads 404 is not a registry answer and has no signature.
+    expect(
+      matchesNotFound(
+        NOT_FOUND.npmPackument,
+        'application/json',
+        recorded('npmdl/this-package-does-not-exist-zz9q.json').body,
+      ),
+    ).toBe(false);
   });
 });

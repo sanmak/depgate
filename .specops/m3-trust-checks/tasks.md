@@ -17,7 +17,7 @@ Tests come first for the HTTP client change, registry schemas, distance and ever
 
 | Blocker | Resolution Type | Resolution Detail | Date |
 | ------- | --------------- | ----------------- | ---- |
-| Task 2: no sandbox route to npm/PyPI | external action | Recorder `--m3` written; maintainer to run `node scripts/record-fixtures.mjs --m3` | pending |
+| Task 2: no sandbox route to npm/PyPI | external action | Maintainer ran `node scripts/record-fixtures.mjs --m3`; 42 files committed with SHA-256; signatures set from the 404 bodies (string form approved) | 2026-12-13 |
 
 ## Task Breakdown
 
@@ -51,12 +51,12 @@ Tests come first for the HTTP client change, registry schemas, distance and ever
 
 ### Task 2: Live verification probe and recorded fixtures (maintainer run)
 
-**Status:** Blocked
+**Status:** Completed
 **Estimated Effort:** M
 **Dependencies:** Task 1
 **Priority:** High
 **IssueID:** #38
-**Blocker:** The agent sandbox has no route to the registries; the maintainer runs the recorder.
+**Blocker:** None
 
 **Description:** Verify the facts marked **probe** in design.md and record real responses.
 
@@ -75,9 +75,9 @@ Tests come first for the HTTP client change, registry schemas, distance and ever
 
 **Acceptance Criteria:**
 
-- [ ] M3-AC8.2 recorded fixtures present, hashed, integrity-tested
-- [ ] Every **probe** row confirmed or the spec revised
-- [ ] Only public package names, versions and file names sent
+- [x] M3-AC8.2 recorded fixtures present, hashed, integrity-tested
+- [x] Every **probe** row confirmed or the spec revised
+- [x] Only public package names, versions and file names sent
 
 **Files to Modify:** `scripts/record-fixtures.mjs`, `test/fixtures/sources/<date>/…`, `test/fixtures/SOURCES.md`, `.specops/m3-trust-checks/design.md`, `DECISIONS.md`
 

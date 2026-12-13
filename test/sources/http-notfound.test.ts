@@ -165,6 +165,23 @@ describe('clean 404 (M3-AC1.3)', () => {
     });
   });
 
+  it('M3-AC1.3 a string signature matches only that exact JSON string', async () => {
+    const STR: NotFoundSignature = { string: 'version not found: 9.9.9' };
+    const ok = client(() => notFound('"version not found: 9.9.9"'));
+    expect(await ok.getJsonOrNotFound(URL_NPM, schema, STR)).toEqual({ ok: false, notFound: true });
+    for (const body of [
+      '"version not found: 9.9.8"',
+      '{"string":"version not found: 9.9.9"}',
+      '"version not found: 9.9.9 "',
+    ]) {
+      const http = client(() => notFound(body));
+      expect(await http.getJsonOrNotFound(URL_NPM, schema, STR), body).toEqual({
+        ok: false,
+        cause: 'http-404',
+      });
+    }
+  });
+
   it('M3-AC1.3 a null signature never matches', async () => {
     const http = client(() => notFound('{"error":"Not found"}'));
     expect(await http.getJsonOrNotFound(URL_NPM, schema, null)).toEqual({

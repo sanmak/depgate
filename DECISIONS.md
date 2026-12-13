@@ -20,13 +20,35 @@ Checked against the current docs and live GETs (web fetch) on 2026-12-12. Rows m
 | `GET https://pypi.org/pypi/{name}/{version}/json`                          | That release's `urls` only.                                                                                                                                                                                                                                                                                                                          | same                                                                                                          |
 | `GET https://pypi.org/integrity/{project}/{version}/{filename}/provenance` | 200 `{version: 1, attestation_bundles}`; 404 "file has no provenance"; 403 temporarily disabled. The JSON and Simple APIs have no provenance field.                                                                                                                                                                                                  | [Integrity API](https://docs.pypi.org/api/integrity/)                                                         |
 
+**Probe results** (maintainer run of `node scripts/record-fixtures.mjs --m3`, 2026-12-13; fixtures and SHA-256 in `test/fixtures/SOURCES.md`):
+
+- **npm 404s:**
+  - unknown package: `application/json` `{"error":"Not found"}`;
+  - missing version (`/left-pad/9.9.9`): the JSON string `"version not found: 9.9.9"`.
+- **Abbreviated packument:** served as `application/vnd.npm.install-v1+json`, with no `time` and no `scripts`. This confirms D1.
+- **npm downloads 404:** `{"error":"package <name> not found"}`. It never feeds `not-found`.
+- **PyPI 404s:**
+  - unknown project and missing release: `{"message": "Not Found"}`;
+  - file without PEP 740 provenance: `{"message":"No provenance available for <filename>"}`;
+  - a file with provenance (`sigstore` 4.6.0 wheel) returns 200.
+- **PyPI name normalisation:** `pypi.org/pypi/Requests/json` returns 200 with no redirect.
+- **npm list source:** `packages.ecosyste.ms` pages to `per_page=1000`, allows 5 000 requests an hour, and its `downloads` field is monthly. depgate refreshes weekly counts from `api.npmjs.org`.
+- **PyPI list source:** hugovk returns 15 000 rows (`last_update` 2026-12-01).
+
 ### Decisions
 
 - **No new dependency.** The distance function, popular-list loader, registry schemas and projections are built in. `zod` and `@rollup/plugin-json` are already present.
 - **npm: full packument, not the abbreviated form** (design D1). The abbreviated form has no publish times and no scripts. A packument over the 20 MiB cap falls back to per-version manifests, and `new-package`/`fresh-version` become `unknown`.
 - **PyPI: `releases` from the project JSON** (D3). It is deprecated but is the only single call with every version's upload time. If PyPI drops it, `fresh-version` falls back to the release JSON and `new-package` becomes `unknown` until a follow-up moves to the Index API.
 - **PyPI PEP 740 through the integrity endpoint** (D4), beyond SPEC §5's "warn (npm)", at the maintainer's request. It applies only to changed packages, with at most 20 files per version and 200 requests per run.
-- **Clean 404 only** (D5). `not-found` needs all of the following: hop 0 (no redirect), status 404, `application/json`, a body of at most 4 KiB, and a body that is exactly the endpoint's single-key signature. An endpoint without a confirmed signature never produces `not-found`, and no 404 is cached. This matters because `not-found` blocks in M4.
+- **Clean 404 only** (D5). `not-found` needs all of the following: hop 0 (no redirect), status 404, `application/json`, a body of at most 4 KiB, and a body that is exactly the endpoint's single-key signature. An endpoint without a confirmed signature never produces `not-found`, and no 404 is cached. This matters because `not-found` blocks in M4. Signatures confirmed from the recordings:
+  - npm packument: `{error: "Not found"}`;
+  - PyPI project and release: `{message: "Not Found"}`;
+  - npm missing version: the exact JSON string `version not found: <requested version>` (a string form, approved by the maintainer on 2026-12-13);
+  - PyPI integrity: `{message: "No provenance available for <requested file>"}`, built per request.
+
+  Both per-request forms echo the request exactly.
+
 - **Missing version confirmed by a second clean 404** (D6), from `/{name}/{version}` or `/pypi/{name}/{version}/json`. It is reported as `not-found` at level `version`; M4 decides whether that blocks.
 - **Private registries, git and URLs are not looked up** (D7). Their names never reach npm or PyPI, and the registry checks are `unknown (private-source)`, never `passed`. `malicious` and the name-only typosquat check still run. The PR controls this field, so M4 must decide how to warn.
 - **SPEC §5 typosquat changed** (D8):

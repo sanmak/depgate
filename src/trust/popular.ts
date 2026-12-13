@@ -95,7 +95,8 @@ export const PYPI_SOURCE = 'https://hugovk.dev/top-pypi-packages/top-pypi-packag
 export const NPM_SOURCE =
   'https://packages.ecosyste.ms/api/v1/registries/npmjs.org/packages?sort=downloads&order=desc';
 const NPM_DOWNLOADS = 'https://api.npmjs.org/downloads/point/last-week/';
-const NPM_PAGE_SIZE = 100;
+const NPM_PAGE_SIZE = 1000;
+const PARALLEL = 8;
 const NPM_CANDIDATES = 6000;
 const BULK = 128;
 
@@ -175,9 +176,14 @@ export async function buildNpm(fetchJson: FetchJson, retrieved: string): Promise
     for (const [name, value] of Object.entries(bulkSchema.parse(raw)))
       if (value !== null) entries.push({ name, downloads: value.downloads });
   }
-  for (const name of names.filter((n) => n.startsWith('@'))) {
-    const value = pointSchema.parse(await fetchJson(`${NPM_DOWNLOADS}${name}`));
-    entries.push({ name, downloads: value.downloads });
+  const scoped = names.filter((n) => n.startsWith('@'));
+  for (let i = 0; i < scoped.length; i += PARALLEL) {
+    const batch = scoped.slice(i, i + PARALLEL);
+    const values = await Promise.all(
+      batch.map(async (name) => pointSchema.parse(await fetchJson(`${NPM_DOWNLOADS}${name}`))),
+    );
+    for (const [j, value] of values.entries())
+      entries.push({ name: batch[j] ?? '', downloads: value.downloads });
   }
   return finish('npm', entries, NPM_SOURCE, retrieved, 'last-week');
 }
