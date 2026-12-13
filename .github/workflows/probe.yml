@@ -1,0 +1,44 @@
+name: probe
+# Temporary, for #66. Never merged.
+on:
+  pull_request:
+
+permissions: {}
+
+jobs:
+  comments:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    # Exactly the permissions of the minimal depgate workflow, so a pass proves they are enough.
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - run: node scripts/probe-m5.mjs comments
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.number }}
+
+  sarif:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - id: write
+        run: node scripts/probe-m5.mjs sarif-write
+      - uses: github/codeql-action/upload-sarif@v4.39.6
+        with:
+          sarif_file: ${{ steps.write.outputs.sarif-file }}
+          category: depgate-probe
+      - run: node scripts/probe-m5.mjs sarif-read
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.number }}
