@@ -36,7 +36,7 @@
       "specType": "feature",
       "number": 4,
       "decision": "Tag refs in workflows, SHAs in actions.lock",
-      "rationale": "gh actions-lock rewrites SHA refs; runner enforcement plus --verify give the same pinning (maintainer decision, SPEC.md \u00a710 updated)",
+      "rationale": "gh actions-lock rewrites SHA refs; runner enforcement plus --verify give the same pinning (maintainer decision, SPEC.md §10 updated)",
       "task": "Task 7",
       "date": "2026-12-12",
       "completedAt": "2026-12-12T06:13:20Z"
@@ -175,7 +175,7 @@
       "specId": "m2-vuln-data",
       "specType": "feature",
       "number": 4,
-      "decision": "Per-advisory fix plus fixAll (SPEC \u00a74 edit)",
+      "decision": "Per-advisory fix plus fixAll (SPEC §4 edit)",
       "rationale": "lodash@4.17.15 has five advisories with different fixes; M4/M5 choose",
       "task": "Task 7",
       "date": "2026-12-12",
@@ -210,6 +210,46 @@
       "task": "Remediation",
       "date": "2026-12-12",
       "completedAt": "2026-12-12T17:48:43Z"
+    },
+    {
+      "specId": "m3-trust-checks",
+      "specType": "feature",
+      "number": 1,
+      "decision": "not-found only from a clean 404 with an exact recorded signature; never cached",
+      "rationale": "not-found blocks in M4; outages, rate limits, redirects and caches must never block (D5)",
+      "task": "Design",
+      "date": "2026-12-13",
+      "completedAt": "2026-12-13T06:48:51Z"
+    },
+    {
+      "specId": "m3-trust-checks",
+      "specType": "feature",
+      "number": 2,
+      "decision": "Private-registry, git and URL changes are not looked up; registry checks unknown, never passed",
+      "rationale": "Keeps internal names private; the field is PR-controlled, so M4 must warn (D7)",
+      "task": "Design",
+      "date": "2026-12-13",
+      "completedAt": "2026-12-13T06:48:51Z"
+    },
+    {
+      "specId": "m3-trust-checks",
+      "specType": "feature",
+      "number": 3,
+      "decision": "npm popular-list downloads estimated from ecosyste.ms monthly counts",
+      "rationale": "Per-name refetch from api.npmjs.org was rate-limited and never finished (rev 3b)",
+      "task": "Remediation",
+      "date": "2026-12-13",
+      "completedAt": "2026-12-13T06:48:51Z"
+    },
+    {
+      "specId": "m3-trust-checks",
+      "specType": "feature",
+      "number": 4,
+      "decision": "Per-version manifests must carry the requested name and version; '.'/'..' never requested",
+      "rationale": "A lockfile version '..' resolved to the registry root and 'latest' to another version (Phase 4 FD-2)",
+      "task": "Remediation",
+      "date": "2026-12-13",
+      "completedAt": "2026-12-13T06:48:51Z"
     }
   ]
 }

@@ -13,3 +13,15 @@ Detects changed lockfiles in six families, reads base (merge base) and head via 
 ### m2-vuln-data (feature) — 2026-12-12
 
 Vulnerability data for every changed package: an allowlisting HTTP client (api.osv.dev, api.first.org, www.cisa.gov; manual redirects, 10 s per attempt, 20 MiB decoded cap, retries, breaker, 120 s deadline) behind the single `fetch` call site `src/sources/transport.ts`; OSV querybatch + vulns (incl. MAL-), KEV and EPSS joined on CVE aliases; built CVSS v2/v3/v4 and SemVer/PEP 440 ordering; per-advisory fix plus `fixAll`; memory-only cache revalidated with the live schemas. 14/14 tasks, 52 criteria, 852 tests; Phase 4 passed on iteration 1 (7/8/8/8), four non-blocking findings fixed. Real responses recorded by the maintainer on 2026-12-12 (the agent sandbox cannot reach the APIs). Decision stays `allow` until M4.
+
+### m3-trust-checks (feature) — 2026-12-13
+
+The nine SPEC §5 trust checks for every added or changed package.
+- **Registry sources:** npm (full packument; per-version manifest when over the cap or to confirm a missing version; weekly downloads) and PyPI (project JSON `releases`, release JSON, PEP 740 integrity), through the M2 client.
+- **`not-found`:** only from a clean 404 (hop 0, JSON, ≤ 4 KiB, exact recorded signature), never cached.
+- **Private, git and URL sources:** never sent to npm or PyPI; their registry checks are `unknown (private-source)`.
+- **Typosquat / did-you-mean:** OSA distance against bundled top-5 000 lists (npm from ecosyste.ms, monthly counts converted to weekly; PyPI from hugovk); limit 1 for names of ≤ 4 characters.
+- **Cache:** projection cache revalidated on every read.
+- **Results:** 14/14 tasks, 64 criteria, 1 195 tests. Phase 4 passed iteration 1 (7/7/7/7); FD-2 (version path `..` / dist-tag substitution) and five more findings were fixed after the pass. The decision stays `allow` until M4.
+- **For M4:** whether `unknown (private-source)` warns; whether a version-level not-found blocks.
+

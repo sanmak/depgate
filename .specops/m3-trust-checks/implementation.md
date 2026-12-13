@@ -4,7 +4,13 @@ Spec: `m3-trust-checks` (feature) · Initiative: `depgate-v0.1` wave 3 · Branch
 
 ## Summary
 
-Not started (spec in review).
+Completed on 2026-12-13. The nine SPEC §5 trust checks run for every added or changed package:
+- npm and PyPI registry sources go through the M2 client; `not-found` comes only from a clean 404 with a recorded signature;
+- private, git and URL sources are not looked up and are reported `unknown`;
+- typosquat and did-you-mean use bundled top-5 000 lists;
+- results are logged next to M2's, and the decision stays `allow`.
+
+14/14 tasks, 64 criteria, 1 195 tests. Phase 4 passed on iteration 1 (7/7/7/7); its findings were fixed after the pass.
 
 ## Phase 1 Context Summary
 
@@ -49,6 +55,19 @@ Not started (spec in review).
 
 Also updated: `.specops/steering/structure.md` (`trust/`, `sources/registry/`, `data/`).
 
+## Phase 3 Completion Summary
+
+- Tasks 1–14 completed; issues #37–#50.
+- Maintainer actions:
+  - recorded registry fixtures (`record-fixtures.mjs --m3`, 42 files);
+  - `update-popular` (5 000 + 5 000 names, SHA-256 pinned);
+  - `test:live` 8/8.
+- Changes in flight, approved by the maintainer:
+  - a string-form not-found signature for npm's missing-version answer, and per-request signatures;
+  - npm popular-list downloads estimated from ecosyste.ms monthly counts (rev 3b);
+  - AC3.5 wording (rev 3c).
+- No new dependency.
+
 ## Decision Log
 
 | #   | Decision | Reason | Task |
@@ -74,9 +93,10 @@ Also updated: `.specops/steering/structure.md` (`trust/`, `sources/registry/`, `
 
 | Blocker | Status | Resolution |
 | ------- | ------ | ---------- |
-| No sandbox route to registries | open | Maintainer runs `record-fixtures.mjs --m3`, `update-popular`, `test:live` (Tasks 2, 7, 12) |
+| No sandbox route to registries | resolved | Maintainer ran `record-fixtures.mjs --m3`, `update-popular` and `test:live` (Tasks 2, 7, 12) |
 
 ## Session Log
 
 - 2026-12-12T18:15:57Z — Phase 1 and Phase 2 drafted.
 - 2026-12-12T18:30:33Z — Spec evaluation iterations 1–2; revision 3; in review.
+- 2026-12-13T06:48:51Z — Phase 3 complete (14/14); Phase 4 passed iteration 1 (7/7/7/7, no P0/P1); findings FD-1, FD-2, FD-3, DF-1, CQ-2, TV-1 fixed; spec completed.

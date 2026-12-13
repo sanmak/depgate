@@ -376,3 +376,23 @@ P0/P1 persona findings: none.
 Scores: Functionality Depth 7, Design Fidelity 7, Code Quality 7, Test Verification 7. All four are identical, so they were re-evaluated: FD stays at 7 because the safety-critical not-found path has no defect found and the gaps are P2/P3; DF would be 8 without the undocumented deviations; TV would be 8 without the weak titles; CQ stays at 7 because of the single oversized module. The identical scores follow from the evidence, not from anchoring.
 
 **Verdict:** pass
+
+### Remediation after iteration 1 (2026-12-13, implementer)
+
+Iteration 1 passed. These findings were still fixed, each with tests, in commits `826bf00` and `c7430d6`:
+
+- **FD-2:**
+  - `.`/`..` versions are never requested.
+  - The npm per-version manifest must name the requested package and version.
+  - The PyPI release `info.version` must be PEP 440-equal to the requested version.
+- **FD-1:** rejected cache hits become `cache-rejected` diagnostics. This is tested with a poisoned "not found" entry.
+- **CQ-2:** lookups settle independently.
+- **TV-1:** added a deadline test with the real HTTP client, plus an explicit poisoned not-found cache test.
+- **FD-3 / DF-1:** the AC3.5 wording is amended (rev 3c), and Deviations rows were added for D12, AC3.5, the identity check and the test-only signature hook (DF-2).
+- **Advisory:** script names are sanitised in the log.
+- **Also:** `data/` is now Prettier-ignored and has `-text` set (byte-exact, SHA-pinned).
+
+Deferred: CQ-1 (`src/trust/index.ts` size) is left as is; it is cohesive orchestration. The Prettier-ignore change is outside the evaluated diff and aligns with learning L-m1-lockfile-diff-3.
+
+After the fixes, `npm run all` (maintainer environment) passes: 54 files and 1 195 tests, coverage `src/trust` at 96.2 / 91.1 / 96.6 / 97.5, and every dist smoke check ok, including M3. `npm run test:live` (maintainer) passes 8 of 8.
+

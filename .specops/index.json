@@ -28,10 +28,10 @@
   {
     "id": "m3-trust-checks",
     "type": "feature",
-    "status": "implementing",
-    "version": 3,
+    "status": "completed",
+    "version": 4,
     "author": "sanmak",
-    "updated": "2026-12-13T02:50:09Z",
+    "updated": "2026-12-13T06:48:51Z",
     "partOf": "depgate-v0.1"
   }
 ]

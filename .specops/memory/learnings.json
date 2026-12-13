@@ -102,6 +102,45 @@
       "supersededBy": null,
       "discoveredAt": "2026-12-12T10:14:16Z",
       "resolvedAt": "2026-12-12T10:14:16Z"
+    },
+    {
+      "id": "L-m3-trust-checks-1",
+      "specId": "m3-trust-checks",
+      "category": "security",
+      "severity": "high",
+      "description": "Lockfile versions are interpolated into registry URL paths; encodeURIComponent leaves '.' and '..' intact, so a version '..' resolved to the registry root and a dist-tag ('latest') returned another version's manifest, both accepted as data for the requested version.",
+      "resolution": "Refuse '.'/'..' segments before any request and require the response to identify the requested name and version.",
+      "preventionRule": "Whenever a PR-controlled value becomes a URL path segment, reject dot segments and verify the response's own identity fields match the request.",
+      "affectedFiles": [
+        "src/sources/registry/npm.ts",
+        "src/sources/registry/pypi.ts",
+        "src/sources/registry/schemas.ts"
+      ],
+      "reconsiderWhen": [],
+      "supersedes": null,
+      "supersededBy": null,
+      "discoveredAt": "2026-12-13T06:48:51Z",
+      "resolvedAt": "2026-12-13T06:48:51Z"
+    },
+    {
+      "id": "L-m3-trust-checks-2",
+      "specId": "m3-trust-checks",
+      "category": "reliability",
+      "severity": "medium",
+      "description": "A maintainer script that made one request per scoped npm name (bulk downloads queries reject scoped names) was rate-limited with 429 and no Retry-After and never finished; three tuning rounds did not fix it.",
+      "resolution": "Use a source that already carries the data (ecosyste.ms monthly downloads, converted), cutting thousands of requests to about 7.",
+      "preventionRule": "Before writing a per-item fetch loop against a public API, count the requests at full scale and prefer a bulk source; tune pacing only as a last resort.",
+      "affectedFiles": [
+        "src/trust/popular.ts",
+        "scripts/update-popular.ts"
+      ],
+      "reconsiderWhen": [
+        "api.npmjs.org bulk queries accept scoped names"
+      ],
+      "supersedes": null,
+      "supersededBy": null,
+      "discoveredAt": "2026-12-13T06:48:51Z",
+      "resolvedAt": "2026-12-13T06:48:51Z"
     }
   ]
 }
