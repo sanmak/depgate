@@ -103,6 +103,15 @@ The MAL sample is `MAL-2025-20690` (npm `flatmap-stream@0.1.1`). Its query also 
 | `sources/2026-12-12/kev/known_exploited_vulnerabilities.json` | GET https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json | KEV feed | 2026-12-12 | `efe803f6ad8c0da7e5989c87c658b3ebc656f59d9b9bbc47e84506ddfc232c22` |
 | `sources/2026-12-12/epss/epss-lodash.json` | GET https://api.first.org/data/v1/epss?cve=CVE-2020-28500,CVE-2020-8203,CVE-2021-23337,CVE-2025-13465,CVE-2026-2950,CVE-2026-4800 | EPSS for 6 CVEs (6 scored) | 2026-12-12 | `9ed24551fac0f2e7333305864687c45d7d68edca4f5ce79c6abafe96474cc0ef` |
 
+### M4 GitHub responses (2026-12-13)
+
+Recorded on 2026-12-13 by `node scripts/record-fixtures.mjs --m4 sanmak/depgate 63`, after `depgate:accept-risk` was added, removed and added again on PR #63. Reduced to the fields depgate reads, so these are not byte-for-byte copies. `committed` events have no `id`, `actor` or `created_at`.
+
+| File | Request | What | Date | SHA-256 |
+| --- | --- | --- | --- | --- |
+| `sources/2026-12-13/github/labels.json` | GET https://api.github.com/repos/sanmak/depgate/issues/63/labels?per_page=100&page=1 | PR labels, reduced to the fields read | 2026-12-13 | `9c44dfa4c3f83012ba18e6862fee97e0ee2c4730b3712eb07d887d6138d9d163` |
+| `sources/2026-12-13/github/timeline.json` | GET https://api.github.com/repos/sanmak/depgate/issues/63/timeline?per_page=100&page=1 | PR timeline, reduced to the fields read | 2026-12-13 | `d1eda1064e037dc9e635d931a020b3da2224a1464f4c56c33cac4970633cccf3` |
+
 ### M3 registry responses (2026-12-13)
 
 Recorded on 2026-12-13 by `node scripts/record-fixtures.mjs --m3` (maintainer-run). Each body is stored byte for byte with a `.meta.json` sidecar holding the response status, content type and `Location` (redirects were recorded, never followed). Only public package names, versions and PyPI file names were sent. Notable facts: the npm packument 404 is `application/json` `{"error":"Not found"}`; the npm missing-version 404 is the JSON string `"version not found: 9.9.9"`; PyPI project and release 404s are `{"message": "Not Found"}`; the PEP 740 404 is `{"message":"No provenance available for <filename>"}`; the abbreviated packument has no `time` or `scripts`; `pypi.org/pypi/Requests/json` answers 200 with no redirect. `test/sources/registry/recorded.test.ts` runs the npm and PyPI sources over these files.

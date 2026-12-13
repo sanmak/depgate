@@ -92,7 +92,7 @@ describe('run', () => {
 
   it('AC7.1 AC6.4 defaults to warn mode, allows, and sets all three outputs', async () => {
     const result = await run({ GITHUB_EVENT_NAME: 'push' });
-    expect(result.decision).toBe('allow');
+    expect(result?.decision).toBe('allow');
     expect(core.setOutput).toHaveBeenCalledWith('decision', 'allow');
     expect(core.setOutput).toHaveBeenCalledWith('blocked-count', 0);
     expect(core.setOutput).toHaveBeenCalledWith('warned-count', 0);
@@ -146,7 +146,7 @@ describe('run', () => {
     // (the global fetch throws in tests, which would surface as a diagnostic).
     const result = await run(prEnv(r, base, head), { parse: inProcessParse() });
     const elapsed = performance.now() - started;
-    expect(result.decision).toBe('allow');
+    expect(result?.decision).toBe('allow');
     expect(core.startGroup).not.toHaveBeenCalled();
     expect(logLines()).toContain('depgate: no supported lockfile changed.');
     expect(elapsed).toBeLessThan(1500);
@@ -187,8 +187,9 @@ describe('run', () => {
     expect(vi.mocked(core.startGroup).mock.calls.map((c) => c[0])).toEqual([
       'depgate: lockfile changes',
       'depgate: trust checks',
+      'depgate: decision',
     ]);
-    expect(core.endGroup).toHaveBeenCalledTimes(2);
+    expect(core.endGroup).toHaveBeenCalledTimes(3);
     const lines = logLines();
     expect(
       lines.some((l) =>
@@ -259,9 +260,10 @@ describe('run', () => {
       ...trustStub,
     });
 
-    expect(result.decision).toBe('allow');
+    // CVSS 7.2 without an EPSS score: a warning since M4.
+    expect(result?.decision).toBe('warn');
     expect(core.setOutput).toHaveBeenCalledWith('blocked-count', 0);
-    expect(core.setOutput).toHaveBeenCalledWith('warned-count', 0);
+    expect(core.setOutput).toHaveBeenCalledWith('warned-count', 1);
     expect(core.startGroup).toHaveBeenCalledWith('depgate: vulnerability data');
     const lines = logLines();
     expect(lines).toContain(
@@ -277,7 +279,7 @@ describe('run', () => {
     for (const line of lines) expect(line.startsWith('depgate: ')).toBe(true);
   });
 
-  it('M2-AC6.4 diagnostics are logged when OSV is unreachable, and the run still allows', async () => {
+  it('M2-AC6.4 diagnostics are logged when OSV is unreachable, and the run still passes', async () => {
     const r = new TempRepo();
     repos.push(r);
     const base = r.commit('empty');
@@ -294,13 +296,14 @@ describe('run', () => {
       lookup: (changes) => lookupVulnerabilities(changes, { http }),
       ...trustStub,
     });
-    expect(result.decision).toBe('allow');
+    expect(result?.decision).toBe('warn');
+    expect(core.setFailed).not.toHaveBeenCalled();
     expect(logLines()).toContain(
       'depgate: osv-unavailable (osv, unverified, network): OSV lookup failed for 1 package (network); vulnerabilities could not be verified',
     );
   });
 
-  it('M3-AC7.3 M2 and registry lookups run concurrently; trust results are logged; still allow', async () => {
+  it('M3-AC7.3 M2 and registry lookups run concurrently; trust results are logged', async () => {
     const r = new TempRepo();
     repos.push(r);
     const base = r.commit('empty');
@@ -352,6 +355,7 @@ describe('run', () => {
       lookup,
       registry,
       popular: POPULAR,
+      override: async () => ({ status: 'absent' }),
       now: () => Date.parse('2026-12-13T00:00:00Z'),
     });
     expect(started.sort()).toEqual(['lookup', 'registry']);
@@ -360,15 +364,15 @@ describe('run', () => {
       freshVersionDays: 3,
       lowAdoptionWeekly: 100,
       allowScopes: [],
+      allowPackages: [],
     });
-    expect(result.decision).toBe('allow');
-    expect(core.setOutput).toHaveBeenCalledWith('blocked-count', 0);
-    expect(core.setOutput).toHaveBeenCalledWith('warned-count', 0);
+    // The missing package blocks since M4; the default `warn` mode does not fail the check.
+    expect(result?.decision).toBe('block');
+    expect(core.setFailed).not.toHaveBeenCalled();
     expect(core.startGroup).toHaveBeenCalledWith('depgate: trust checks');
     expect(logLines()).toContain(
       'depgate: not-found lodahs@1.0.0 in package-lock.json: package, did you mean lodash',
     );
-    expect(summary.addRaw).toHaveBeenCalledWith('✅ No new dependency risk found.', true);
   });
 
   it('M3-AC7.3 with no lockfile change nothing is looked up or logged for trust', async () => {

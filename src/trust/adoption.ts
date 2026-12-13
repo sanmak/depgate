@@ -2,14 +2,14 @@
 // `lowAdoptionWeekly` weekly downloads. Allow-listed scopes skip it.
 
 import type { TrustCheck } from '../types.js';
-import { allowScoped, notApplicable, packageGate, unknown, type RuleInput } from './rule.js';
+import { allowListed, notApplicable, packageGate, unknown, type RuleInput } from './rule.js';
 
 export function lowAdoption(input: RuleInput): TrustCheck {
   const rule = 'low-adoption';
   const { change } = input;
   if (change.pkg.ecosystem !== 'npm' || change.kind !== 'added') return notApplicable(rule);
-  if (allowScoped(input.change, input.opts))
-    return { rule, status: 'skipped', reason: 'allow-scope' };
+  const allowed = allowListed(input.change, input.opts);
+  if (allowed !== null) return { rule, status: 'skipped', reason: allowed };
   const pkg = packageGate(input, rule);
   if ('rule' in pkg) return pkg;
   if (pkg.weeklyDownloads === null) return unknown(rule, pkg.downloadsCause ?? 'internal');

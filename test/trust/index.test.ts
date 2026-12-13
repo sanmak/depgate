@@ -107,6 +107,7 @@ describe('options (M3-AC5.13, M3-AC5.14)', () => {
       freshVersionDays: 3,
       lowAdoptionWeekly: 100,
       allowScopes: [],
+      allowPackages: [],
     });
     expect(resolveOptions({ newPackageDays: 7 }).newPackageDays).toBe(7);
   });
@@ -267,6 +268,7 @@ describe('lookups (M3-AC1.7, M3-AC1.8, M3-AC1.9)', () => {
       getJson: () => aborted.then(() => ({ ok: false, cause: 'deadline' }) as const),
       postJson: () => aborted.then(() => ({ ok: false, cause: 'deadline' }) as const),
       getJsonOrNotFound: () => aborted.then(() => ({ ok: false, cause: 'deadline' }) as const),
+      getGitHubJson: () => Promise.resolve({ ok: false as const, cause: 'internal' as const }),
       abortAll: () => abort(),
     };
     const pending = fetchRegistryFacts(
@@ -335,6 +337,7 @@ describe('cache, isolation and the real deadline (M3-AC1.5, M3-AC1.6, M3-AC1.9, 
         url.endsWith('/bad')
           ? Promise.reject(new Error('boom'))
           : Promise.resolve({ ok: true, value: schema.parse(packument('good')) }),
+      getGitHubJson: () => Promise.resolve({ ok: false as const, cause: 'internal' as const }),
       abortAll: () => undefined,
     };
     const facts = await fetchRegistryFacts(
@@ -543,6 +546,7 @@ describe('diagnostics and failures (M3-AC1.4, M3-AC6.2, M3-AC7.5)', () => {
       getJson: () => Promise.reject(new Error('boom')),
       postJson: () => Promise.reject(new Error('boom')),
       getJsonOrNotFound: () => Promise.reject(new Error('boom')),
+      getGitHubJson: () => Promise.resolve({ ok: false as const, cause: 'internal' as const }),
       abortAll: () => undefined,
     };
     const c = change({ name: 'x', version: '1.0.0' });

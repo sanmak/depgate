@@ -4,7 +4,8 @@
 // a per-host circuit breaker, a run-wide abort (deadline), strict JSON + zod.
 // Failures are typed causes; nothing partially trusted is ever returned. M3 adds
 // getJsonOrNotFound: the only way to learn "this does not exist", and only from a
-// clean 404 (M3 design D5), because `not-found` blocks in M4.
+// clean 404 (M3 design D5), because `not-found` blocks in M4. M4 adds getGitHubJson,
+// the only method that sends a token: to api.github.com, refusing every redirect.
 
 import * as core from '@actions/core';
 import type { z } from 'zod';
@@ -12,7 +13,7 @@ import { sanitizeForLog } from '../report/sanitize.js';
 import type { SourceCause } from '../types.js';
 import { platformFetch, send, type SendInit } from './transport.js';
 
-/** Every host depgate may contact (M2 + M3). README "Network access" lists the same set (test-enforced). */
+/** Every host depgate may contact (M2 to M4). README "Network access" lists the same set (test-enforced). */
 export const ALLOWED_HOSTS: ReadonlySet<string> = Object.freeze(
   new Set([
     'api.osv.dev',
@@ -21,6 +22,7 @@ export const ALLOWED_HOSTS: ReadonlySet<string> = Object.freeze(
     'registry.npmjs.org',
     'api.npmjs.org',
     'pypi.org',
+    'api.github.com',
   ]),
 );
 
@@ -43,6 +45,8 @@ const MAX_RETRY_AFTER_MS = 10_000;
 const MAX_CONCURRENT = 8;
 const MAX_REDIRECTS = 3;
 const BREAKER_THRESHOLD = 5;
+const GITHUB_ORIGIN = 'https://api.github.com';
+const GITHUB_API_VERSION = '2026-03-10';
 const FIXED_HEADERS = { Accept: 'application/json', 'User-Agent': 'depgate' } as const;
 
 export type HttpResult<T> = { ok: true; value: T } | { ok: false; cause: SourceCause };
@@ -70,6 +74,15 @@ export interface HttpClient {
     schema: S,
     notFound: NotFoundSignature,
   ): Promise<HttpLookupResult<z.output<S>>>;
+  /**
+   * Authenticated GET on api.github.com (M4 design D11). `path` starts with `/`. Any
+   * redirect is refused, because the redirect loop would carry the token along.
+   */
+  getGitHubJson<S extends z.ZodType>(
+    path: string,
+    token: string,
+    schema: S,
+  ): Promise<HttpResult<z.output<S>>>;
   /** Aborts in-flight requests and fails all later ones with cause `deadline`. */
   abortAll(): void;
 }
@@ -241,7 +254,10 @@ export function createHttpClient(partial: Partial<HttpDeps> = {}): HttpClient {
         if ([301, 302, 303, 307, 308].includes(status)) {
           log(init.method, current, String(status), started, 0, attempt);
           const location = res.headers.get('location');
-          const next = location === null ? null : checkUrl(location, current);
+          const next =
+            location === null || 'Authorization' in request.headers
+              ? null
+              : checkUrl(location, current);
           if (next === null || !next.ok || hop + 1 > MAX_REDIRECTS) {
             return {
               ok: false,
@@ -370,6 +386,26 @@ export function createHttpClient(partial: Partial<HttpDeps> = {}): HttpClient {
           schema,
         ),
       ),
+    getGitHubJson: async (path, token, schema) => {
+      const url = URL.parse(path, GITHUB_ORIGIN);
+      if (!path.startsWith('/') || url?.origin !== GITHUB_ORIGIN)
+        return { ok: false, cause: 'host-refused' };
+      return plain(
+        await request(
+          url.href,
+          {
+            method: 'GET',
+            headers: {
+              ...FIXED_HEADERS,
+              Accept: 'application/vnd.github+json',
+              'X-GitHub-Api-Version': GITHUB_API_VERSION,
+              Authorization: `Bearer ${token}`,
+            },
+          },
+          schema,
+        ),
+      );
+    },
     abortAll: () => run.abort(),
   };
 }

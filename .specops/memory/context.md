@@ -25,3 +25,14 @@ The nine SPEC §5 trust checks for every added or changed package.
 - **Results:** 14/14 tasks, 64 criteria, 1 195 tests. Phase 4 passed iteration 1 (7/7/7/7); FD-2 (version path `..` / dist-tag substitution) and five more findings were fixed after the pass. The decision stays `allow` until M4.
 - **For M4:** whether `unknown (private-source)` warns; whether a version-level not-found blocks.
 
+
+### m4-policy (feature) — 2026-12-13
+
+Turns the M2 and M3 data into findings and one decision (block, warn, allow); `enforce` fails the check on a block.
+- **Config:** `.github/depgate.yml` from the base branch tip, strict schema. An unreadable config fails the run.
+- **Never downgraded or ignored:** `malicious` and `not-found`. Private, git and URL sources warn and never block.
+- **`fail-closed`:** any failure that could hide a block becomes a block, including an unconfirmed version of an added package.
+- **Label `depgate:accept-risk`:** read from the GitHub labels and timeline endpoints; `pull-requests: read` is enough. Unverified means the blocks stay.
+- **Results:** 11/11 tasks, 71 criteria, 1 446 tests. The evaluation was an inline self-check.
+- **For M5:** render `PolicyResult` (findings, ignored, override, downgrades). Reasons are raw text and must go through the sanitiser.
+- **For M6:** threat model must cover stale and self-applied labels, and allow-listed packages that change registry.

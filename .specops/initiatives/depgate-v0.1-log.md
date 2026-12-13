@@ -22,3 +22,8 @@
 | 2026-12-13T02:49:53Z | m3-trust-checks | approved | Self-approved as-is; issues #37–#50 |
 | 2026-12-13T02:50:09Z | m3-trust-checks | implementing | Phase 3 started (Task 1) |
 | 2026-12-13T06:48:51Z | m3-trust-checks | completed | 14/14 tasks; Phase 4 passed iteration 1 (7/7/7/7); 6 findings fixed; next: m4-policy (wave 4) |
+| 2026-12-13T13:20:00Z | m4-policy | dispatched | Wave 4, deps met: m3-trust-checks completed; GitHub endpoints verified in docs; permission probe left to the maintainer |
+| 2026-12-13T13:20:00Z | m4-policy | in-review | Spec eval passed (iteration 1, inline, 8/7/8/7); awaiting approval |
+| 2026-12-13T13:22:39Z | m4-policy | approved | Self-approved as-is; issues #52–#62 |
+| 2026-12-13T13:22:39Z | m4-policy | implementing | Phase 3 started (Task 1) |
+| 2026-12-13T13:56:36Z | m4-policy | completed | 11/11 tasks; Phase 4 passed iteration 1 (inline self-check, 8/7/8/7); next: m5-reporting (wave 5) |

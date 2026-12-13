@@ -5,7 +5,7 @@
 import type { PopularMatch, TrustCheck } from '../types.js';
 import { limitFor, osaDistance } from './distance.js';
 import { normaliseForMatch, type PopularEcosystem, type PopularList } from './popular.js';
-import { allowScoped, notApplicable, unknown, type RuleInput } from './rule.js';
+import { allowListed, notApplicable, unknown, type RuleInput } from './rule.js';
 
 const MAX_TARGETS = 3;
 /** npm: a target only if the candidate has < 1 % of its weekly downloads. */
@@ -66,8 +66,8 @@ export function typosquat(input: RuleInput): TrustCheck {
   const rule = 'typosquat';
   if (input.change.kind !== 'added') return notApplicable(rule);
   if (input.pkg?.status === 'not-found') return { rule, status: 'skipped', reason: 'not-found' };
-  if (allowScoped(input.change, input.opts))
-    return { rule, status: 'skipped', reason: 'allow-scope' };
+  const allowed = allowListed(input.change, input.opts);
+  if (allowed !== null) return { rule, status: 'skipped', reason: allowed };
   if (input.popular === null) return unknown(rule, 'schema');
 
   let matches = nearMatches(input.popular, input.change.pkg.name);

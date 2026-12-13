@@ -19,6 +19,8 @@ export interface RawDiffEntry {
 
 export interface Git {
   mergeBase(a: string, b: string): Promise<string>;
+  /** Throws GitError when the commit is not in the checkout (e.g. a shallow clone). */
+  assertCommit(sha: string): Promise<void>;
   diffRaw(from: string, to: string): Promise<RawDiffEntry[]>;
   /** Blob size in bytes, or null if the path does not exist at that commit. */
   blobSize(sha: string, path: string): Promise<number | null>;
@@ -115,6 +117,16 @@ export function createGit(cwd: string, exec: ExecFn = getExecOutput): Git {
       const sha = out.stdout.trim();
       assertSha(sha);
       return sha;
+    },
+
+    async assertCommit(sha) {
+      assertSha(sha);
+      const out = await run(['cat-file', '-e', `${sha}^{commit}`]);
+      if (out.exitCode !== 0)
+        throw new GitError(
+          `commit ${sha} is not available`,
+          'The base or head commit is missing. Use actions/checkout with fetch-depth: 0.',
+        );
     },
 
     async diffRaw(from, to) {

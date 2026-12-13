@@ -46,9 +46,10 @@ const notFound = (body: string, contentType = 'application/json') =>
   new Response(body, { status: 404, headers: { 'content-type': contentType } });
 
 describe('allowlist (M3-AC1.1)', () => {
-  it('M3-AC1.1 adds exactly the three registry hosts to the M2 hosts', () => {
+  it('M3-AC1.1 M4-AC6.6 the allowlist is the M2 hosts, the three registries and the GitHub API', () => {
     expect([...ALLOWED_HOSTS].sort()).toEqual([
       'api.first.org',
+      'api.github.com',
       'api.npmjs.org',
       'api.osv.dev',
       'pypi.org',

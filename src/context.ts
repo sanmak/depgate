@@ -3,13 +3,26 @@
 
 import { readFileSync, statSync } from 'node:fs';
 import { MAX_EVENT_BYTES } from './lockfiles/limits.js';
-import { getRecord, getString } from './lockfiles/guards.js';
+import { getRecord, getString, own } from './lockfiles/guards.js';
 import { parseJsonSafe } from './lockfiles/safe-json.js';
 
+/** Two path segments, neither `.` nor `..`: the value becomes part of an API path (M4 D11). */
+const REPOSITORY = /^[A-Za-z0-9_.-]{1,100}\/(?!\.{1,2}$)[A-Za-z0-9_.-]{1,100}$/;
 const SHA = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
 
 export type PullRequestContext =
-  { kind: 'pr'; baseSha: string; headSha: string } | { kind: 'skip'; reason: string };
+  | {
+      kind: 'pr';
+      baseSha: string;
+      headSha: string;
+      /** `owner/repo` of the base repository, or null when missing or malformed. */
+      repository: string | null;
+      number: number | null;
+    }
+  /** Not a pull request (or the refused pull_request_target): nothing to check. */
+  | { kind: 'skip'; reason: string }
+  /** A pull request whose payload cannot be used: "could not verify" (M4-AC4.9). */
+  | { kind: 'unreadable'; reason: string };
 
 export interface EventFiles {
   size(path: string): number;
@@ -41,22 +54,31 @@ export function readPullRequest(
   }
 
   const path = env.GITHUB_EVENT_PATH;
-  if (!path) return { kind: 'skip', reason: 'GITHUB_EVENT_PATH is not set.' };
+  if (!path) return { kind: 'unreadable', reason: 'GITHUB_EVENT_PATH is not set.' };
 
   let payload: unknown;
   try {
     if (files.size(path) > MAX_EVENT_BYTES)
-      return { kind: 'skip', reason: 'event payload is too large.' };
+      return { kind: 'unreadable', reason: 'event payload is too large.' };
     payload = parseJsonSafe(files.read(path));
   } catch {
-    return { kind: 'skip', reason: 'event payload could not be read.' };
+    return { kind: 'unreadable', reason: 'event payload could not be read.' };
   }
 
   const pr = getRecord(payload, 'pull_request');
   const baseSha = getString(getRecord(pr, 'base'), 'sha') ?? '';
   const headSha = getString(getRecord(pr, 'head'), 'sha') ?? '';
   if (!SHA.test(baseSha) || !SHA.test(headSha)) {
-    return { kind: 'skip', reason: 'event payload has no valid base/head commit SHA.' };
+    return { kind: 'unreadable', reason: 'event payload has no valid base/head commit SHA.' };
   }
-  return { kind: 'pr', baseSha, headSha };
+  const repository = env.GITHUB_REPOSITORY ?? '';
+  const number = own(pr, 'number');
+  return {
+    kind: 'pr',
+    baseSha,
+    headSha,
+    repository: REPOSITORY.test(repository) && !/^\.{1,2}\//.test(repository) ? repository : null,
+    number:
+      typeof number === 'number' && Number.isSafeInteger(number) && number > 0 ? number : null,
+  };
 }

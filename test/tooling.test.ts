@@ -38,9 +38,23 @@ describe('M3 tooling configuration', () => {
     expect(smoke).toContain("'sigstore==4.6.0\\n'");
     const { ALLOWED_HOSTS } = await import('../src/sources/http.js');
     const listed = (text: string) =>
-      [...text.matchAll(/^\s+'([a-z0-9.-]+\.(?:dev|org|gov))',$/gm)].map((m) => m[1]).sort();
+      [...text.matchAll(/^\s+'([a-z0-9.-]+\.(?:dev|org|gov|com))',$/gm)].map((m) => m[1]).sort();
     expect(listed(read('scripts/smoke-fetch-stub.mjs'))).toEqual([...ALLOWED_HOSTS].sort());
     expect(listed(smoke)).toEqual([...ALLOWED_HOSTS].sort());
+  });
+
+  it('M4-AC8.9 the dist smoke test runs an enforce scenario that blocks', () => {
+    const smoke = read('scripts/smoke-dist.mjs');
+    expect(smoke).toContain('M4: enforce mode exits 1 on a block');
+    expect(smoke).toContain('M4: decision output is block');
+  });
+
+  it('M4-AC8.11 the M4 implementation journal has a Documentation Review', () => {
+    const journal = read('.specops/m4-policy/implementation.md');
+    const review = journal.slice(journal.indexOf('## Documentation Review'));
+    expect(journal).toContain('## Documentation Review');
+    for (const f of ['README.md', 'CLAUDE.md', 'SPEC.md', 'DECISIONS.md', 'docs/'])
+      expect(review).toContain(f);
   });
 
   it('M3-AC8.8 the M3 implementation journal has a Documentation Review covering README, CLAUDE, SPEC, DECISIONS and docs', () => {

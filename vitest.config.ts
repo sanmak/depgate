@@ -1,6 +1,6 @@
 import { defineConfig } from 'vitest/config';
 
-// SPEC §11: coverage ≥ 85 % on lockfiles/, sources/ (incl. registry/) and trust/ (plus the M1
+// SPEC §11: coverage ≥ 85 % on lockfiles/, sources/ (incl. registry/), trust/ and policy/ (plus the M1
 // security boundaries).
 const GATE = { lines: 85, branches: 85, functions: 85, statements: 85 };
 
@@ -27,6 +27,7 @@ export default defineConfig({
         'src/context.ts': GATE,
         'src/sources/**': GATE,
         'src/trust/**': GATE,
+        'src/policy/**': GATE,
       },
     },
   },

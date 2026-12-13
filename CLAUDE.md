@@ -23,7 +23,7 @@ GitHub Action (TypeScript, ESM, node24 runtime — the newest `runs.using` GitHu
 ## Non-negotiables
 
 - Never execute anything from the PR: no npm/pip/poetry/uv runs, no install scripts. Lockfiles are data.
-- Read base files with `git show <merge_base>:<path>` (`merge_base = git merge-base <base_sha> <head_sha>`), only through `src/git.ts`. Config, ignores and overrides come from the base ref only.
+- Read base files with `git show <merge_base>:<path>` (`merge_base = git merge-base <base_sha> <head_sha>`), only through `src/git.ts`. Exception: `.github/depgate.yml` is read at the base branch tip (`<base_sha>`). Config, ignores and overrides never come from the PR.
 - Every string from a PR or registry goes through `src/report/sanitize.ts` before rendering.
 - Outbound network only to hosts listed in SPEC.md §4 + GitHub API. No telemetry.
 - No `eval`, `new Function`, or dynamic imports of computed paths.

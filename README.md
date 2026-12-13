@@ -1,6 +1,6 @@
 # depgate
 
-> **Status: pre-release, not ready for use.** Three milestones are built: the lockfile diff (M1), vulnerability data (M2) and trust checks (M3). depgate finds the dependencies a pull request adds or changes, looks them up in OSV, CISA KEV and EPSS, runs the nine trust checks below against the npm and PyPI registries, and logs the results. It still only logs: it does not block, warn or comment yet. Decisions arrive in M4 and the PR comment in M5. Follow progress in [SPEC.md](SPEC.md).
+> **Status: pre-release, not ready for use.** Four milestones are built: the lockfile diff (M1), vulnerability data (M2), trust checks (M3) and the policy (M4). depgate finds the dependencies a pull request adds or changes, looks them up in OSV, CISA KEV and EPSS, runs the nine trust checks below against the npm and PyPI registries, and decides block, warn or allow. In `enforce` mode a block fails the check. The results are in the job log; the PR comment is not built yet and arrives in M5. Follow progress in [SPEC.md](SPEC.md).
 
 A GitHub Action that looks only at the dependencies a pull request **adds or changes**, and decides **block**, **warn** or **allow** — with the reason and the exact fix.
 
@@ -24,7 +24,7 @@ Every supported lockfile the PR touches is checked, wherever it lives in the rep
 
 ## Trust checks
 
-Each package the PR adds or changes gets a result for every check: flagged, passed, could not verify, skipped or not applicable. Today the results are logged only. M4 turns them into block, warn or allow.
+Each package the PR adds or changes gets a result for every check: flagged, passed, could not verify, skipped or not applicable. `not-found` and `malicious` block. Every other flagged check warns.
 
 | Check                   | Applies to              | Flags when                                                                                                                                                                                                                          |
 | ----------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -42,6 +42,64 @@ Each package the PR adds or changes gets a result for every check: flagged, pass
 
 `not-found` comes only from a clear "does not exist" answer from the registry. A timeout, rate limit, server error, unexpected redirect or malformed response is reported as "could not verify", never as `not-found`.
 
+## Policy
+
+### What blocks
+
+A dependency the PR adds or changes blocks when any of these is true:
+
+- it is in the CISA KEV catalog of exploited vulnerabilities;
+- CVSS is 9.0 or higher and a fixed version exists;
+- EPSS is 0.10 or higher, CVSS is 7.0 or higher, and a fixed version exists;
+- OSV lists it as malicious, or the package or its exact version does not exist.
+
+Everything else depgate finds is a warning: other vulnerabilities with CVSS 4.0 or higher or no score, the other trust checks, and results it could not verify. Vulnerabilities in development dependencies only warn, but a malicious or nonexistent development dependency still blocks.
+
+A block fails the check only in `enforce` mode. `warn` mode is the default, so you can watch the results before you enforce them.
+
+### Configuration
+
+Everything is optional. Put the file at `.github/depgate.yml`. These are the defaults, with example entries in the lists:
+
+```yaml
+mode: warn # warn | enforce
+fail-closed: false # true: block when a result that matters could not be verified
+dev-deps-warn-only: true
+thresholds:
+  cvss-block: 9.0
+  epss-block: 0.10
+  epss-cvss-floor: 7.0
+  new-package-days: 30
+  fresh-version-days: 3
+  low-adoption-weekly: 100
+trust:
+  allow-scopes: ['@mycompany']
+  allow-packages: ['internal-tool']
+ignore:
+  - id: GHSA-xxxx-xxxx-xxxx
+    reason: 'Not exploitable: we never parse untrusted YAML'
+    expires: 2027-03-01
+```
+
+- **The file is read from the tip of your base branch, never from the pull request.** A PR cannot loosen its own policy. If a PR changes the file, the base version applies and the log says so.
+- The action inputs `mode` and `fail-closed` override the file.
+- **A mistake in the file fails the run** and names the key. depgate warns on the PR that introduces it. Once it is merged, every PR fails, including the one that fixes it, so a maintainer has to merge the fix past the failed check.
+- `allow-scopes` (npm) and `allow-packages` (npm and PyPI) skip `typosquat`, `low-adoption` and the warning for packages from private registries, git or URLs. They never skip `malicious`, `not-found` or vulnerabilities.
+- With `fail-closed: true`, a requirements file with unpinned lines blocks, because depgate cannot check those packages.
+
+### Ignoring a vulnerability
+
+An `ignore` entry needs an `id` (any GHSA, CVE or OSV id of the advisory), a `reason` and an `expires` date. It applies through the end of that day (UTC). After that it stops applying and depgate warns until you remove it. Records of malicious packages cannot be ignored.
+
+### Accepting a risk on one PR
+
+Add the label `depgate:accept-risk` to turn every block on that PR into a warning. depgate reads the label and who added it from the GitHub API and records both in the log. If it cannot read them, the blocks stay.
+
+- **Adding the label does not start a run.** Re-run the job, or add the label event to the workflow: `on: { pull_request: { types: [opened, synchronize, reopened, labeled, unlabeled] } }`.
+- **The label stays in force after new pushes** until someone removes it.
+- Anyone who can label PRs in your repository can add it.
+- GitHub Enterprise Server is not supported yet: the label has no effect there.
+
 ## Network access
 
 <!-- egress-hosts:start -->
@@ -56,8 +114,9 @@ depgate contacts only these hosts, over HTTPS, so you can allow exactly them in 
 | `registry.npmjs.org` | npm package metadata: existence, publish times, install scripts, provenance, deprecation | Names and versions of the npm packages the PR adds or changes                                                 |
 | `api.npmjs.org`      | npm weekly download counts                                                               | Names of the npm packages the PR adds                                                                         |
 | `pypi.org`           | PyPI project metadata, release times and PEP 740 provenance                              | Names and versions of the PyPI packages the PR adds or changes, and file names taken from PyPI's own response |
+| `api.github.com`     | The `depgate:accept-risk` label and who added it, only when something blocks             | Repository name, pull request number and the workflow's `github-token`                                        |
 
-Nothing about your repository is sent: no repository or organisation name, file paths, workflow details or tokens. Requests carry a fixed `User-Agent: depgate` and no credentials, redirects are followed only to the hosts above, and any other host is refused.
+**Only GitHub receives anything about your repository.** The other hosts get no repository or organisation name, file paths, workflow details or tokens. The token is sent only to `api.github.com`, and a redirect on that request is refused. All other requests carry a fixed `User-Agent: depgate` and no credentials, follow redirects only to the hosts above, and refuse any other host.
 
 Packages from private registries, git or URL sources are **never** sent to `registry.npmjs.org`, `api.npmjs.org` or `pypi.org`. Their registry checks are reported as "could not verify". The `malicious` check and the name-only `typosquat` check still run for them.
 
@@ -70,8 +129,6 @@ Caching: responses are cached in memory for the duration of one run only (OSV 6 
 No telemetry, ever. depgate reports nothing about you or your code to anyone.
 
 <!-- egress-hosts:end -->
-
-When GitHub's API is used for comments and labels (M4–M5), it will be listed here too.
 
 ## Quickstart (once v0.1.0 ships)
 

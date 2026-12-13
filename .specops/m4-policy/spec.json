@@ -1,0 +1,91 @@
+{
+  "id": "m4-policy",
+  "type": "feature",
+  "status": "completed",
+  "version": 2,
+  "created": "2026-12-13T13:20:00Z",
+  "updated": "2026-12-13T13:56:36Z",
+  "specopsCreatedWith": "1.8.0",
+  "specopsUpdatedWith": "1.8.0",
+  "author": {
+    "name": "sanmak"
+  },
+  "reviewers": [
+    {
+      "name": "sanmak",
+      "status": "approved",
+      "selfApproval": true,
+      "reviewedAt": "2026-12-13T13:22:39Z",
+      "round": 1
+    }
+  ],
+  "reviewRounds": 1,
+  "approvals": 1,
+  "requiredApprovals": 1,
+  "depth": "deep",
+  "partOf": "depgate-v0.1",
+  "specDependencies": [
+    {
+      "specId": "m1-lockfile-diff",
+      "reason": "Changes, diagnostics, git boundary, safe YAML",
+      "required": true
+    },
+    {
+      "specId": "m2-vuln-data",
+      "reason": "VulnerabilityReport, HTTP client",
+      "required": true
+    },
+    {
+      "specId": "m3-trust-checks",
+      "reason": "TrustReport, TrustOptions",
+      "required": true
+    }
+  ],
+  "relatedSpecs": [
+    "m1-lockfile-diff",
+    "m2-vuln-data",
+    "m3-trust-checks",
+    "m5-reporting",
+    "m6-hardening"
+  ],
+  "evaluation": {
+    "spec": {
+      "iterations": 1,
+      "passed": true,
+      "scores": {
+        "criteriaTestability": 8,
+        "criteriaCompleteness": 7,
+        "designCoherence": 8,
+        "taskCoverage": 7
+      },
+      "evaluatedAt": "2026-12-13T13:20:00Z",
+      "notes": "Run inline by the authoring agent, not independently. CT-1, CC-1 and DC-1 fixed."
+    },
+    "implementation": {
+      "iteration": 1,
+      "scores": {
+        "functionalityDepth": 8,
+        "designFidelity": 7,
+        "codeQuality": 8,
+        "testVerification": 7
+      },
+      "passed": true,
+      "date": "2026-12-13",
+      "remediated": [
+        "FD-1",
+        "FD-2",
+        "TV-1",
+        "TV-2"
+      ],
+      "notes": "Run inline by the implementing agent, not independently. No persona review."
+    }
+  },
+  "metrics": {
+    "tasksCompleted": 11,
+    "tasksTotal": 11,
+    "acceptanceCriteriaVerified": 71,
+    "acceptanceCriteriaDeferred": 0,
+    "tests": 1446,
+    "notes": "test:live not run."
+  }
+}

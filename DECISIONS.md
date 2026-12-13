@@ -2,6 +2,33 @@
 
 Deviations from SPEC.md and facts verified against current sources. Newest first.
 
+## 2026-12-13 — M4 policy
+
+Spec: `.specops/m4-policy/` (approved 2026-12-13). Full reasons are in its `design.md` (D1 to D12).
+
+- **Config from the base branch tip, not the merge base** (SPEC §7, §9 changed). A branch cut before a policy was tightened would otherwise keep the loose policy.
+- **An unreadable config fails the run.** Falling back to defaults could drop a stricter policy unnoticed. This includes a base commit missing from a shallow clone, which git reports much like a missing file.
+- **`dev-deps-warn-only` covers vulnerabilities only** (SPEC §6 changed). Development packages run install scripts on laptops and in CI, so `malicious` and `not-found` always block.
+- **A missing exact version blocks** like a missing package. Right after a publish, registry lag can cause a short false block; a re-run clears it.
+- **Private, git and URL sources warn, and never block under `fail-closed`.** The trade-off: an allow-listed package that moves to another registry gets no warning. Listed for the M6 threat model.
+- **No input defaults in `action.yml`** for `mode` and `fail-closed`. Inputs beat config, so a default would have made the config keys useless. The effective defaults are unchanged.
+- **The label override needs a name.** The label list says whether it applies and the timeline says who applied it. If either cannot be read, the block stays.
+- **`yaml` is now in `dist/index.js` too.** The config is parsed on the main thread with the same strict wrapper as lockfiles and a 64 KiB cap, so it needs no worker.
+- **No new dependency.** Octokit was rejected: two GET endpoints, and it would bypass the egress allowlist.
+
+### Verified GitHub endpoints
+
+Read in the docs on 2026-12-13. `X-GitHub-Api-Version: 2026-03-10`.
+
+| Endpoint                                        | Facts M4 relies on                                                                                                                                                              | Source                                                                                                                                           |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /repos/{owner}/{repo}/issues/{n}/labels`   | Array of labels with `name`; `per_page` up to 100                                                                                                                               | [labels](https://docs.github.com/en/rest/issues/labels)                                                                                          |
+| `GET /repos/{owner}/{repo}/issues/{n}/timeline` | `labeled` and `unlabeled` events with `id`, `actor.login`, `created_at`, `label.name`; supported for pull requests. **Order is not documented**, so depgate compares timestamps | [timeline](https://docs.github.com/en/rest/issues/timeline), [event types](https://docs.github.com/en/rest/using-the-rest-api/issue-event-types) |
+
+Response shapes confirmed on 2026-12-13 with a user token on PR #63 (recordings in `test/fixtures/sources/2026-12-13/github/`).
+
+**Token permission:** the docs do not name it, so it was probed on 2026-12-13 in a workflow on PR #64 (closed, not merged). A `github.token` with `contents: read` and `pull-requests: write`, and no `issues` permission, got 200 on both endpoints. Both sent `X-Accepted-Github-Permissions: issues=read; pull_requests=read`, so the documented permissions are enough. The repository is public, so for private ones this rests on that header.
+
 ## 2026-12-13 — M3 trust checks
 
 Spec: `.specops/m3-trust-checks/` (approved 2026-12-12).

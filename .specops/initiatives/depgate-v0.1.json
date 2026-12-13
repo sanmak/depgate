@@ -3,7 +3,7 @@
   "title": "depgate v0.1",
   "description": "Build depgate v0.1 as specified in SPEC.md \u00a714 (M1\u2013M7). M0 (scaffold) shipped as standalone spec m0-scaffold before this initiative existed. Milestones run in order; each is one spec, one branch and one PR. SPEC.md is the source of truth; each spec restates its sections as EARS criteria.",
   "created": "2026-12-12T06:52:27Z",
-  "updated": "2026-12-13T06:48:51Z",
+  "updated": "2026-12-13T13:56:36Z",
   "author": "sanmak",
   "specs": [
     "m1-lockfile-diff",
