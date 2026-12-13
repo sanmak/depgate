@@ -1,3 +1,5 @@
 # Fixtures are byte-exact data (hashes in test/fixtures/SOURCES.md); never normalise them.
 test/fixtures/** -text
 test/hostile/** -text
+# Bundled popular lists are byte-exact (SHA-256 pinned in DECISIONS.md).
+data/** -text
