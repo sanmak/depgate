@@ -57,6 +57,13 @@ Checked against the current docs and live GETs (web fetch) on 2026-12-12. Rows m
   - the 1 % download rule applies per target and to npm only, because SPEC §4 has no PyPI download source.
 - **SPEC §4/§11 changed:** new endpoints in the npm and PyPI rows, a note on the maintainer-time list hosts, and the `trust/` and `registry/` layout.
 - **npm popular-list downloads are estimated from ecosyste.ms** (D8/D9, maintainer decision 2026-12-13). The weekly figure is `round(monthly × 7 / 30)`; rows without a count are skipped, and any period other than `last-month` aborts the refresh. The planned refetch from `api.npmjs.org` was dropped: bulk queries reject scoped names, so it needed about one rate-limited request per scoped name (HTTP 429 with no `Retry-After`), and the maintainer run did not finish. The refresh now makes about 7 requests to `hugovk.dev` and `packages.ecosyste.ms` only. The target's figure and the candidate's live weekly count (still from `api.npmjs.org` at run time) come from different sources, which is acceptable for the coarse 1 % typosquat rule.
+- **Bundled popular lists** (refreshed by the maintainer with `npm run update-popular` on 2026-12-13). `test/popular-data.test.ts` checks these SHA-256 values, so any change to `data/` shows up in review (CODEOWNERS also covers `data/`). Neither source states a licence for its data. The files hold only package names and download counts.
+
+  | File                     | Source                                                                                      | Retrieved  | Period                                | Packages | SHA-256                                                            |
+  | ------------------------ | ------------------------------------------------------------------------------------------- | ---------- | ------------------------------------- | -------- | ------------------------------------------------------------------ |
+  | `data/popular-npm.json`  | https://packages.ecosyste.ms/api/v1/registries/npmjs.org/packages?sort=downloads&order=desc | 2026-12-13 | last-week (estimated from last-month) | 5000     | `57853dbefd12309b0bd0f65a7e4fee8ed6c2d31d0ba4e77d49738564d8d7c747` |
+  | `data/popular-pypi.json` | https://hugovk.dev/top-pypi-packages/top-pypi-packages.min.json (`last_update` 2026-12-01)  | 2026-12-13 | last-month                            | 5000     | `b48dbc3bdc52a26be5c3ee355823e2707011a152259da4322bfe691bcb9c190f` |
+
 - **The cache stores projections** (D10). It keeps `name`, `created` and the versions the run needs, validated on write and on every read. A packument can be 20 MiB, so raw packuments are not cached. Absence is never cached.
 
 ## 2026-12-12 — M2 vulnerability data

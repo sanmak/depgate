@@ -17,6 +17,7 @@ Tests come first for the HTTP client change, registry schemas, distance and ever
 
 | Blocker | Resolution Type | Resolution Detail | Date |
 | ------- | --------------- | ----------------- | ---- |
+| Task 7: no sandbox route to the list sources | external action | Maintainer ran `npm run update-popular` (after the ecosyste.ms estimate change); 5 000 + 5 000 entries, SHA-256 pinned in DECISIONS.md | 2026-12-13 |
 | Task 2: no sandbox route to npm/PyPI | external action | Maintainer ran `node scripts/record-fixtures.mjs --m3`; 42 files committed with SHA-256; signatures set from the 404 bodies (string form approved) | 2026-12-13 |
 
 ## Task Breakdown
@@ -176,12 +177,12 @@ Tests come first for the HTTP client change, registry schemas, distance and ever
 
 ### Task 7: Popular lists and `update-popular`
 
-**Status:** Blocked
+**Status:** Completed
 **Estimated Effort:** M
 **Dependencies:** Task 1, Task 2
 **Priority:** Medium
 **IssueID:** #43
-**Blocker:** Step (b): the maintainer runs `npm run update-popular`; steps (a) script and offline tests done
+**Blocker:** None
 
 **Implementation Steps:**
 
@@ -190,7 +191,7 @@ Tests come first for the HTTP client change, registry schemas, distance and ever
 
 **Acceptance Criteria:**
 
-- [ ] M3-AC6.1, M3-AC6.2, M3-AC6.6, M3-AC6.7, M3-AC6.8
+- [x] M3-AC6.1, M3-AC6.2, M3-AC6.6, M3-AC6.7, M3-AC6.8
 
 **Files to Modify:** `src/trust/popular.ts`, `data/popular-npm.json`, `data/popular-pypi.json`, `scripts/update-popular.ts`, `eslint.config.mjs`, `rollup.config.mjs`, `tsconfig.json`, `package.json`, `DECISIONS.md`, `test/trust/popular.test.ts`, `test/popular-data.test.ts`, `test/trust/update-popular.test.ts`, `test/fixtures/popular/*`
 
@@ -242,12 +243,12 @@ Tests come first for the HTTP client change, registry schemas, distance and ever
 
 ### Task 10: Orchestration, logging and `main.ts`
 
-**Status:** Blocked
+**Status:** Completed
 **Estimated Effort:** M
 **Dependencies:** Task 5, Task 6, Task 8, Task 9
 **Priority:** High
 **IssueID:** #46
-**Blocker:** `main.ts` wiring needs the bundled data files (Task 7 step b); `fetchRegistryFacts`, `evaluateTrust`, `logTrust` and their tests done
+**Blocker:** None
 
 **Implementation Steps:**
 
@@ -256,7 +257,7 @@ Tests come first for the HTTP client change, registry schemas, distance and ever
 
 **Acceptance Criteria:**
 
-- [ ] M3-AC1.8 – M3-AC1.10, M3-AC4.1, M3-AC4.2, M3-AC4.4, M3-AC7.1 – M3-AC7.6
+- [x] M3-AC1.8 – M3-AC1.10, M3-AC4.1, M3-AC4.2, M3-AC4.4, M3-AC7.1 – M3-AC7.6
 
 **Files to Modify:** `src/trust/index.ts`, `src/trust/log.ts`, `src/main.ts`, `test/trust/index.test.ts`, `test/trust/log.test.ts`, `test/main.test.ts`
 
@@ -285,12 +286,12 @@ Tests come first for the HTTP client change, registry schemas, distance and ever
 
 ### Task 12: Dist smoke and live tests
 
-**Status:** Blocked
+**Status:** Completed
 **Estimated Effort:** S
 **Dependencies:** Task 10, Task 2
 **Priority:** Medium
 **IssueID:** #48
-**Blocker:** Needs Task 2 recordings and `main.ts` wiring
+**Blocker:** None
 
 **Implementation Steps:**
 
@@ -299,7 +300,7 @@ Tests come first for the HTTP client change, registry schemas, distance and ever
 
 **Acceptance Criteria:**
 
-- [ ] M3-AC8.4, M3-AC8.5
+- [x] M3-AC8.4, M3-AC8.5
 
 **Files to Modify:** `scripts/smoke-fetch-stub.mjs`, `scripts/smoke-dist.mjs`, `test/live/registry.live.test.ts`
 
@@ -329,7 +330,7 @@ Tests come first for the HTTP client change, registry schemas, distance and ever
 
 ### Task 14: README and documentation
 
-**Status:** In Progress
+**Status:** Completed
 **Estimated Effort:** S
 **Dependencies:** Task 10
 **Priority:** Medium
@@ -350,8 +351,8 @@ Tests come first for the HTTP client change, registry schemas, distance and ever
 
 **Acceptance Criteria:**
 
-- [ ] M3-AC8.7, M3-AC8.8
-- [ ] `test/spec-docs.test.ts` passes once the spec is completed
+- [x] M3-AC8.7, M3-AC8.8
+- [x] `test/spec-docs.test.ts` passes once the spec is completed
 
 **Files to Modify:** `README.md`, `test/readme-egress.test.ts`, `.specops/m3-trust-checks/implementation.md`
 

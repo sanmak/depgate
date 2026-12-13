@@ -16,14 +16,23 @@ export interface PopularIndex {
   retrieved: string;
   names: ReadonlySet<string>;
   entries: readonly { name: string; downloads: number }[];
+  /** Entries bucketed by name length, so a candidate only meets names within the limit's length range. */
+  byLength: ReadonlyMap<number, readonly { name: string; downloads: number }[]>;
 }
 
 export function indexPopular(list: PopularList): PopularIndex {
+  const byLength = new Map<number, { name: string; downloads: number }[]>();
+  for (const p of list.packages) {
+    const bucket = byLength.get(p.name.length);
+    if (bucket) bucket.push(p);
+    else byLength.set(p.name.length, [p]);
+  }
   return {
     ecosystem: list.ecosystem,
     retrieved: list.retrieved,
     names: new Set(list.packages.map((p) => p.name)),
     entries: list.packages,
+    byLength,
   };
 }
 
@@ -37,10 +46,13 @@ export function nearMatches(index: PopularIndex, name: string): PopularMatch[] {
   const candidate = normaliseForMatch(index.ecosystem, name);
   if (index.names.has(candidate)) return [];
   const out: PopularMatch[] = [];
-  for (const e of index.entries) {
-    const limit = limitFor(candidate, e.name);
-    const distance = osaDistance(candidate, e.name, limit);
-    if (distance <= limit) out.push({ name: e.name, distance, downloads: e.downloads });
+  // The limit is at most 2, so only names within 2 characters of the candidate's length can match.
+  for (let len = candidate.length - 2; len <= candidate.length + 2; len++) {
+    for (const e of index.byLength.get(len) ?? []) {
+      const limit = limitFor(candidate, e.name);
+      const distance = osaDistance(candidate, e.name, limit);
+      if (distance <= limit) out.push({ name: e.name, distance, downloads: e.downloads });
+    }
   }
   return out.sort(byDistanceThenDownloads);
 }

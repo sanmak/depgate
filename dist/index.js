@@ -30072,15 +30072,15 @@ class AggregateBudget {
 function isRecord(value) {
     return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
-function own$1(value, key) {
+function own$2(value, key) {
     return isRecord(value) && Object.hasOwn(value, key) ? value[key] : undefined;
 }
 function getString(value, key) {
-    const v = own$1(value, key);
+    const v = own$2(value, key);
     return typeof v === 'string' ? v : undefined;
 }
 function getRecord(value, key) {
-    const v = own$1(value, key);
+    const v = own$2(value, key);
     return isRecord(v) ? v : undefined;
 }
 
@@ -30743,7 +30743,7 @@ function sanitizeForLog(value) {
 // Logs the vulnerability report (M2-AC6.4). Every line starts with the fixed
 // prefix `depgate: `; every PR- or source-derived string goes through
 // sanitizeForLog; advisory summary/details text is never logged.
-const MAX_LINES = 500;
+const MAX_LINES$1 = 500;
 function describeGroup(c, g) {
     const parts = [];
     if (g.malicious)
@@ -30776,16 +30776,16 @@ function logVulnerabilities(report, logLine, group) {
             lines.push(`${sanitizeForLog(c.change.pkg.name)}@${sanitizeForLog(c.change.pkg.version)} in ${sanitizeForLog(c.change.lockfile)}: every known advisory fixed in ${sanitizeForLog(c.fixAll)}`);
         }
     }
-    for (const line of lines.slice(0, MAX_LINES))
+    for (const line of lines.slice(0, MAX_LINES$1))
         logLine(line);
-    if (lines.length > MAX_LINES)
-        logLine(`… ${String(lines.length - MAX_LINES)} more advisory line(s) not shown`);
+    if (lines.length > MAX_LINES$1)
+        logLine(`… ${String(lines.length - MAX_LINES$1)} more advisory line(s) not shown`);
     for (const d of report.diagnostics)
         logLine(describeDiagnostic$1(d));
     group.end();
 }
 
-// Source diagnostic catalogue (requirements.md → "Source diagnostic catalogue").
+// Source diagnostic catalogue (M2 and M3 requirements.md → "Source diagnostic catalogue").
 // Every failure in src/sources becomes one of these; nothing is dropped silently.
 const MAX_SUBJECTS = 50;
 const MAX_MESSAGE_CHARS = 200;
@@ -30841,12 +30841,46 @@ const CATALOGUE = {
         causes: ['schema', 'stale', 'key-mismatch'],
         http: false,
     },
+    // M3 (registry data and trust checks)
+    'npm-unavailable': request('unverified', 'npm'),
+    'npm-version-unavailable': request('degraded', 'npm'),
+    'npm-downloads-unavailable': request('degraded', 'npm'),
+    'pypi-unavailable': request('unverified', 'pypi'),
+    'pypi-version-unavailable': request('degraded', 'pypi'),
+    'pypi-provenance-unavailable': {
+        ...request('degraded', 'pypi'),
+        causes: [...REQUEST_CAUSES, 'limit'],
+    },
+    'too-many-registry-lookups': {
+        impact: 'unverified',
+        source: 'registry',
+        causes: ['limit'],
+        http: false,
+    },
+    'not-looked-up': {
+        impact: 'unverified',
+        source: 'registry',
+        causes: ['private-source'],
+        http: false,
+    },
+    'publish-time-invalid': {
+        impact: 'degraded',
+        source: 'registry',
+        causes: ['clock-skew', 'schema'],
+        http: false,
+    },
+    'popular-list-invalid': {
+        impact: 'degraded',
+        source: 'popular',
+        causes: ['schema'],
+        http: false,
+    },
 };
 function isAllowedCause(code, cause) {
     const row = CATALOGUE[code];
     return row.causes.includes(cause) || (row.http && /^http-\d{3}$/.test(cause));
 }
-function truncate(text) {
+function truncate$1(text) {
     const chars = Array.from(text);
     return chars.length > MAX_MESSAGE_CHARS
         ? `${chars.slice(0, MAX_MESSAGE_CHARS - 1).join('')}…`
@@ -30865,7 +30899,7 @@ function sourceDiagnostic(code, cause, subjects, message) {
         cause,
         subjects: subjects.slice(0, MAX_SUBJECTS),
         subjectCount: subjects.length,
-        message: truncate(message),
+        message: truncate$1(message),
     };
 }
 /** Stable identity of one DependencyChange: `lockfile\0name\0version`. */
@@ -30885,6 +30919,12 @@ const TTL_MS = Object.freeze({
     osvr: 6 * HOUR,
     kev: 24 * HOUR,
     epss: 24 * HOUR,
+    npm: 24 * HOUR,
+    npmv: 24 * HOUR,
+    npmdl: 24 * HOUR,
+    pypi: 24 * HOUR,
+    pypiv: 24 * HOUR,
+    pypiprov: 24 * HOUR,
 });
 class MemoryStore {
     map = new Map();
@@ -31132,7 +31172,7 @@ const allowsEval = /* @__PURE__*/ cached(() => {
         return false;
     }
 });
-function isPlainObject(o) {
+function isPlainObject$1(o) {
     if (isObject(o) === false)
         return false;
     // modified constructor
@@ -31152,7 +31192,7 @@ function isPlainObject(o) {
     return true;
 }
 function shallowClone(o) {
-    if (isPlainObject(o))
+    if (isPlainObject$1(o))
         return { ...o };
     if (Array.isArray(o))
         return [...o];
@@ -31251,7 +31291,7 @@ function omit(schema, mask) {
     return clone(schema, mergeDefs(currDef, { shape: newShape, checks: [] }));
 }
 function extend(schema, shape) {
-    if (!isPlainObject(shape)) {
+    if (!isPlainObject$1(shape)) {
         throw new Error("Invalid input to extend: expected a plain object");
     }
     const checks = schema._zod.def.checks;
@@ -31275,7 +31315,7 @@ function extended(schema, shape) {
     return newShape;
 }
 function safeExtend(schema, shape) {
-    if (!isPlainObject(shape)) {
+    if (!isPlainObject$1(shape)) {
         throw new Error("Invalid input to safeExtend: expected a plain object");
     }
     return clone(schema, mergeDefs(schema._zod.def, { shape: extended(schema, shape) }));
@@ -31483,13 +31523,13 @@ function members(proto, table) {
     }
 }
 /** Shadows a prototype member with an own value, so a getter that builds from the instance runs once. */
-function own(inst, key, value, enumerable = true) {
+function own$1(inst, key, value, enumerable = true) {
     Object.defineProperty(inst, key, { configurable: true, writable: true, enumerable, value });
     return value;
 }
 /** Like {@link own}, for a member that was never an own data property and has to stay out of `Object.keys`. */
 function hide(inst, key, value) {
-    return own(inst, key, value, false);
+    return own$1(inst, key, value, false);
 }
 /** Adds members a table derives from the instance: each builds on first read and shadows as own data, and assignment shadows the same way, as when these were own properties. */
 function derived(computes, table) {
@@ -31500,10 +31540,10 @@ function derived(computes, table) {
             configurable: true,
             enumerable: true,
             get() {
-                return own(this, key, compute(this));
+                return own$1(this, key, compute(this));
             },
             set(value) {
-                own(this, key, value);
+                own$1(this, key, value);
             },
         });
     }
@@ -31514,10 +31554,10 @@ function defineBound(proto, key, fn) {
         configurable: true,
         get() {
             // vitest's spyOn calls a prototype getter bare to find the function it wraps, so a nullish receiver answers the raw method
-            return this == null ? fn : own(this, key, fn.bind(this));
+            return this == null ? fn : own$1(this, key, fn.bind(this));
         },
         set(value) {
-            own(this, key, value);
+            own$1(this, key, value);
         },
     });
 }
@@ -32131,6 +32171,7 @@ function datetime(args) {
 // the unbounded form of `string()` as a literal, so every plain string shares one instance instead of building its own
 const anyString = /^[\s\S]{0,}$/;
 const number$1 = /^-?\d+(?:\.\d+)?$/;
+const boolean$1 = /^(?:true|false)$/i;
 // regex for string with no uppercase letters
 const lowercase = /^[^A-Z]*$/;
 // regex for string with no lowercase letters
@@ -32651,7 +32692,7 @@ const $ZodType = /*@__PURE__*/ $constructor("$ZodType", (inst, def) => {
         return hide(this, "~standard", standardProps(this));
     },
     set "~standard"(value) {
-        own(this, "~standard", value);
+        own$1(this, "~standard", value);
     },
 });
 /** The Standard Schema surface for `inst`. Shared so wrappers can extend it without forcing it. */
@@ -33099,6 +33140,27 @@ const $ZodNumber = /*@__PURE__*/ $constructor("$ZodNumber", (inst, def) => {
 const $ZodNumberFormat = /*@__PURE__*/ $constructor("$ZodNumberFormat", (inst, def) => {
     $ZodCheckNumberFormat.init(inst, def);
     $ZodNumber.init(inst, def); // no format checks
+});
+const $ZodBoolean = /*@__PURE__*/ $constructor("$ZodBoolean", (inst, def) => {
+    $ZodType.init(inst, def);
+    inst._zod.pattern = boolean$1;
+    inst._zod.parse = (payload, _ctx) => {
+        if (def.coerce)
+            try {
+                payload.value = Boolean(payload.value);
+            }
+            catch (_) { }
+        const input = payload.value;
+        if (typeof input === "boolean")
+            return payload;
+        payload.issues.push({
+            expected: "boolean",
+            code: "invalid_type",
+            input,
+            inst,
+        });
+        return payload;
+    };
 });
 const $ZodUnknown = /*@__PURE__*/ $constructor("$ZodUnknown", (inst, def) => {
     $ZodType.init(inst, def);
@@ -33612,7 +33674,7 @@ function mergeValues(a, b) {
     if (a instanceof Date && b instanceof Date && +a === +b) {
         return { valid: true, data: a };
     }
-    if (isPlainObject(a) && isPlainObject(b)) {
+    if (isPlainObject$1(a) && isPlainObject$1(b)) {
         const bKeys = Object.keys(b);
         const sharedKeys = Object.keys(a).filter((key) => bKeys.indexOf(key) !== -1);
         const newObj = { ...a, ...b };
@@ -34801,6 +34863,13 @@ function _int(Class, params) {
     });
 }
 // @__NO_SIDE_EFFECTS__
+function _boolean(Class, params) {
+    return new Class({
+        type: "boolean",
+        ...normalizeParams(params),
+    });
+}
+// @__NO_SIDE_EFFECTS__
 function _unknown(Class) {
     return new Class({
         type: "unknown",
@@ -34976,6 +35045,18 @@ function _array(Class, element, params) {
         // },
         ...normalizeParams(params),
     });
+}
+// @__NO_SIDE_EFFECTS__
+function _custom(Class, fn, _params) {
+    const norm = normalizeParams(_params);
+    norm.abort ?? (norm.abort = true); // default to abort:false
+    const schema = new Class({
+        type: "custom",
+        check: "custom",
+        fn: fn,
+        ...norm,
+    });
+    return schema;
 }
 // same as _custom but defaults to abort:false
 // @__NO_SIDE_EFFECTS__
@@ -35857,6 +35938,9 @@ const numberProcessor = (schema, ctx, _json, params) => {
             json.allOf = [...(json.allOf ?? []), ...rest.map((m) => ({ multipleOf: m }))];
     }
 };
+const booleanProcessor = (_schema, _ctx, json, _params) => {
+    json.type = "boolean";
+};
 const neverProcessor = (_schema, _ctx, json, _params) => {
     json.not = {};
 };
@@ -36325,7 +36409,7 @@ const ZodType = /*@__PURE__*/ $constructor("ZodType", (inst, def) => {
         });
     },
     set "~standard"(value) {
-        own(this, "~standard", value);
+        own$1(this, "~standard", value);
     },
     parse: function _parse(data, params) {
         return parse(this, data, params, { callee: _parse });
@@ -36344,7 +36428,7 @@ const ZodType = /*@__PURE__*/ $constructor("ZodType", (inst, def) => {
         return this?.safeParseAsync;
     },
     set spa(value) {
-        own(this, "spa", value);
+        own$1(this, "spa", value);
     },
     validate(data, params) {
         return validate$1(this, data, params);
@@ -36726,12 +36810,20 @@ const ZodNumberFormat = /*@__PURE__*/ $constructor("ZodNumberFormat", (inst, def
 function int(params) {
     return _int(ZodNumberFormat, params);
 }
+const ZodBoolean = /*@__PURE__*/ $constructor("ZodBoolean", (inst, def) => {
+    $ZodBoolean.init(inst, def);
+    ZodType.init(inst, def);
+    inst._zod.processJSONSchema = (ctx, json, params) => booleanProcessor(inst, ctx, json);
+});
+function boolean(params) {
+    return _boolean(ZodBoolean, params);
+}
 const ZodUnknown = /*@__PURE__*/ $constructor("ZodUnknown", (inst, def) => {
     $ZodUnknown.init(inst, def);
     ZodType.init(inst, def);
     inst._zod.processJSONSchema = (ctx, json, params) => unknownProcessor();
 });
-function unknown() {
+function unknown$1() {
     return _unknown(ZodUnknown);
 }
 const ZodNever = /*@__PURE__*/ $constructor("ZodNever", (inst, def) => {
@@ -36783,10 +36875,10 @@ const ZodObject = /*@__PURE__*/ $constructor("ZodObject", (inst, def) => {
         return this.clone(mergeDefs(this._zod.def, { catchall: catchall }));
     },
     passthrough() {
-        return this.clone(mergeDefs(this._zod.def, { catchall: unknown() }));
+        return this.clone(mergeDefs(this._zod.def, { catchall: unknown$1() }));
     },
     loose() {
-        return this.clone(mergeDefs(this._zod.def, { catchall: unknown() }));
+        return this.clone(mergeDefs(this._zod.def, { catchall: unknown$1() }));
     },
     strict() {
         return this.clone(mergeDefs(this._zod.def, { catchall: never() }));
@@ -37091,6 +37183,9 @@ const ZodCustom = /*@__PURE__*/ $constructor("ZodCustom", (inst, def) => {
     ZodType.init(inst, def);
     inst._zod.processJSONSchema = (ctx, json, params) => customProcessor(inst, ctx, json, params);
 });
+function custom(fn, _params) {
+    return _custom(ZodCustom, fn ?? (() => true), _params);
+}
 function refine(fn, _params = {}) {
     return _refine(ZodCustom, fn, _params);
 }
@@ -37105,15 +37200,15 @@ function superRefine(fn, params) {
 // response (SPEC §4: reject rather than guess). The cache stores raw live items and
 // revalidates them with these same item schemas (M2-AC4.3).
 const MAX_TEXT = 1024 * 1024;
-const MAX_FIELD = 64 * 1024;
+const MAX_FIELD$1 = 64 * 1024;
 const MAX_ITEMS = 100_000;
 /** Advisory ids and aliases (M2-AC2.5, M2-AC3.1). */
 const ADVISORY_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 const CVE_ID = /^CVE-\d{4}-\d{4,19}$/;
 const TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/;
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const DATE$1 = /^\d{4}-\d{2}-\d{2}$/;
 const PROBABILITY = /^(0(\.\d+)?|1(\.0+)?)$/;
-const text = (max = MAX_FIELD) => string().max(max);
+const text = (max = MAX_FIELD$1) => string().max(max);
 const id = string().regex(ADVISORY_ID);
 const timestamp = string().max(64).regex(TIMESTAMP);
 // --- OSV -------------------------------------------------------------------
@@ -37146,7 +37241,7 @@ const osvRecordSchema = object({
     summary: text(MAX_TEXT).optional(),
     severity: array(osvSeveritySchema).max(100).optional(),
     affected: array(osvAffectedSchema).max(10_000).optional(),
-    database_specific: object({ severity: unknown().optional() }).optional(),
+    database_specific: object({ severity: unknown$1().optional() }).optional(),
 });
 /** One querybatch result. Ids are pattern-checked by the caller, so a bad id is kept, not lost. */
 const osvQueryResultSchema = object({
@@ -37163,7 +37258,7 @@ const epssRowSchema = object({
     cve: string().regex(CVE_ID),
     epss: string().max(32).regex(PROBABILITY).transform(Number),
     percentile: string().max(32).regex(PROBABILITY).transform(Number),
-    date: string().regex(DATE),
+    date: string().regex(DATE$1),
 });
 const epssResponseSchema = object({
     status: literal('OK'),
@@ -37178,10 +37273,10 @@ const kevItemSchema = object({
     vendorProject: text(),
     product: text(),
     vulnerabilityName: text(),
-    dateAdded: string().regex(DATE),
+    dateAdded: string().regex(DATE$1),
     shortDescription: text(),
     requiredAction: text(),
-    dueDate: string().regex(DATE),
+    dueDate: string().regex(DATE$1),
     knownRansomwareCampaignUse: text(64).optional(),
 });
 const kevFeedSchema = object({
@@ -37200,7 +37295,7 @@ function validate(schema, value) {
 }
 /** EPSS envelope with rows left raw, so each row can be validated and cached as received. */
 const epssEnvelopeSchema = epssResponseSchema.extend({
-    data: array(unknown()).max(10_000),
+    data: array(unknown$1()).max(10_000),
 });
 /** Cached EPSS item: the raw live row, or a marker that a complete batch had no row. */
 const epssCacheItemSchema = union([epssRowSchema, object({ none: literal(true) })]);
@@ -37377,9 +37472,20 @@ async function send(fetchImpl, url, init, opts) {
 // request: allowlisted HTTPS host, fixed headers, manual redirects re-checked,
 // 10 s per attempt, 20 MiB decoded cap, 2 retries with backoff, 8 at a time,
 // a per-host circuit breaker, a run-wide abort (deadline), strict JSON + zod.
-// Failures are typed causes; nothing partially trusted is ever returned.
-/** Every host depgate may contact in M2. README "Network access" lists the same set (test-enforced). */
-const ALLOWED_HOSTS = Object.freeze(new Set(['api.osv.dev', 'api.first.org', 'www.cisa.gov']));
+// Failures are typed causes; nothing partially trusted is ever returned. M3 adds
+// getJsonOrNotFound: the only way to learn "this does not exist", and only from a
+// clean 404 (M3 design D5), because `not-found` blocks in M4.
+/** Every host depgate may contact (M2 + M3). README "Network access" lists the same set (test-enforced). */
+const ALLOWED_HOSTS = Object.freeze(new Set([
+    'api.osv.dev',
+    'api.first.org',
+    'www.cisa.gov',
+    'registry.npmjs.org',
+    'api.npmjs.org',
+    'pypi.org',
+]));
+/** Largest 404 body considered for a not-found signature match. */
+const MAX_NOT_FOUND_BYTES = 4096;
 const ATTEMPT_TIMEOUT_MS = 10_000;
 const MAX_BYTES = 20 * 1024 * 1024;
 const MAX_RETRIES = 2;
@@ -37441,6 +37547,28 @@ class Semaphore {
         else
             this.active -= 1;
     }
+}
+/** M3 design D5 conditions 3–4: JSON content type and a body that is exactly the signature. */
+function matchesNotFound(signature, contentType, body) {
+    if (signature === null || body.byteLength > MAX_NOT_FOUND_BYTES)
+        return false;
+    if (!JSON_TYPE.test(contentType ?? ''))
+        return false;
+    let parsed;
+    try {
+        parsed = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(body));
+    }
+    catch {
+        return false;
+    }
+    if ('string' in signature)
+        return parsed === signature.string;
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed))
+        return false;
+    const keys = Object.keys(parsed);
+    return (keys.length === 1 &&
+        keys[0] === signature.key &&
+        parsed[signature.key] === signature.value);
 }
 function createHttpClient(partial = {}) {
     const deps = {
@@ -37527,6 +37655,9 @@ function createHttpClient(partial = {}) {
                         retryable,
                         retryAfter: retryable ? retryAfterMs(res.headers.get('retry-after'), deps.now()) : null,
                         countsForBreaker: retryable,
+                        ...(status === 404 && hop === 0 && res.body.byteLength <= MAX_NOT_FOUND_BYTES
+                            ? { notFoundBody: { contentType: res.headers.get('content-type'), body: res.body } }
+                            : {}),
                     };
                 }
                 if (!JSON_TYPE.test(res.headers.get('content-type') ?? '')) {
@@ -37570,7 +37701,7 @@ function createHttpClient(partial = {}) {
             slots.release();
         }
     }
-    async function request(raw, init, schema) {
+    async function request(raw, init, schema, notFound = null) {
         const checked = checkUrl(raw);
         if (!checked.ok)
             return { ok: false, cause: checked.cause };
@@ -37587,6 +37718,10 @@ function createHttpClient(partial = {}) {
                 return { ok: true, value: result.value };
             }
             last = result.cause;
+            if (result.notFoundBody !== undefined &&
+                matchesNotFound(notFound, result.notFoundBody.contentType, result.notFoundBody.body)) {
+                return { ok: false, notFound: true };
+            }
             if (result.countsForBreaker)
                 failures.set(host, (failures.get(host) ?? 0) + 1);
             if (!result.retryable || attempt > MAX_RETRIES)
@@ -37601,13 +37736,16 @@ function createHttpClient(partial = {}) {
         }
         return { ok: false, cause: run.signal.aborted ? 'deadline' : (last ?? 'network') };
     }
+    /** getJson/postJson pass no signature, so request() can only return HttpResult. */
+    const plain = (r) => 'notFound' in r ? { ok: false, cause: 'internal' } : r;
     return {
-        getJson: (url, schema) => request(url, { method: 'GET', headers: { ...FIXED_HEADERS } }, schema),
-        postJson: (url, body, schema) => request(url, {
+        getJson: async (url, schema) => plain(await request(url, { method: 'GET', headers: { ...FIXED_HEADERS } }, schema)),
+        getJsonOrNotFound: (url, schema, notFound) => request(url, { method: 'GET', headers: { ...FIXED_HEADERS } }, schema, notFound),
+        postJson: async (url, body, schema) => plain(await request(url, {
             method: 'POST',
             headers: { ...FIXED_HEADERS, 'Content-Type': 'application/json' },
             body: JSON.stringify(body),
-        }, schema),
+        }, schema)),
         abortAll: () => run.abort(),
     };
 }
@@ -38992,7 +39130,7 @@ async function loadKev(http, cache) {
 // failure becomes a typed diagnostic and an `unknown` status, never a reassuring
 // default. Bounded by a 120 s run deadline and the client's circuit breaker.
 const MAX_CHANGES = 10_000;
-const DEADLINE_MS = 120_000;
+const DEADLINE_MS$1 = 120_000;
 /** Groups subjects by (code, cause) into one diagnostic each. */
 class DiagnosticSink {
     buckets = new Map();
@@ -39012,20 +39150,20 @@ class DiagnosticSink {
         return out;
     }
 }
-const n = (count, what) => `${String(count)} ${what}${count === 1 ? '' : 's'}`;
+const n$1 = (count, what) => `${String(count)} ${what}${count === 1 ? '' : 's'}`;
 const MESSAGES = {
-    'osv-unavailable': (c, k) => `OSV lookup failed for ${n(k, 'package')} (${c}); vulnerabilities could not be verified`,
-    'osv-incomplete': (c, k) => `OSV results incomplete for ${n(k, 'package')} (${c})`,
-    'osv-record-unavailable': (c, k) => `OSV advisory details unavailable for ${n(k, 'advisory')} (${c})`,
-    'osv-record-mismatch': (_c, k) => `OSV returned mismatched records for ${n(k, 'advisory')}`,
-    'too-many-packages': (_c, k) => `${n(k, 'package')} not checked: over the ${String(MAX_CHANGES)}-package limit`,
-    'too-many-advisories': (_c, k) => `${n(k, 'advisory')} not fetched: over the advisory limit`,
+    'osv-unavailable': (c, k) => `OSV lookup failed for ${n$1(k, 'package')} (${c}); vulnerabilities could not be verified`,
+    'osv-incomplete': (c, k) => `OSV results incomplete for ${n$1(k, 'package')} (${c})`,
+    'osv-record-unavailable': (c, k) => `OSV advisory details unavailable for ${n$1(k, 'advisory')} (${c})`,
+    'osv-record-mismatch': (_c, k) => `OSV returned mismatched records for ${n$1(k, 'advisory')}`,
+    'too-many-packages': (_c, k) => `${n$1(k, 'package')} not checked: over the ${String(MAX_CHANGES)}-package limit`,
+    'too-many-advisories': (_c, k) => `${n$1(k, 'advisory')} not fetched: over the advisory limit`,
     'kev-unavailable': (c) => `CISA KEV feed unavailable (${c}); known-exploited status unknown`,
-    'epss-unavailable': (c, k) => `EPSS unavailable for ${n(k, 'CVE')} (${c})`,
-    'epss-incomplete': (_c, k) => `EPSS response truncated; ${n(k, 'CVE')} without a score`,
-    'cvss-unparseable': (_c, k) => `unparseable CVSS vectors in ${n(k, 'advisory')}`,
-    'version-unorderable': (_c, k) => `${n(k, 'package')} with versions that cannot be ordered; no fix suggested`,
-    'cache-rejected': (c, k) => `${n(k, 'cached entry')} rejected (${c}) and refetched`,
+    'epss-unavailable': (c, k) => `EPSS unavailable for ${n$1(k, 'CVE')} (${c})`,
+    'epss-incomplete': (_c, k) => `EPSS response truncated; ${n$1(k, 'CVE')} without a score`,
+    'cvss-unparseable': (_c, k) => `unparseable CVSS vectors in ${n$1(k, 'advisory')}`,
+    'version-unorderable': (_c, k) => `${n$1(k, 'package')} with versions that cannot be ordered; no fix suggested`,
+    'cache-rejected': (c, k) => `${n$1(k, 'cached entry')} rejected (${c}) and refetched`,
 };
 const basisOf = (c) => c.origin === 'registry' ? 'registry-version' : 'claimed-version';
 const unknownChange = (change) => ({
@@ -39110,8 +39248,8 @@ async function lookupVulnerabilities(changes, deps = {}) {
     const sink = new DiagnosticSink();
     const http = deps.http ?? createHttpClient({ now });
     const cache = deps.cache ??
-        new Cache(new MemoryStore(), now, (d) => sink.add(d.code, d.cause, null), isDebug() ? (l) => debug(l) : null);
-    const deadline = setTimeout(() => http.abortAll(), DEADLINE_MS);
+        new Cache(new MemoryStore(), now, (d) => sink.add('cache-rejected', d.cause, null), isDebug() ? (l) => debug(l) : null);
+    const deadline = setTimeout(() => http.abortAll(), DEADLINE_MS$1);
     try {
         const queried = changes.slice(0, MAX_CHANGES);
         for (const c of changes.slice(MAX_CHANGES))
@@ -39206,6 +39344,41408 @@ async function lookupVulnerabilities(changes, deps = {}) {
     }
 }
 
+var schema$1 = 1;
+var ecosystem$1 = "npm";
+var source$1 = "https://packages.ecosyste.ms/api/v1/registries/npmjs.org/packages?sort=downloads&order=desc";
+var retrieved$1 = "2026-12-13";
+var period$1 = "last-week (estimated from last-month)";
+var packages$1 = [
+	{
+		name: "semver",
+		downloads: 1234631618
+	},
+	{
+		name: "minimatch",
+		downloads: 1025300214
+	},
+	{
+		name: "debug",
+		downloads: 985736243
+	},
+	{
+		name: "ansi-styles",
+		downloads: 959129370
+	},
+	{
+		name: "brace-expansion",
+		downloads: 878813519
+	},
+	{
+		name: "lru-cache",
+		downloads: 832517402
+	},
+	{
+		name: "commander",
+		downloads: 788770296
+	},
+	{
+		name: "ms",
+		downloads: 781067229
+	},
+	{
+		name: "string-width",
+		downloads: 747886508
+	},
+	{
+		name: "picomatch",
+		downloads: 744440347
+	},
+	{
+		name: "strip-ansi",
+		downloads: 726164047
+	},
+	{
+		name: "ansi-regex",
+		downloads: 693702814
+	},
+	{
+		name: "tslib",
+		downloads: 693293366
+	},
+	{
+		name: "supports-color",
+		downloads: 689480173
+	},
+	{
+		name: "@types/node",
+		downloads: 681700254
+	},
+	{
+		name: "chalk",
+		downloads: 668340428
+	},
+	{
+		name: "emoji-regex",
+		downloads: 612874951
+	},
+	{
+		name: "wrap-ansi",
+		downloads: 604184376
+	},
+	{
+		name: "balanced-match",
+		downloads: 601364502
+	},
+	{
+		name: "glob",
+		downloads: 560202186
+	},
+	{
+		name: "ajv",
+		downloads: 545489994
+	},
+	{
+		name: "type-fest",
+		downloads: 540091701
+	},
+	{
+		name: "eslint-visitor-keys",
+		downloads: 538007129
+	},
+	{
+		name: "undici-types",
+		downloads: 536297285
+	},
+	{
+		name: "readable-stream",
+		downloads: 523211099
+	},
+	{
+		name: "entities",
+		downloads: 511916516
+	},
+	{
+		name: "source-map",
+		downloads: 505862495
+	},
+	{
+		name: "which",
+		downloads: 504559198
+	},
+	{
+		name: "escape-string-regexp",
+		downloads: 499906136
+	},
+	{
+		name: "json-schema-traverse",
+		downloads: 487171798
+	},
+	{
+		name: "react-is",
+		downloads: 483805624
+	},
+	{
+		name: "safe-buffer",
+		downloads: 477372911
+	},
+	{
+		name: "p-limit",
+		downloads: 471857167
+	},
+	{
+		name: "zod",
+		downloads: 468100467
+	},
+	{
+		name: "color-convert",
+		downloads: 462597139
+	},
+	{
+		name: "color-name",
+		downloads: 461281508
+	},
+	{
+		name: "iconv-lite",
+		downloads: 456968950
+	},
+	{
+		name: "typescript",
+		downloads: 453193833
+	},
+	{
+		name: "esbuild",
+		downloads: 447045242
+	},
+	{
+		name: "ignore",
+		downloads: 445026337
+	},
+	{
+		name: "mime-db",
+		downloads: 444145719
+	},
+	{
+		name: "yallist",
+		downloads: 441786660
+	},
+	{
+		name: "glob-parent",
+		downloads: 441482743
+	},
+	{
+		name: "find-up",
+		downloads: 441384454
+	},
+	{
+		name: "postcss",
+		downloads: 438785190
+	},
+	{
+		name: "ws",
+		downloads: 433717284
+	},
+	{
+		name: "mime-types",
+		downloads: 425435924
+	},
+	{
+		name: "isexe",
+		downloads: 423557700
+	},
+	{
+		name: "agent-base",
+		downloads: 420960416
+	},
+	{
+		name: "p-locate",
+		downloads: 418948118
+	},
+	{
+		name: "has-flag",
+		downloads: 417797931
+	},
+	{
+		name: "locate-path",
+		downloads: 417549205
+	},
+	{
+		name: "path-key",
+		downloads: 414039333
+	},
+	{
+		name: "js-yaml",
+		downloads: 412805705
+	},
+	{
+		name: "@babel/types",
+		downloads: 407876852
+	},
+	{
+		name: "@babel/parser",
+		downloads: 403280454
+	},
+	{
+		name: "magic-string",
+		downloads: 403100067
+	},
+	{
+		name: "https-proxy-agent",
+		downloads: 402007067
+	},
+	{
+		name: "yargs-parser",
+		downloads: 400857249
+	},
+	{
+		name: "nanoid",
+		downloads: 400596881
+	},
+	{
+		name: "yargs",
+		downloads: 400421308
+	},
+	{
+		name: "uuid",
+		downloads: 399648108
+	},
+	{
+		name: "signal-exit",
+		downloads: 399630682
+	},
+	{
+		name: "@esbuild/linux-x64",
+		downloads: 398298407
+	},
+	{
+		name: "string_decoder",
+		downloads: 390698974
+	},
+	{
+		name: "argparse",
+		downloads: 386187538
+	},
+	{
+		name: "content-type",
+		downloads: 381924373
+	},
+	{
+		name: "isarray",
+		downloads: 375460580
+	},
+	{
+		name: "@jridgewell/trace-mapping",
+		downloads: 374904229
+	},
+	{
+		name: "cross-spawn",
+		downloads: 374492385
+	},
+	{
+		name: "cliui",
+		downloads: 373308947
+	},
+	{
+		name: "@babel/code-frame",
+		downloads: 361505708
+	},
+	{
+		name: "whatwg-url",
+		downloads: 361383841
+	},
+	{
+		name: "js-tokens",
+		downloads: 361041114
+	},
+	{
+		name: "undici",
+		downloads: 361016414
+	},
+	{
+		name: "pnpm",
+		downloads: 360754768
+	},
+	{
+		name: "@jridgewell/sourcemap-codec",
+		downloads: 358259087
+	},
+	{
+		name: "picocolors",
+		downloads: 358208883
+	},
+	{
+		name: "acorn",
+		downloads: 355466306
+	},
+	{
+		name: "cookie",
+		downloads: 353258403
+	},
+	{
+		name: "@babel/helper-validator-identifier",
+		downloads: 352816216
+	},
+	{
+		name: "shebang-command",
+		downloads: 352724869
+	},
+	{
+		name: "shebang-regex",
+		downloads: 349534858
+	},
+	{
+		name: "is-fullwidth-code-point",
+		downloads: 349232101
+	},
+	{
+		name: "@babel/helper-string-parser",
+		downloads: 348671941
+	},
+	{
+		name: "path-to-regexp",
+		downloads: 340196016
+	},
+	{
+		name: "hasown",
+		downloads: 339210463
+	},
+	{
+		name: "yaml",
+		downloads: 334639431
+	},
+	{
+		name: "webidl-conversions",
+		downloads: 332935406
+	},
+	{
+		name: "tr46",
+		downloads: 332839059
+	},
+	{
+		name: "json5",
+		downloads: 332651481
+	},
+	{
+		name: "detect-libc",
+		downloads: 330928777
+	},
+	{
+		name: "@babel/generator",
+		downloads: 327594962
+	},
+	{
+		name: "negotiator",
+		downloads: 325068771
+	},
+	{
+		name: "pretty-format",
+		downloads: 323120859
+	},
+	{
+		name: "globals",
+		downloads: 322823770
+	},
+	{
+		name: "@types/estree",
+		downloads: 322822464
+	},
+	{
+		name: "resolve",
+		downloads: 322750553
+	},
+	{
+		name: "source-map-js",
+		downloads: 320621691
+	},
+	{
+		name: "@babel/traverse",
+		downloads: 319974568
+	},
+	{
+		name: "fast-deep-equal",
+		downloads: 319549484
+	},
+	{
+		name: "es-module-lexer",
+		downloads: 319004862
+	},
+	{
+		name: "resolve-from",
+		downloads: 317877579
+	},
+	{
+		name: "path-exists",
+		downloads: 317660951
+	},
+	{
+		name: "graceful-fs",
+		downloads: 317644059
+	},
+	{
+		name: "fs-extra",
+		downloads: 315245017
+	},
+	{
+		name: "minipass",
+		downloads: 314706947
+	},
+	{
+		name: "convert-source-map",
+		downloads: 314313737
+	},
+	{
+		name: "function-bind",
+		downloads: 313242030
+	},
+	{
+		name: "inherits",
+		downloads: 312874830
+	},
+	{
+		name: "tinyglobby",
+		downloads: 308812617
+	},
+	{
+		name: "punycode",
+		downloads: 307144632
+	},
+	{
+		name: "@babel/runtime",
+		downloads: 307133432
+	},
+	{
+		name: "has-symbols",
+		downloads: 305496759
+	},
+	{
+		name: "fdir",
+		downloads: 305365220
+	},
+	{
+		name: "get-intrinsic",
+		downloads: 304882029
+	},
+	{
+		name: "node-fetch",
+		downloads: 304775294
+	},
+	{
+		name: "caniuse-lite",
+		downloads: 304292557
+	},
+	{
+		name: "@oxc-project/types",
+		downloads: 303019131
+	},
+	{
+		name: "estree-walker",
+		downloads: 301062628
+	},
+	{
+		name: "estraverse",
+		downloads: 300283890
+	},
+	{
+		name: "@jridgewell/resolve-uri",
+		downloads: 300111108
+	},
+	{
+		name: "@jridgewell/gen-mapping",
+		downloads: 299845294
+	},
+	{
+		name: "es-define-property",
+		downloads: 297122072
+	},
+	{
+		name: "vite",
+		downloads: 294824016
+	},
+	{
+		name: "escalade",
+		downloads: 294781746
+	},
+	{
+		name: "is-stream",
+		downloads: 292362113
+	},
+	{
+		name: "es-errors",
+		downloads: 292142100
+	},
+	{
+		name: "chokidar",
+		downloads: 292133062
+	},
+	{
+		name: "dunder-proto",
+		downloads: 289912973
+	},
+	{
+		name: "@babel/template",
+		downloads: 289610000
+	},
+	{
+		name: "gopd",
+		downloads: 289205842
+	},
+	{
+		name: "get-stream",
+		downloads: 288999722
+	},
+	{
+		name: "readdirp",
+		downloads: 288582566
+	},
+	{
+		name: "scheduler",
+		downloads: 288322984
+	},
+	{
+		name: "strip-json-comments",
+		downloads: 288236515
+	},
+	{
+		name: "math-intrinsics",
+		downloads: 288034342
+	},
+	{
+		name: "path-scurry",
+		downloads: 286385799
+	},
+	{
+		name: "statuses",
+		downloads: 284857731
+	},
+	{
+		name: "electron-to-chromium",
+		downloads: 284219799
+	},
+	{
+		name: "browserslist",
+		downloads: 284139631
+	},
+	{
+		name: "y18n",
+		downloads: 282882070
+	},
+	{
+		name: "qs",
+		downloads: 280443578
+	},
+	{
+		name: "call-bind-apply-helpers",
+		downloads: 279649145
+	},
+	{
+		name: "yocto-queue",
+		downloads: 279359395
+	},
+	{
+		name: "node-releases",
+		downloads: 278135959
+	},
+	{
+		name: "eslint-scope",
+		downloads: 276848407
+	},
+	{
+		name: "react",
+		downloads: 276580722
+	},
+	{
+		name: "get-proto",
+		downloads: 276401642
+	},
+	{
+		name: "dotenv",
+		downloads: 276182246
+	},
+	{
+		name: "@babel/core",
+		downloads: 273573518
+	},
+	{
+		name: "onetime",
+		downloads: 272843455
+	},
+	{
+		name: "side-channel",
+		downloads: 270660355
+	},
+	{
+		name: "update-browserslist-db",
+		downloads: 269926461
+	},
+	{
+		name: "jiti",
+		downloads: 266647769
+	},
+	{
+		name: "is-glob",
+		downloads: 265774292
+	},
+	{
+		name: "object-inspect",
+		downloads: 265238009
+	},
+	{
+		name: "@babel/helpers",
+		downloads: 264528012
+	},
+	{
+		name: "@babel/helper-compilation-targets",
+		downloads: 263473510
+	},
+	{
+		name: "lightningcss",
+		downloads: 262268440
+	},
+	{
+		name: "react-dom",
+		downloads: 260144150
+	},
+	{
+		name: "@babel/helper-module-imports",
+		downloads: 259854297
+	},
+	{
+		name: "safer-buffer",
+		downloads: 259802756
+	},
+	{
+		name: "csstype",
+		downloads: 258976815
+	},
+	{
+		name: "@babel/compat-data",
+		downloads: 258746952
+	},
+	{
+		name: "parse5",
+		downloads: 258153491
+	},
+	{
+		name: "@babel/helper-module-transforms",
+		downloads: 257751932
+	},
+	{
+		name: "@babel/helper-globals",
+		downloads: 256648295
+	},
+	{
+		name: "@babel/helper-validator-option",
+		downloads: 255099985
+	},
+	{
+		name: "camelcase",
+		downloads: 254872533
+	},
+	{
+		name: "jsesc",
+		downloads: 254652149
+	},
+	{
+		name: "baseline-browser-mapping",
+		downloads: 254279962
+	},
+	{
+		name: "http-errors",
+		downloads: 254262760
+	},
+	{
+		name: "tinyexec",
+		downloads: 248507585
+	},
+	{
+		name: "buffer",
+		downloads: 248128480
+	},
+	{
+		name: "jose",
+		downloads: 248055253
+	},
+	{
+		name: "@typescript-eslint/types",
+		downloads: 247844086
+	},
+	{
+		name: "@rolldown/pluginutils",
+		downloads: 247600310
+	},
+	{
+		name: "form-data",
+		downloads: 244941442
+	},
+	{
+		name: "object-assign",
+		downloads: 244776200
+	},
+	{
+		name: "once",
+		downloads: 244561927
+	},
+	{
+		name: "side-channel-list",
+		downloads: 242541703
+	},
+	{
+		name: "has-tostringtag",
+		downloads: 240747640
+	},
+	{
+		name: "minimist",
+		downloads: 240633450
+	},
+	{
+		name: "call-bound",
+		downloads: 240527864
+	},
+	{
+		name: "accepts",
+		downloads: 240465889
+	},
+	{
+		name: "side-channel-map",
+		downloads: 239927138
+	},
+	{
+		name: "execa",
+		downloads: 239477906
+	},
+	{
+		name: "side-channel-weakmap",
+		downloads: 239314131
+	},
+	{
+		name: "open",
+		downloads: 239207557
+	},
+	{
+		name: "require-from-string",
+		downloads: 238810425
+	},
+	{
+		name: "base64-js",
+		downloads: 238799631
+	},
+	{
+		name: "@radix-ui/react-slot",
+		downloads: 238643355
+	},
+	{
+		name: "fast-uri",
+		downloads: 236834248
+	},
+	{
+		name: "@typescript-eslint/typescript-estree",
+		downloads: 236141434
+	},
+	{
+		name: "encodeurl",
+		downloads: 235869185
+	},
+	{
+		name: "@typescript-eslint/visitor-keys",
+		downloads: 234933063
+	},
+	{
+		name: "is-number",
+		downloads: 234756389
+	},
+	{
+		name: "type-is",
+		downloads: 234445914
+	},
+	{
+		name: "@vitest/spy",
+		downloads: 234222602
+	},
+	{
+		name: "keyv",
+		downloads: 234065366
+	},
+	{
+		name: "finalhandler",
+		downloads: 233132500
+	},
+	{
+		name: "aria-query",
+		downloads: 231785254
+	},
+	{
+		name: "espree",
+		downloads: 231545398
+	},
+	{
+		name: "media-typer",
+		downloads: 230557876
+	},
+	{
+		name: "on-finished",
+		downloads: 230019388
+	},
+	{
+		name: "util-deprecate",
+		downloads: 229056875
+	},
+	{
+		name: "is-core-module",
+		downloads: 229009906
+	},
+	{
+		name: "universalify",
+		downloads: 228980452
+	},
+	{
+		name: "@types/react",
+		downloads: 228873629
+	},
+	{
+		name: "braces",
+		downloads: 227798583
+	},
+	{
+		name: "ini",
+		downloads: 227107105
+	},
+	{
+		name: "send",
+		downloads: 227013998
+	},
+	{
+		name: "@typescript-eslint/scope-manager",
+		downloads: 226748839
+	},
+	{
+		name: "es-set-tostringtag",
+		downloads: 226581079
+	},
+	{
+		name: "lightningcss-linux-x64-gnu",
+		downloads: 226474034
+	},
+	{
+		name: "get-caller-file",
+		downloads: 225868662
+	},
+	{
+		name: "fill-range",
+		downloads: 225691028
+	},
+	{
+		name: "@jridgewell/remapping",
+		downloads: 225447503
+	},
+	{
+		name: "@opentelemetry/core",
+		downloads: 224933245
+	},
+	{
+		name: "fresh",
+		downloads: 224810794
+	},
+	{
+		name: "chai",
+		downloads: 223985809
+	},
+	{
+		name: "depd",
+		downloads: 223905905
+	},
+	{
+		name: "raw-body",
+		downloads: 223905170
+	},
+	{
+		name: "ipaddr.js",
+		downloads: 223239142
+	},
+	{
+		name: "content-disposition",
+		downloads: 223147646
+	},
+	{
+		name: "serve-static",
+		downloads: 222972390
+	},
+	{
+		name: "whatwg-mimetype",
+		downloads: 222807958
+	},
+	{
+		name: "to-regex-range",
+		downloads: 221390068
+	},
+	{
+		name: "esutils",
+		downloads: 220343154
+	},
+	{
+		name: "strip-bom",
+		downloads: 220331135
+	},
+	{
+		name: "micromatch",
+		downloads: 219878771
+	},
+	{
+		name: "fast-json-stable-stringify",
+		downloads: 219622566
+	},
+	{
+		name: "@radix-ui/react-primitive",
+		downloads: 218451862
+	},
+	{
+		name: "@babel/helper-plugin-utils",
+		downloads: 218188299
+	},
+	{
+		name: "human-signals",
+		downloads: 217618510
+	},
+	{
+		name: "cookie-signature",
+		downloads: 217270961
+	},
+	{
+		name: "flatted",
+		downloads: 217112541
+	},
+	{
+		name: "npm-run-path",
+		downloads: 216431372
+	},
+	{
+		name: "body-parser",
+		downloads: 216228050
+	},
+	{
+		name: "eslint",
+		downloads: 215864558
+	},
+	{
+		name: "rimraf",
+		downloads: 215416573
+	},
+	{
+		name: "is-wsl",
+		downloads: 214970229
+	},
+	{
+		name: "imurmurhash",
+		downloads: 214769951
+	},
+	{
+		name: "@smithy/types",
+		downloads: 213929918
+	},
+	{
+		name: "mime",
+		downloads: 213873867
+	},
+	{
+		name: "express",
+		downloads: 213660767
+	},
+	{
+		name: "@typescript-eslint/utils",
+		downloads: 213582412
+	},
+	{
+		name: "http-proxy-agent",
+		downloads: 213090179
+	},
+	{
+		name: "pathe",
+		downloads: 213014348
+	},
+	{
+		name: "lodash",
+		downloads: 212181314
+	},
+	{
+		name: "file-entry-cache",
+		downloads: 211605206
+	},
+	{
+		name: "fast-glob",
+		downloads: 211304253
+	},
+	{
+		name: "std-env",
+		downloads: 209807149
+	},
+	{
+		name: "setprototypeof",
+		downloads: 209242324
+	},
+	{
+		name: "@eslint-community/eslint-utils",
+		downloads: 209234590
+	},
+	{
+		name: "eventemitter3",
+		downloads: 208654251
+	},
+	{
+		name: "uri-js",
+		downloads: 207618552
+	},
+	{
+		name: "playwright-core",
+		downloads: 207470530
+	},
+	{
+		name: "range-parser",
+		downloads: 206971716
+	},
+	{
+		name: "ajv-formats",
+		downloads: 206469901
+	},
+	{
+		name: "ci-info",
+		downloads: 206443612
+	},
+	{
+		name: "tough-cookie",
+		downloads: 205543345
+	},
+	{
+		name: "diff",
+		downloads: 204910741
+	},
+	{
+		name: "gensync",
+		downloads: 204873050
+	},
+	{
+		name: "@types/react-dom",
+		downloads: 204516897
+	},
+	{
+		name: "@standard-schema/spec",
+		downloads: 202669942
+	},
+	{
+		name: "pako",
+		downloads: 202649593
+	},
+	{
+		name: "flat-cache",
+		downloads: 202649218
+	},
+	{
+		name: "is-docker",
+		downloads: 202565403
+	},
+	{
+		name: "bytes",
+		downloads: 201129085
+	},
+	{
+		name: "dom-accessibility-api",
+		downloads: 201087959
+	},
+	{
+		name: "prelude-ls",
+		downloads: 200740232
+	},
+	{
+		name: "path-parse",
+		downloads: 200717555
+	},
+	{
+		name: "levn",
+		downloads: 200513488
+	},
+	{
+		name: "esrecurse",
+		downloads: 200395426
+	},
+	{
+		name: "concat-map",
+		downloads: 199857288
+	},
+	{
+		name: "acorn-jsx",
+		downloads: 199574667
+	},
+	{
+		name: "fast-levenshtein",
+		downloads: 198716652
+	},
+	{
+		name: "callsites",
+		downloads: 198264490
+	},
+	{
+		name: "natural-compare",
+		downloads: 198101690
+	},
+	{
+		name: "source-map-support",
+		downloads: 197990775
+	},
+	{
+		name: "@types/json-schema",
+		downloads: 197596851
+	},
+	{
+		name: "supports-preserve-symlinks-flag",
+		downloads: 197457295
+	},
+	{
+		name: "esquery",
+		downloads: 197407855
+	},
+	{
+		name: "@jest/types",
+		downloads: 197161059
+	},
+	{
+		name: "enhanced-resolve",
+		downloads: 196530209
+	},
+	{
+		name: "require-directory",
+		downloads: 196178889
+	},
+	{
+		name: "vitest",
+		downloads: 196127645
+	},
+	{
+		name: "jsonfile",
+		downloads: 194889006
+	},
+	{
+		name: "is-plain-obj",
+		downloads: 194489776
+	},
+	{
+		name: "@eslint-community/regexpp",
+		downloads: 194370292
+	},
+	{
+		name: "normalize-path",
+		downloads: 194170641
+	},
+	{
+		name: "type-check",
+		downloads: 192658243
+	},
+	{
+		name: "import-fresh",
+		downloads: 192588872
+	},
+	{
+		name: "@vitest/mocker",
+		downloads: 192577873
+	},
+	{
+		name: "tapable",
+		downloads: 192374895
+	},
+	{
+		name: "parse-json",
+		downloads: 191768592
+	},
+	{
+		name: "@vitest/pretty-format",
+		downloads: 191540651
+	},
+	{
+		name: "@radix-ui/react-compose-refs",
+		downloads: 191244263
+	},
+	{
+		name: "optionator",
+		downloads: 191018331
+	},
+	{
+		name: "@typescript-eslint/parser",
+		downloads: 190977773
+	},
+	{
+		name: "strip-final-newline",
+		downloads: 190740700
+	},
+	{
+		name: "merge-descriptors",
+		downloads: 190264174
+	},
+	{
+		name: "toidentifier",
+		downloads: 189760365
+	},
+	{
+		name: "prettier",
+		downloads: 189751691
+	},
+	{
+		name: "postcss-selector-parser",
+		downloads: 189415411
+	},
+	{
+		name: "fastq",
+		downloads: 189266446
+	},
+	{
+		name: "json-stable-stringify-without-jsonify",
+		downloads: 188958251
+	},
+	{
+		name: "tailwindcss",
+		downloads: 188250128
+	},
+	{
+		name: "es-object-atoms",
+		downloads: 187275438
+	},
+	{
+		name: "tinyrainbow",
+		downloads: 187227787
+	},
+	{
+		name: "@aws-sdk/types",
+		downloads: 187169755
+	},
+	{
+		name: "word-wrap",
+		downloads: 187089221
+	},
+	{
+		name: "deep-is",
+		downloads: 186908803
+	},
+	{
+		name: "@typescript-eslint/tsconfig-utils",
+		downloads: 185715961
+	},
+	{
+		name: "playwright",
+		downloads: 185326258
+	},
+	{
+		name: "ee-first",
+		downloads: 185135486
+	},
+	{
+		name: "escape-html",
+		downloads: 184843614
+	},
+	{
+		name: "mdn-data",
+		downloads: 184734382
+	},
+	{
+		name: "@typescript-eslint/project-service",
+		downloads: 184171346
+	},
+	{
+		name: "vary",
+		downloads: 183736808
+	},
+	{
+		name: "etag",
+		downloads: 183696745
+	},
+	{
+		name: "@jest/schemas",
+		downloads: 183375287
+	},
+	{
+		name: "parseurl",
+		downloads: 183272768
+	},
+	{
+		name: "@humanwhocodes/module-importer",
+		downloads: 183155741
+	},
+	{
+		name: "@eslint/js",
+		downloads: 182986081
+	},
+	{
+		name: "parent-module",
+		downloads: 182357258
+	},
+	{
+		name: "@typescript-eslint/type-utils",
+		downloads: 182260385
+	},
+	{
+		name: "@typescript-eslint/eslint-plugin",
+		downloads: 182146704
+	},
+	{
+		name: "@vitest/utils",
+		downloads: 182081167
+	},
+	{
+		name: "combined-stream",
+		downloads: 182014151
+	},
+	{
+		name: "make-dir",
+		downloads: 181233599
+	},
+	{
+		name: "reusify",
+		downloads: 180625856
+	},
+	{
+		name: "cli-cursor",
+		downloads: 179721811
+	},
+	{
+		name: "asynckit",
+		downloads: 179681364
+	},
+	{
+		name: "clsx",
+		downloads: 179005929
+	},
+	{
+		name: "slash",
+		downloads: 178750666
+	},
+	{
+		name: "ansi-escapes",
+		downloads: 178750299
+	},
+	{
+		name: "restore-cursor",
+		downloads: 178496778
+	},
+	{
+		name: "delayed-stream",
+		downloads: 178455161
+	},
+	{
+		name: "@opentelemetry/api-logs",
+		downloads: 178322103
+	},
+	{
+		name: "tinybench",
+		downloads: 177730924
+	},
+	{
+		name: "is-unicode-supported",
+		downloads: 177576665
+	},
+	{
+		name: "ieee754",
+		downloads: 177542852
+	},
+	{
+		name: "is-extglob",
+		downloads: 177433775
+	},
+	{
+		name: "rolldown",
+		downloads: 177282732
+	},
+	{
+		name: "@nodelib/fs.stat",
+		downloads: 176978846
+	},
+	{
+		name: "@opentelemetry/resources",
+		downloads: 176791587
+	},
+	{
+		name: "kleur",
+		downloads: 176742821
+	},
+	{
+		name: "css-tree",
+		downloads: 176695940
+	},
+	{
+		name: "obug",
+		downloads: 176625059
+	},
+	{
+		name: "is-arrayish",
+		downloads: 176569737
+	},
+	{
+		name: "assertion-error",
+		downloads: 176132845
+	},
+	{
+		name: "cosmiconfig",
+		downloads: 175733852
+	},
+	{
+		name: "lines-and-columns",
+		downloads: 175636779
+	},
+	{
+		name: "unpipe",
+		downloads: 174920647
+	},
+	{
+		name: "why-is-node-running",
+		downloads: 174401747
+	},
+	{
+		name: "@nodelib/fs.walk",
+		downloads: 174146814
+	},
+	{
+		name: "@nodelib/fs.scandir",
+		downloads: 174081031
+	},
+	{
+		name: "run-parallel",
+		downloads: 173737782
+	},
+	{
+		name: "get-tsconfig",
+		downloads: 173343028
+	},
+	{
+		name: "domhandler",
+		downloads: 173077176
+	},
+	{
+		name: "queue-microtask",
+		downloads: 172875562
+	},
+	{
+		name: "domutils",
+		downloads: 172874956
+	},
+	{
+		name: "sharp",
+		downloads: 172821019
+	},
+	{
+		name: "saxes",
+		downloads: 172746588
+	},
+	{
+		name: "mkdirp",
+		downloads: 172316200
+	},
+	{
+		name: "@sinclair/typebox",
+		downloads: 172279258
+	},
+	{
+		name: "retry",
+		downloads: 172151921
+	},
+	{
+		name: "expect-type",
+		downloads: 171498861
+	},
+	{
+		name: "rollup",
+		downloads: 171398233
+	},
+	{
+		name: "fflate",
+		downloads: 171358513
+	},
+	{
+		name: "jest-worker",
+		downloads: 171300106
+	},
+	{
+		name: "merge2",
+		downloads: 169203856
+	},
+	{
+		name: "doctrine",
+		downloads: 169082098
+	},
+	{
+		name: "proxy-from-env",
+		downloads: 169032935
+	},
+	{
+		name: "@eslint/core",
+		downloads: 168857171
+	},
+	{
+		name: "wrappy",
+		downloads: 168529059
+	},
+	{
+		name: "@types/unist",
+		downloads: 168502620
+	},
+	{
+		name: "has-property-descriptors",
+		downloads: 168089346
+	},
+	{
+		name: "jsdom",
+		downloads: 167840285
+	},
+	{
+		name: "proxy-addr",
+		downloads: 166435292
+	},
+	{
+		name: "@types/chai",
+		downloads: 166236382
+	},
+	{
+		name: "dom-serializer",
+		downloads: 165760821
+	},
+	{
+		name: "define-data-property",
+		downloads: 165237120
+	},
+	{
+		name: "@aws-sdk/core",
+		downloads: 165235505
+	},
+	{
+		name: "cjs-module-lexer",
+		downloads: 164642208
+	},
+	{
+		name: "call-bind",
+		downloads: 164392016
+	},
+	{
+		name: "buffer-from",
+		downloads: 164102961
+	},
+	{
+		name: "@eslint/config-array",
+		downloads: 163607901
+	},
+	{
+		name: "dequal",
+		downloads: 163323559
+	},
+	{
+		name: "jest-util",
+		downloads: 162968801
+	},
+	{
+		name: "json-buffer",
+		downloads: 161959416
+	},
+	{
+		name: "@opentelemetry/api",
+		downloads: 161581003
+	},
+	{
+		name: "forwarded",
+		downloads: 161580956
+	},
+	{
+		name: "tar-stream",
+		downloads: 161496324
+	},
+	{
+		name: "loose-envify",
+		downloads: 160854287
+	},
+	{
+		name: "@humanfs/node",
+		downloads: 160721258
+	},
+	{
+		name: "@radix-ui/react-context",
+		downloads: 160685718
+	},
+	{
+		name: "extend",
+		downloads: 160589121
+	},
+	{
+		name: "slice-ansi",
+		downloads: 160023381
+	},
+	{
+		name: "@humanfs/core",
+		downloads: 159984845
+	},
+	{
+		name: "@humanwhocodes/retry",
+		downloads: 159874866
+	},
+	{
+		name: "log-symbols",
+		downloads: 159629533
+	},
+	{
+		name: "@smithy/node-http-handler",
+		downloads: 159461926
+	},
+	{
+		name: "@smithy/core",
+		downloads: 159215069
+	},
+	{
+		name: "which-typed-array",
+		downloads: 159131590
+	},
+	{
+		name: "json-parse-even-better-errors",
+		downloads: 159078852
+	},
+	{
+		name: "define-lazy-prop",
+		downloads: 158931266
+	},
+	{
+		name: "tsconfig-paths",
+		downloads: 158808959
+	},
+	{
+		name: "use-sync-external-store",
+		downloads: 158791402
+	},
+	{
+		name: "data-urls",
+		downloads: 158746815
+	},
+	{
+		name: "esprima",
+		downloads: 158468301
+	},
+	{
+		name: "@noble/hashes",
+		downloads: 158052908
+	},
+	{
+		name: "@aws-sdk/token-providers",
+		downloads: 158039003
+	},
+	{
+		name: "@rolldown/binding-linux-x64-gnu",
+		downloads: 158032905
+	},
+	{
+		name: "@eslint/plugin-kit",
+		downloads: 157715581
+	},
+	{
+		name: "gaxios",
+		downloads: 157516688
+	},
+	{
+		name: "indent-string",
+		downloads: 157110911
+	},
+	{
+		name: "@opentelemetry/semantic-conventions",
+		downloads: 157080772
+	},
+	{
+		name: "tldts",
+		downloads: 157020043
+	},
+	{
+		name: "html-encoding-sniffer",
+		downloads: 156888364
+	},
+	{
+		name: "@eslint/object-schema",
+		downloads: 156535897
+	},
+	{
+		name: "end-of-stream",
+		downloads: 156128592
+	},
+	{
+		name: "object-keys",
+		downloads: 155793288
+	},
+	{
+		name: "lodash.merge",
+		downloads: 155461483
+	},
+	{
+		name: "@radix-ui/primitive",
+		downloads: 155092771
+	},
+	{
+		name: "domelementtype",
+		downloads: 154659002
+	},
+	{
+		name: "ts-api-utils",
+		downloads: 154598012
+	},
+	{
+		name: "core-util-is",
+		downloads: 154074693
+	},
+	{
+		name: "set-function-length",
+		downloads: 154051362
+	},
+	{
+		name: "chownr",
+		downloads: 153971791
+	},
+	{
+		name: "@eslint/config-helpers",
+		downloads: 153929435
+	},
+	{
+		name: "@aws-sdk/credential-provider-node",
+		downloads: 153650202
+	},
+	{
+		name: "@eslint/eslintrc",
+		downloads: 152934883
+	},
+	{
+		name: "@radix-ui/react-use-layout-effect",
+		downloads: 152696107
+	},
+	{
+		name: "xml-name-validator",
+		downloads: 152658035
+	},
+	{
+		name: "define-properties",
+		downloads: 152283381
+	},
+	{
+		name: "xmlchars",
+		downloads: 152259809
+	},
+	{
+		name: "tldts-core",
+		downloads: 152038862
+	},
+	{
+		name: "@vitest/expect",
+		downloads: 152032657
+	},
+	{
+		name: "@opentelemetry/instrumentation",
+		downloads: 151937947
+	},
+	{
+		name: "@aws-sdk/credential-provider-ini",
+		downloads: 151751430
+	},
+	{
+		name: "async",
+		downloads: 151545260
+	},
+	{
+		name: "@aws-sdk/credential-provider-env",
+		downloads: 151392568
+	},
+	{
+		name: "schema-utils",
+		downloads: 151385280
+	},
+	{
+		name: "@aws-sdk/credential-provider-process",
+		downloads: 151346147
+	},
+	{
+		name: "@aws-sdk/credential-provider-sso",
+		downloads: 151231817
+	},
+	{
+		name: "@swc/helpers",
+		downloads: 150855604
+	},
+	{
+		name: "is-callable",
+		downloads: 150821990
+	},
+	{
+		name: "axios",
+		downloads: 150747664
+	},
+	{
+		name: "d3-array",
+		downloads: 150093743
+	},
+	{
+		name: "p-try",
+		downloads: 149910975
+	},
+	{
+		name: "rxjs",
+		downloads: 149836557
+	},
+	{
+		name: "@floating-ui/dom",
+		downloads: 149779682
+	},
+	{
+		name: "split2",
+		downloads: 149199977
+	},
+	{
+		name: "env-paths",
+		downloads: 149007819
+	},
+	{
+		name: "follow-redirects",
+		downloads: 148961527
+	},
+	{
+		name: "@aws-sdk/credential-provider-web-identity",
+		downloads: 148663721
+	},
+	{
+		name: "@img/sharp-linux-x64",
+		downloads: 148541451
+	},
+	{
+		name: "available-typed-arrays",
+		downloads: 148218013
+	},
+	{
+		name: "@floating-ui/utils",
+		downloads: 148183424
+	},
+	{
+		name: "w3c-xmlserializer",
+		downloads: 148164027
+	},
+	{
+		name: "decimal.js",
+		downloads: 148138309
+	},
+	{
+		name: "is-regex",
+		downloads: 147879468
+	},
+	{
+		name: "is-typed-array",
+		downloads: 147525713
+	},
+	{
+		name: "@floating-ui/core",
+		downloads: 147068080
+	},
+	{
+		name: "@radix-ui/react-use-controllable-state",
+		downloads: 146863752
+	},
+	{
+		name: "tsx",
+		downloads: 146749494
+	},
+	{
+		name: "@aws-sdk/nested-clients",
+		downloads: 146551303
+	},
+	{
+		name: "@img/sharp-libvips-linux-x64",
+		downloads: 146542456
+	},
+	{
+		name: "xtend",
+		downloads: 146405877
+	},
+	{
+		name: "@img/colour",
+		downloads: 145361818
+	},
+	{
+		name: "gcp-metadata",
+		downloads: 145258886
+	},
+	{
+		name: "@smithy/signature-v4",
+		downloads: 144705960
+	},
+	{
+		name: "write-file-atomic",
+		downloads: 144606081
+	},
+	{
+		name: "@emnapi/runtime",
+		downloads: 144564989
+	},
+	{
+		name: "strip-indent",
+		downloads: 144223307
+	},
+	{
+		name: "@vitejs/plugin-react",
+		downloads: 143981540
+	},
+	{
+		name: "possible-typed-array-names",
+		downloads: 143486718
+	},
+	{
+		name: "lucide-react",
+		downloads: 143420079
+	},
+	{
+		name: "mute-stream",
+		downloads: 143243315
+	},
+	{
+		name: "for-each",
+		downloads: 143078460
+	},
+	{
+		name: "@aws-sdk/xml-builder",
+		downloads: 142705578
+	},
+	{
+		name: "hosted-git-info",
+		downloads: 142187187
+	},
+	{
+		name: "get-east-asian-width",
+		downloads: 142165753
+	},
+	{
+		name: "resolve-pkg-maps",
+		downloads: 142094565
+	},
+	{
+		name: "long",
+		downloads: 141735213
+	},
+	{
+		name: "deepmerge",
+		downloads: 141717483
+	},
+	{
+		name: "anymatch",
+		downloads: 141616761
+	},
+	{
+		name: "@rollup/rollup-linux-x64-gnu",
+		downloads: 141490808
+	},
+	{
+		name: "sprintf-js",
+		downloads: 141430905
+	},
+	{
+		name: "@playwright/test",
+		downloads: 141248648
+	},
+	{
+		name: "mimic-fn",
+		downloads: 141042951
+	},
+	{
+		name: "jackspeak",
+		downloads: 140960766
+	},
+	{
+		name: "object.assign",
+		downloads: 140770038
+	},
+	{
+		name: "foreground-child",
+		downloads: 140752945
+	},
+	{
+		name: "ora",
+		downloads: 140655446
+	},
+	{
+		name: "google-auth-library",
+		downloads: 140596268
+	},
+	{
+		name: "marked",
+		downloads: 140564258
+	},
+	{
+		name: "merge-stream",
+		downloads: 140433496
+	},
+	{
+		name: "arg",
+		downloads: 139656300
+	},
+	{
+		name: "data-uri-to-buffer",
+		downloads: 139307146
+	},
+	{
+		name: "htmlparser2",
+		downloads: 139280626
+	},
+	{
+		name: "@smithy/util-utf8",
+		downloads: 139033362
+	},
+	{
+		name: "is-promise",
+		downloads: 138891481
+	},
+	{
+		name: "sax",
+		downloads: 138097167
+	},
+	{
+		name: "es-abstract",
+		downloads: 137755607
+	},
+	{
+		name: "error-ex",
+		downloads: 137301115
+	},
+	{
+		name: "kind-of",
+		downloads: 136967984
+	},
+	{
+		name: "@smithy/fetch-http-handler",
+		downloads: 136924738
+	},
+	{
+		name: "safe-regex-test",
+		downloads: 136854173
+	},
+	{
+		name: "d3-path",
+		downloads: 136725319
+	},
+	{
+		name: "is-generator-function",
+		downloads: 136307603
+	},
+	{
+		name: "@types/babel__traverse",
+		downloads: 136299072
+	},
+	{
+		name: "d3-shape",
+		downloads: 136262129
+	},
+	{
+		name: "jws",
+		downloads: 136020594
+	},
+	{
+		name: "@aws-sdk/credential-provider-http",
+		downloads: 135841413
+	},
+	{
+		name: "ip-address",
+		downloads: 135723293
+	},
+	{
+		name: "process-nextick-args",
+		downloads: 135639214
+	},
+	{
+		name: "prop-types",
+		downloads: 135598413
+	},
+	{
+		name: "protobufjs",
+		downloads: 135519193
+	},
+	{
+		name: "internmap",
+		downloads: 135137047
+	},
+	{
+		name: "path-is-absolute",
+		downloads: 133854677
+	},
+	{
+		name: "regexp.prototype.flags",
+		downloads: 133660851
+	},
+	{
+		name: "xmlbuilder",
+		downloads: 133654481
+	},
+	{
+		name: "@radix-ui/react-use-callback-ref",
+		downloads: 133617970
+	},
+	{
+		name: "is-date-object",
+		downloads: 133596446
+	},
+	{
+		name: "path-type",
+		downloads: 133387110
+	},
+	{
+		name: "@ungap/structured-clone",
+		downloads: 133348294
+	},
+	{
+		name: "google-logging-utils",
+		downloads: 132769825
+	},
+	{
+		name: "@types/babel__template",
+		downloads: 132768657
+	},
+	{
+		name: "is-symbol",
+		downloads: 132745726
+	},
+	{
+		name: "node-addon-api",
+		downloads: 132647787
+	},
+	{
+		name: "@csstools/css-tokenizer",
+		downloads: 132572139
+	},
+	{
+		name: "cors",
+		downloads: 132539677
+	},
+	{
+		name: "lightningcss-linux-x64-musl",
+		downloads: 131725596
+	},
+	{
+		name: "fs.realpath",
+		downloads: 131617294
+	},
+	{
+		name: "is-boolean-object",
+		downloads: 130625832
+	},
+	{
+		name: "@tailwindcss/node",
+		downloads: 130364869
+	},
+	{
+		name: "is-bigint",
+		downloads: 130253703
+	},
+	{
+		name: "@tailwindcss/oxide",
+		downloads: 130197607
+	},
+	{
+		name: "string.prototype.trimend",
+		downloads: 130131703
+	},
+	{
+		name: "es-to-primitive",
+		downloads: 130101099
+	},
+	{
+		name: "@csstools/css-parser-algorithms",
+		downloads: 130076112
+	},
+	{
+		name: "@vitest/snapshot",
+		downloads: 129705320
+	},
+	{
+		name: "is-shared-array-buffer",
+		downloads: 129628370
+	},
+	{
+		name: "@types/ws",
+		downloads: 129373360
+	},
+	{
+		name: "eventsource-parser",
+		downloads: 129245443
+	},
+	{
+		name: "web-streams-polyfill",
+		downloads: 129130943
+	},
+	{
+		name: "@types/babel__core",
+		downloads: 129041405
+	},
+	{
+		name: "is-number-object",
+		downloads: 128607697
+	},
+	{
+		name: "@babel/helper-annotate-as-pure",
+		downloads: 128588276
+	},
+	{
+		name: "postgres-array",
+		downloads: 128196489
+	},
+	{
+		name: "@isaacs/cliui",
+		downloads: 128151104
+	},
+	{
+		name: "is-potential-custom-element-name",
+		downloads: 128102674
+	},
+	{
+		name: "functions-have-names",
+		downloads: 127896465
+	},
+	{
+		name: "@radix-ui/react-presence",
+		downloads: 127760952
+	},
+	{
+		name: "@types/ms",
+		downloads: 127708431
+	},
+	{
+		name: "@testing-library/dom",
+		downloads: 127694979
+	},
+	{
+		name: "is-string",
+		downloads: 127694870
+	},
+	{
+		name: "pify",
+		downloads: 127247137
+	},
+	{
+		name: "array-buffer-byte-length",
+		downloads: 127212353
+	},
+	{
+		name: "has-proto",
+		downloads: 126816765
+	},
+	{
+		name: "@aws-sdk/signature-v4-multi-region",
+		downloads: 126769332
+	},
+	{
+		name: "@humanfs/types",
+		downloads: 126625051
+	},
+	{
+		name: "pump",
+		downloads: 126421013
+	},
+	{
+		name: "string.prototype.trimstart",
+		downloads: 126284174
+	},
+	{
+		name: "bl",
+		downloads: 126279918
+	},
+	{
+		name: "@csstools/css-calc",
+		downloads: 126136678
+	},
+	{
+		name: "which-boxed-primitive",
+		downloads: 126131725
+	},
+	{
+		name: "date-fns",
+		downloads: 126111544
+	},
+	{
+		name: "string.prototype.trim",
+		downloads: 125890946
+	},
+	{
+		name: "unbox-primitive",
+		downloads: 125817057
+	},
+	{
+		name: "is-weakref",
+		downloads: 125736823
+	},
+	{
+		name: "typed-array-length",
+		downloads: 125561575
+	},
+	{
+		name: "router",
+		downloads: 125325603
+	},
+	{
+		name: "tar",
+		downloads: 125223461
+	},
+	{
+		name: "@radix-ui/react-use-effect-event",
+		downloads: 125217317
+	},
+	{
+		name: "html-escaper",
+		downloads: 125193615
+	},
+	{
+		name: "set-function-name",
+		downloads: 125181586
+	},
+	{
+		name: "sisteransi",
+		downloads: 125077061
+	},
+	{
+		name: "typed-array-byte-offset",
+		downloads: 124920136
+	},
+	{
+		name: "internal-slot",
+		downloads: 124880534
+	},
+	{
+		name: "@aws-sdk/credential-provider-login",
+		downloads: 124574365
+	},
+	{
+		name: "jest-regex-util",
+		downloads: 124551983
+	},
+	{
+		name: "typed-array-buffer",
+		downloads: 124474877
+	},
+	{
+		name: "function.prototype.name",
+		downloads: 124228362
+	},
+	{
+		name: "pure-rand",
+		downloads: 124173291
+	},
+	{
+		name: "cli-spinners",
+		downloads: 124046519
+	},
+	{
+		name: "is-array-buffer",
+		downloads: 123751274
+	},
+	{
+		name: "@radix-ui/react-id",
+		downloads: 123030829
+	},
+	{
+		name: "@opentelemetry/sdk-trace-base",
+		downloads: 122944141
+	},
+	{
+		name: "is-map",
+		downloads: 122915885
+	},
+	{
+		name: "is-weakset",
+		downloads: 122845360
+	},
+	{
+		name: "typescript-eslint",
+		downloads: 122671623
+	},
+	{
+		name: "is-set",
+		downloads: 122669121
+	},
+	{
+		name: "is-weakmap",
+		downloads: 122557046
+	},
+	{
+		name: "which-collection",
+		downloads: 122551220
+	},
+	{
+		name: "is-negative-zero",
+		downloads: 122488158
+	},
+	{
+		name: "@vitest/runner",
+		downloads: 122459294
+	},
+	{
+		name: "pg-protocol",
+		downloads: 122238944
+	},
+	{
+		name: "arraybuffer.prototype.slice",
+		downloads: 122165124
+	},
+	{
+		name: "@bcoe/v8-coverage",
+		downloads: 122011439
+	},
+	{
+		name: "@types/yargs",
+		downloads: 121791197
+	},
+	{
+		name: "axe-core",
+		downloads: 121756105
+	},
+	{
+		name: "ecdsa-sig-formatter",
+		downloads: 121673275
+	},
+	{
+		name: "@floating-ui/react-dom",
+		downloads: 121635156
+	},
+	{
+		name: "eslint-plugin-react-hooks",
+		downloads: 121494216
+	},
+	{
+		name: "safe-array-concat",
+		downloads: 121088798
+	},
+	{
+		name: "package-json-from-dist",
+		downloads: 120661735
+	},
+	{
+		name: "terser",
+		downloads: 120397811
+	},
+	{
+		name: "@smithy/credential-provider-imds",
+		downloads: 120370336
+	},
+	{
+		name: "typed-array-byte-length",
+		downloads: 120360587
+	},
+	{
+		name: "clone",
+		downloads: 120195475
+	},
+	{
+		name: "micromark-util-symbol",
+		downloads: 120123226
+	},
+	{
+		name: "@csstools/color-helpers",
+		downloads: 119918150
+	},
+	{
+		name: "get-symbol-description",
+		downloads: 119828571
+	},
+	{
+		name: "@radix-ui/react-dismissable-layer",
+		downloads: 119758077
+	},
+	{
+		name: "@radix-ui/react-portal",
+		downloads: 119736024
+	},
+	{
+		name: "hermes-estree",
+		downloads: 119676803
+	},
+	{
+		name: "oxc-parser",
+		downloads: 119643588
+	},
+	{
+		name: "postcss-value-parser",
+		downloads: 119193989
+	},
+	{
+		name: "data-view-byte-length",
+		downloads: 118884142
+	},
+	{
+		name: "data-view-buffer",
+		downloads: 118881159
+	},
+	{
+		name: "data-view-byte-offset",
+		downloads: 118783800
+	},
+	{
+		name: "@babel/plugin-syntax-typescript",
+		downloads: 118622254
+	},
+	{
+		name: "colorette",
+		downloads: 118401464
+	},
+	{
+		name: "lz-string",
+		downloads: 118159625
+	},
+	{
+		name: "hermes-parser",
+		downloads: 117953869
+	},
+	{
+		name: "which-builtin-type",
+		downloads: 117312691
+	},
+	{
+		name: "reflect.getprototypeof",
+		downloads: 117275125
+	},
+	{
+		name: "jsonc-parser",
+		downloads: 117268934
+	},
+	{
+		name: "is-data-view",
+		downloads: 117121990
+	},
+	{
+		name: "is-async-function",
+		downloads: 117078420
+	},
+	{
+		name: "event-target-shim",
+		downloads: 117053382
+	},
+	{
+		name: "hono",
+		downloads: 116987311
+	},
+	{
+		name: "stop-iteration-iterator",
+		downloads: 116983587
+	},
+	{
+		name: "postgres-interval",
+		downloads: 116953717
+	},
+	{
+		name: "fast-xml-parser",
+		downloads: 116878144
+	},
+	{
+		name: "tmp",
+		downloads: 116528103
+	},
+	{
+		name: "@asamuzakjp/css-color",
+		downloads: 116527336
+	},
+	{
+		name: "confbox",
+		downloads: 116506992
+	},
+	{
+		name: "@grpc/proto-loader",
+		downloads: 116196304
+	},
+	{
+		name: "micromark-util-character",
+		downloads: 116159994
+	},
+	{
+		name: "dayjs",
+		downloads: 116145452
+	},
+	{
+		name: "@babel/plugin-syntax-jsx",
+		downloads: 116139986
+	},
+	{
+		name: "own-keys",
+		downloads: 116050884
+	},
+	{
+		name: "postgres-bytea",
+		downloads: 115867526
+	},
+	{
+		name: "pg-types",
+		downloads: 115771386
+	},
+	{
+		name: "css-select",
+		downloads: 115489667
+	},
+	{
+		name: "unist-util-visit",
+		downloads: 115374719
+	},
+	{
+		name: "figures",
+		downloads: 115204225
+	},
+	{
+		name: "@babel/helper-create-class-features-plugin",
+		downloads: 115174007
+	},
+	{
+		name: "d3-color",
+		downloads: 115034446
+	},
+	{
+		name: "tiny-invariant",
+		downloads: 115009363
+	},
+	{
+		name: "cli-width",
+		downloads: 115005917
+	},
+	{
+		name: "abort-controller",
+		downloads: 114978961
+	},
+	{
+		name: "generator-function",
+		downloads: 114978379
+	},
+	{
+		name: "@tailwindcss/oxide-linux-x64-gnu",
+		downloads: 114937394
+	},
+	{
+		name: "@radix-ui/react-focus-scope",
+		downloads: 114781903
+	},
+	{
+		name: "@babel/helper-member-expression-to-functions",
+		downloads: 114746532
+	},
+	{
+		name: "d3-interpolate",
+		downloads: 114710846
+	},
+	{
+		name: "pngjs",
+		downloads: 114562909
+	},
+	{
+		name: "@csstools/css-color-parser",
+		downloads: 114411079
+	},
+	{
+		name: "@types/aria-query",
+		downloads: 114260161
+	},
+	{
+		name: "@types/babel__generator",
+		downloads: 114233172
+	},
+	{
+		name: "@inquirer/type",
+		downloads: 114221789
+	},
+	{
+		name: "@types/debug",
+		downloads: 113966080
+	},
+	{
+		name: "safe-push-apply",
+		downloads: 113928340
+	},
+	{
+		name: "d3-format",
+		downloads: 113927409
+	},
+	{
+		name: "buffer-crc32",
+		downloads: 113736176
+	},
+	{
+		name: "binary-extensions",
+		downloads: 113721015
+	},
+	{
+		name: "globby",
+		downloads: 113687885
+	},
+	{
+		name: "istanbul-lib-instrument",
+		downloads: 113645250
+	},
+	{
+		name: "node-domexception",
+		downloads: 113629499
+	},
+	{
+		name: "@smithy/util-buffer-from",
+		downloads: 113570205
+	},
+	{
+		name: "@babel/helper-skip-transparent-expression-wrappers",
+		downloads: 113046805
+	},
+	{
+		name: "pg-connection-string",
+		downloads: 112832648
+	},
+	{
+		name: "unist-util-is",
+		downloads: 112807460
+	},
+	{
+		name: "css-what",
+		downloads: 112748261
+	},
+	{
+		name: "events",
+		downloads: 112343248
+	},
+	{
+		name: "async-function",
+		downloads: 112309440
+	},
+	{
+		name: "@babel/helper-optimise-call-expression",
+		downloads: 111909071
+	},
+	{
+		name: "is-finalizationregistry",
+		downloads: 111771475
+	},
+	{
+		name: "unist-util-stringify-position",
+		downloads: 111741614
+	},
+	{
+		name: "eventsource",
+		downloads: 111702768
+	},
+	{
+		name: "wsl-utils",
+		downloads: 111581153
+	},
+	{
+		name: "import-in-the-middle",
+		downloads: 111215498
+	},
+	{
+		name: "@smithy/is-array-buffer",
+		downloads: 111079669
+	},
+	{
+		name: "jest-message-util",
+		downloads: 111077387
+	},
+	{
+		name: "@protobufjs/utf8",
+		downloads: 111011718
+	},
+	{
+		name: "postgres-date",
+		downloads: 111001319
+	},
+	{
+		name: "siginfo",
+		downloads: 110806784
+	},
+	{
+		name: "unist-util-visit-parents",
+		downloads: 110721516
+	},
+	{
+		name: "react-refresh",
+		downloads: 110665855
+	},
+	{
+		name: "minizlib",
+		downloads: 110072035
+	},
+	{
+		name: "@radix-ui/react-focus-guards",
+		downloads: 109878655
+	},
+	{
+		name: "eastasianwidth",
+		downloads: 109861287
+	},
+	{
+		name: "@types/hast",
+		downloads: 109661635
+	},
+	{
+		name: "@protobufjs/fetch",
+		downloads: 109649666
+	},
+	{
+		name: "is-binary-path",
+		downloads: 109638380
+	},
+	{
+		name: "@radix-ui/react-collection",
+		downloads: 109546902
+	},
+	{
+		name: "nopt",
+		downloads: 109170808
+	},
+	{
+		name: "@babel/helper-replace-supers",
+		downloads: 108959329
+	},
+	{
+		name: "set-proto",
+		downloads: 108742426
+	},
+	{
+		name: "pirates",
+		downloads: 108694728
+	},
+	{
+		name: "@aws/lambda-invoke-store",
+		downloads: 108490439
+	},
+	{
+		name: "istanbul-lib-coverage",
+		downloads: 108364148
+	},
+	{
+		name: "dompurify",
+		downloads: 108262420
+	},
+	{
+		name: "@types/d3-shape",
+		downloads: 107982089
+	},
+	{
+		name: "@sentry/core",
+		downloads: 107681489
+	},
+	{
+		name: "tailwind-merge",
+		downloads: 107544357
+	},
+	{
+		name: "pg",
+		downloads: 107486344
+	},
+	{
+		name: "d3-time-format",
+		downloads: 107319871
+	},
+	{
+		name: "is-interactive",
+		downloads: 107013276
+	},
+	{
+		name: "set-cookie-parser",
+		downloads: 106915444
+	},
+	{
+		name: "symbol-tree",
+		downloads: 106582207
+	},
+	{
+		name: "@hono/node-server",
+		downloads: 106483016
+	},
+	{
+		name: "d3-scale",
+		downloads: 106438158
+	},
+	{
+		name: "lodash.isplainobject",
+		downloads: 106434330
+	},
+	{
+		name: "d3-timer",
+		downloads: 106427626
+	},
+	{
+		name: "@protobufjs/aspromise",
+		downloads: 106174385
+	},
+	{
+		name: "hookified",
+		downloads: 106166933
+	},
+	{
+		name: "@sindresorhus/is",
+		downloads: 106008456
+	},
+	{
+		name: "micromark-util-types",
+		downloads: 105838644
+	},
+	{
+		name: "redent",
+		downloads: 105755497
+	},
+	{
+		name: "@types/send",
+		downloads: 105652110
+	},
+	{
+		name: "@protobufjs/codegen",
+		downloads: 105551223
+	},
+	{
+		name: "vfile-message",
+		downloads: 105546715
+	},
+	{
+		name: "pg-int8",
+		downloads: 105347207
+	},
+	{
+		name: "mimic-response",
+		downloads: 105278963
+	},
+	{
+		name: "acorn-walk",
+		downloads: 105254271
+	},
+	{
+		name: "strnum",
+		downloads: 105158450
+	},
+	{
+		name: "cssesc",
+		downloads: 104954892
+	},
+	{
+		name: "d3-time",
+		downloads: 104815903
+	},
+	{
+		name: "micromark-util-sanitize-uri",
+		downloads: 104775179
+	},
+	{
+		name: "default-browser",
+		downloads: 104701754
+	},
+	{
+		name: "vfile",
+		downloads: 104635397
+	},
+	{
+		name: "destroy",
+		downloads: 104187258
+	},
+	{
+		name: "micromark-factory-space",
+		downloads: 103923161
+	},
+	{
+		name: "lilconfig",
+		downloads: 103863264
+	},
+	{
+		name: "@ai-sdk/provider",
+		downloads: 103859977
+	},
+	{
+		name: "@testing-library/jest-dom",
+		downloads: 103828284
+	},
+	{
+		name: "@types/d3-time",
+		downloads: 103825677
+	},
+	{
+		name: "@inquirer/core",
+		downloads: 103614722
+	},
+	{
+		name: "@protobufjs/float",
+		downloads: 103579450
+	},
+	{
+		name: "@radix-ui/react-direction",
+		downloads: 103545698
+	},
+	{
+		name: "@opentelemetry/sdk-metrics",
+		downloads: 103462908
+	},
+	{
+		name: "istanbul-reports",
+		downloads: 103461908
+	},
+	{
+		name: "@pkgjs/parseargs",
+		downloads: 103391820
+	},
+	{
+		name: "@types/trusted-types",
+		downloads: 103359900
+	},
+	{
+		name: "d3-ease",
+		downloads: 103180206
+	},
+	{
+		name: "@types/d3-interpolate",
+		downloads: 102885488
+	},
+	{
+		name: "nth-check",
+		downloads: 102872411
+	},
+	{
+		name: "pkce-challenge",
+		downloads: 102762396
+	},
+	{
+		name: "jest-diff",
+		downloads: 102722710
+	},
+	{
+		name: "@testing-library/react",
+		downloads: 102625895
+	},
+	{
+		name: "abbrev",
+		downloads: 102437270
+	},
+	{
+		name: "@babel/plugin-transform-modules-commonjs",
+		downloads: 102348776
+	},
+	{
+		name: "is-inside-container",
+		downloads: 102295488
+	},
+	{
+		name: "micromark",
+		downloads: 102282592
+	},
+	{
+		name: "boolbase",
+		downloads: 102207601
+	},
+	{
+		name: "zod-to-json-schema",
+		downloads: 102058480
+	},
+	{
+		name: "@types/pg",
+		downloads: 102048171
+	},
+	{
+		name: "character-entities",
+		downloads: 101901231
+	},
+	{
+		name: "express-rate-limit",
+		downloads: 101814888
+	},
+	{
+		name: "is-plain-object",
+		downloads: 101773912
+	},
+	{
+		name: "istanbul-lib-report",
+		downloads: 101659124
+	},
+	{
+		name: "pg-pool",
+		downloads: 101582667
+	},
+	{
+		name: "whatwg-encoding",
+		downloads: 101519158
+	},
+	{
+		name: "@rollup/pluginutils",
+		downloads: 101496981
+	},
+	{
+		name: "@emnapi/core",
+		downloads: 101440855
+	},
+	{
+		name: "pg-cloudflare",
+		downloads: 101411506
+	},
+	{
+		name: "micromark-util-encode",
+		downloads: 101374997
+	},
+	{
+		name: "safe-stable-stringify",
+		downloads: 101133669
+	},
+	{
+		name: "@tanstack/query-core",
+		downloads: 101027809
+	},
+	{
+		name: "shell-quote",
+		downloads: 100976734
+	},
+	{
+		name: "mdast-util-from-markdown",
+		downloads: 100938002
+	},
+	{
+		name: "@octokit/types",
+		downloads: 100785721
+	},
+	{
+		name: "@protobufjs/base64",
+		downloads: 100771780
+	},
+	{
+		name: "@types/d3-scale",
+		downloads: 100746175
+	},
+	{
+		name: "property-information",
+		downloads: 100745622
+	},
+	{
+		name: "@radix-ui/react-use-size",
+		downloads: 100716531
+	},
+	{
+		name: "@next/env",
+		downloads: 100705110
+	},
+	{
+		name: "@jridgewell/source-map",
+		downloads: 100602554
+	},
+	{
+		name: "@protobufjs/pool",
+		downloads: 100555495
+	},
+	{
+		name: "@radix-ui/react-dialog",
+		downloads: 100500731
+	},
+	{
+		name: "default-browser-id",
+		downloads: 100483573
+	},
+	{
+		name: "array-includes",
+		downloads: 100286577
+	},
+	{
+		name: "react-remove-scroll",
+		downloads: 100250971
+	},
+	{
+		name: "p-map",
+		downloads: 100231132
+	},
+	{
+		name: "@alloc/quick-lru",
+		downloads: 100198844
+	},
+	{
+		name: "bowser",
+		downloads: 99939155
+	},
+	{
+		name: "@protobufjs/eventemitter",
+		downloads: 99923023
+	},
+	{
+		name: "@oxc-parser/binding-linux-x64-gnu",
+		downloads: 99762053
+	},
+	{
+		name: "@types/mdast",
+		downloads: 99702165
+	},
+	{
+		name: "es-shim-unscopables",
+		downloads: 99690186
+	},
+	{
+		name: "aria-hidden",
+		downloads: 99620430
+	},
+	{
+		name: "character-entities-legacy",
+		downloads: 99595411
+	},
+	{
+		name: "mdast-util-to-string",
+		downloads: 99270465
+	},
+	{
+		name: "pkg-types",
+		downloads: 99055736
+	},
+	{
+		name: "bundle-name",
+		downloads: 99016844
+	},
+	{
+		name: "unicorn-magic",
+		downloads: 98877687
+	},
+	{
+		name: "object.values",
+		downloads: 98742445
+	},
+	{
+		name: "pgpass",
+		downloads: 98553133
+	},
+	{
+		name: "immer",
+		downloads: 97916278
+	},
+	{
+		name: "core-js",
+		downloads: 97710835
+	},
+	{
+		name: "json-schema-typed",
+		downloads: 97644963
+	},
+	{
+		name: "micromark-core-commonmark",
+		downloads: 97624800
+	},
+	{
+		name: "array.prototype.flat",
+		downloads: 97624374
+	},
+	{
+		name: "prompts",
+		downloads: 97454542
+	},
+	{
+		name: "jest-matcher-utils",
+		downloads: 97398194
+	},
+	{
+		name: "dedent",
+		downloads: 97368830
+	},
+	{
+		name: "zustand",
+		downloads: 97349538
+	},
+	{
+		name: "zwitch",
+		downloads: 97234082
+	},
+	{
+		name: "array.prototype.flatmap",
+		downloads: 97032430
+	},
+	{
+		name: "is-alphanumerical",
+		downloads: 97012249
+	},
+	{
+		name: "@emnapi/wasi-threads",
+		downloads: 96828026
+	},
+	{
+		name: "@types/d3-path",
+		downloads: 96594937
+	},
+	{
+		name: "reselect",
+		downloads: 96585650
+	},
+	{
+		name: "@radix-ui/react-roving-focus",
+		downloads: 96505262
+	},
+	{
+		name: "micromark-util-classify-character",
+		downloads: 96434610
+	},
+	{
+		name: "unified",
+		downloads: 96397103
+	},
+	{
+		name: "micromark-util-html-tag-name",
+		downloads: 96038362
+	},
+	{
+		name: "ast-types",
+		downloads: 95946268
+	},
+	{
+		name: "micromark-factory-whitespace",
+		downloads: 95945072
+	},
+	{
+		name: "micromark-util-chunked",
+		downloads: 95939026
+	},
+	{
+		name: "archiver-utils",
+		downloads: 95906042
+	},
+	{
+		name: "micromark-factory-label",
+		downloads: 95904230
+	},
+	{
+		name: "micromark-factory-title",
+		downloads: 95901939
+	},
+	{
+		name: "@octokit/openapi-types",
+		downloads: 95810108
+	},
+	{
+		name: "@colors/colors",
+		downloads: 95689004
+	},
+	{
+		name: "cssstyle",
+		downloads: 95573173
+	},
+	{
+		name: "micromark-util-combine-extensions",
+		downloads: 95500080
+	},
+	{
+		name: "client-only",
+		downloads: 95486216
+	},
+	{
+		name: "bignumber.js",
+		downloads: 95402909
+	},
+	{
+		name: "@testing-library/user-event",
+		downloads: 95369456
+	},
+	{
+		name: "decamelize",
+		downloads: 95315521
+	},
+	{
+		name: "@types/express",
+		downloads: 95117907
+	},
+	{
+		name: "run-applescript",
+		downloads: 95057206
+	},
+	{
+		name: "@radix-ui/react-arrow",
+		downloads: 95012573
+	},
+	{
+		name: "use-callback-ref",
+		downloads: 94973081
+	},
+	{
+		name: "process-warning",
+		downloads: 94947994
+	},
+	{
+		name: "@modelcontextprotocol/sdk",
+		downloads: 94916050
+	},
+	{
+		name: "use-sidecar",
+		downloads: 94775940
+	},
+	{
+		name: "utils-merge",
+		downloads: 94739966
+	},
+	{
+		name: "is-decimal",
+		downloads: 94691193
+	},
+	{
+		name: "fetch-blob",
+		downloads: 94568504
+	},
+	{
+		name: "object.fromentries",
+		downloads: 94563439
+	},
+	{
+		name: "@radix-ui/react-popper",
+		downloads: 94434174
+	},
+	{
+		name: "@radix-ui/react-use-rect",
+		downloads: 93964083
+	},
+	{
+		name: "@types/d3-array",
+		downloads: 93826370
+	},
+	{
+		name: "formdata-polyfill",
+		downloads: 93805485
+	},
+	{
+		name: "react-remove-scroll-bar",
+		downloads: 93768297
+	},
+	{
+		name: "detect-node-es",
+		downloads: 93686500
+	},
+	{
+		name: "@types/deep-eql",
+		downloads: 93558166
+	},
+	{
+		name: "lodash.isboolean",
+		downloads: 93367533
+	},
+	{
+		name: "@sinonjs/fake-timers",
+		downloads: 93273653
+	},
+	{
+		name: "next",
+		downloads: 93248657
+	},
+	{
+		name: "micromark-util-subtokenize",
+		downloads: 93023846
+	},
+	{
+		name: "mdast-util-to-markdown",
+		downloads: 93009135
+	},
+	{
+		name: "object-hash",
+		downloads: 92911153
+	},
+	{
+		name: "get-nonce",
+		downloads: 92877436
+	},
+	{
+		name: "@rollup/rollup-linux-x64-musl",
+		downloads: 92648932
+	},
+	{
+		name: "micromark-util-resolve-all",
+		downloads: 92638105
+	},
+	{
+		name: "@inquirer/figures",
+		downloads: 92613511
+	},
+	{
+		name: "micromark-util-decode-string",
+		downloads: 92533974
+	},
+	{
+		name: "devlop",
+		downloads: 92499638
+	},
+	{
+		name: "micromark-factory-destination",
+		downloads: 92417407
+	},
+	{
+		name: "ccount",
+		downloads: 92332704
+	},
+	{
+		name: "@inquirer/confirm",
+		downloads: 92244320
+	},
+	{
+		name: "regenerator-runtime",
+		downloads: 92212512
+	},
+	{
+		name: "comma-separated-tokens",
+		downloads: 92051339
+	},
+	{
+		name: "es-toolkit",
+		downloads: 91945943
+	},
+	{
+		name: "@types/d3-color",
+		downloads: 91910493
+	},
+	{
+		name: "setimmediate",
+		downloads: 91828098
+	},
+	{
+		name: "@adobe/css-tools",
+		downloads: 91779448
+	},
+	{
+		name: "bail",
+		downloads: 91732263
+	},
+	{
+		name: "chardet",
+		downloads: 91686788
+	},
+	{
+		name: "micromark-util-normalize-identifier",
+		downloads: 91639019
+	},
+	{
+		name: "trough",
+		downloads: 91540670
+	},
+	{
+		name: "@opentelemetry/sdk-logs",
+		downloads: 91474823
+	},
+	{
+		name: "unplugin",
+		downloads: 91351499
+	},
+	{
+		name: "is-obj",
+		downloads: 91217603
+	},
+	{
+		name: "ansi-colors",
+		downloads: 91073470
+	},
+	{
+		name: "@xmldom/xmldom",
+		downloads: 90996228
+	},
+	{
+		name: "leven",
+		downloads: 90931747
+	},
+	{
+		name: "is-path-inside",
+		downloads: 90913423
+	},
+	{
+		name: "micromark-util-decode-numeric-character-reference",
+		downloads: 90703769
+	},
+	{
+		name: "is-alphabetical",
+		downloads: 90684544
+	},
+	{
+		name: "react-style-singleton",
+		downloads: 90661670
+	},
+	{
+		name: "@grpc/grpc-js",
+		downloads: 90636699
+	},
+	{
+		name: "@types/yargs-parser",
+		downloads: 90531027
+	},
+	{
+		name: "object.entries",
+		downloads: 90462421
+	},
+	{
+		name: "test-exclude",
+		downloads: 90217134
+	},
+	{
+		name: "@radix-ui/react-visually-hidden",
+		downloads: 90189956
+	},
+	{
+		name: "decode-named-character-reference",
+		downloads: 90143279
+	},
+	{
+		name: "@types/express-serve-static-core",
+		downloads: 89842822
+	},
+	{
+		name: "lodash.camelcase",
+		downloads: 89609165
+	},
+	{
+		name: "unist-util-position",
+		downloads: 89582017
+	},
+	{
+		name: "methods",
+		downloads: 89488122
+	},
+	{
+		name: "proc-log",
+		downloads: 89428565
+	},
+	{
+		name: "@radix-ui/rect",
+		downloads: 89395644
+	},
+	{
+		name: "jest-mock",
+		downloads: 89298310
+	},
+	{
+		name: "neo-async",
+		downloads: 89071446
+	},
+	{
+		name: "mdast-util-to-hast",
+		downloads: 88971923
+	},
+	{
+		name: "axobject-query",
+		downloads: 88532691
+	},
+	{
+		name: "@types/connect",
+		downloads: 88311841
+	},
+	{
+		name: "web-vitals",
+		downloads: 88286303
+	},
+	{
+		name: "@opentelemetry/otlp-transformer",
+		downloads: 88237952
+	},
+	{
+		name: "magicast",
+		downloads: 88143282
+	},
+	{
+		name: "real-require",
+		downloads: 88057297
+	},
+	{
+		name: "class-variance-authority",
+		downloads: 87898442
+	},
+	{
+		name: "@types/qs",
+		downloads: 87888549
+	},
+	{
+		name: "string.prototype.matchall",
+		downloads: 87862833
+	},
+	{
+		name: "lie",
+		downloads: 87792112
+	},
+	{
+		name: "jwa",
+		downloads: 87654351
+	},
+	{
+		name: "json-schema",
+		downloads: 87616879
+	},
+	{
+		name: "longest-streak",
+		downloads: 87551184
+	},
+	{
+		name: "pino-abstract-transport",
+		downloads: 87404132
+	},
+	{
+		name: "@tanstack/react-query",
+		downloads: 87327520
+	},
+	{
+		name: "jest-haste-map",
+		downloads: 87032613
+	},
+	{
+		name: "json-bigint",
+		downloads: 86901477
+	},
+	{
+		name: "hast-util-whitespace",
+		downloads: 86874936
+	},
+	{
+		name: "mdast-util-phrasing",
+		downloads: 86628948
+	},
+	{
+		name: "parse-entities",
+		downloads: 86392811
+	},
+	{
+		name: "jest-validate",
+		downloads: 86371827
+	},
+	{
+		name: "@opentelemetry/otlp-exporter-base",
+		downloads: 86245398
+	},
+	{
+		name: "stringify-entities",
+		downloads: 86220719
+	},
+	{
+		name: "node-int64",
+		downloads: 86171135
+	},
+	{
+		name: "sonic-boom",
+		downloads: 86062425
+	},
+	{
+		name: "tar-fs",
+		downloads: 86035481
+	},
+	{
+		name: "styled-jsx",
+		downloads: 85855653
+	},
+	{
+		name: "jsonwebtoken",
+		downloads: 85848798
+	},
+	{
+		name: "@napi-rs/wasm-runtime",
+		downloads: 85776234
+	},
+	{
+		name: "micromark-extension-gfm-table",
+		downloads: 85689827
+	},
+	{
+		name: "@types/serve-static",
+		downloads: 85349355
+	},
+	{
+		name: "css.escape",
+		downloads: 85345475
+	},
+	{
+		name: "@babel/plugin-transform-typescript",
+		downloads: 85302647
+	},
+	{
+		name: "character-reference-invalid",
+		downloads: 85122026
+	},
+	{
+		name: "space-separated-tokens",
+		downloads: 85053025
+	},
+	{
+		name: "@cspotcode/source-map-support",
+		downloads: 85040393
+	},
+	{
+		name: "immediate",
+		downloads: 84938285
+	},
+	{
+		name: "character-entities-html4",
+		downloads: 84911041
+	},
+	{
+		name: "has-bigints",
+		downloads: 84880006
+	},
+	{
+		name: "unrs-resolver",
+		downloads: 84835639
+	},
+	{
+		name: "expect",
+		downloads: 84795219
+	},
+	{
+		name: "type-detect",
+		downloads: 84714282
+	},
+	{
+		name: "remark-parse",
+		downloads: 84713186
+	},
+	{
+		name: "webpack-sources",
+		downloads: 84313284
+	},
+	{
+		name: "jsx-ast-utils",
+		downloads: 84306594
+	},
+	{
+		name: "markdown-table",
+		downloads: 84289760
+	},
+	{
+		name: "@types/d3-timer",
+		downloads: 84272207
+	},
+	{
+		name: "socks",
+		downloads: 84064787
+	},
+	{
+		name: "trim-lines",
+		downloads: 83755283
+	},
+	{
+		name: "eslint-module-utils",
+		downloads: 83613860
+	},
+	{
+		name: "globalthis",
+		downloads: 83607233
+	},
+	{
+		name: "eslint-import-resolver-node",
+		downloads: 83480576
+	},
+	{
+		name: "dot-prop",
+		downloads: 83467551
+	},
+	{
+		name: "@babel/plugin-syntax-import-attributes",
+		downloads: 83283756
+	},
+	{
+		name: "lodash.isstring",
+		downloads: 83227328
+	},
+	{
+		name: "micromark-extension-gfm-autolink-literal",
+		downloads: 83112721
+	},
+	{
+		name: "is-hexadecimal",
+		downloads: 83054935
+	},
+	{
+		name: "require-in-the-middle",
+		downloads: 83030052
+	},
+	{
+		name: "@opentelemetry/sdk-trace",
+		downloads: 82955213
+	},
+	{
+		name: "progress",
+		downloads: 82936543
+	},
+	{
+		name: "file-type",
+		downloads: 82901706
+	},
+	{
+		name: "style-to-object",
+		downloads: 82840299
+	},
+	{
+		name: "@types/istanbul-reports",
+		downloads: 82753786
+	},
+	{
+		name: "@types/istanbul-lib-coverage",
+		downloads: 82732736
+	},
+	{
+		name: "@jest/transform",
+		downloads: 82712370
+	},
+	{
+		name: "@istanbuljs/schema",
+		downloads: 82454070
+	},
+	{
+		name: "@radix-ui/react-tabs",
+		downloads: 82259119
+	},
+	{
+		name: "eslint-plugin-react",
+		downloads: 82159221
+	},
+	{
+		name: "react-router",
+		downloads: 82058093
+	},
+	{
+		name: "pino",
+		downloads: 81984180
+	},
+	{
+		name: "babel-plugin-polyfill-corejs3",
+		downloads: 81955481
+	},
+	{
+		name: "lodash.once",
+		downloads: 81907437
+	},
+	{
+		name: "normalize-package-data",
+		downloads: 81708304
+	},
+	{
+		name: "inline-style-parser",
+		downloads: 81525231
+	},
+	{
+		name: "mdast-util-gfm-strikethrough",
+		downloads: 81523942
+	},
+	{
+		name: "mdast-util-gfm-table",
+		downloads: 81451819
+	},
+	{
+		name: "@types/d3-ease",
+		downloads: 81366628
+	},
+	{
+		name: "bidi-js",
+		downloads: 81365236
+	},
+	{
+		name: "mdast-util-find-and-replace",
+		downloads: 81339671
+	},
+	{
+		name: "bluebird",
+		downloads: 81245633
+	},
+	{
+		name: "napi-postinstall",
+		downloads: 81158978
+	},
+	{
+		name: "autoprefixer",
+		downloads: 80981285
+	},
+	{
+		name: "@jest/fake-timers",
+		downloads: 80949114
+	},
+	{
+		name: "mdast-util-gfm-task-list-item",
+		downloads: 80885022
+	},
+	{
+		name: "@babel/preset-typescript",
+		downloads: 80818387
+	},
+	{
+		name: "@img/sharp-libvips-linuxmusl-x64",
+		downloads: 80802831
+	},
+	{
+		name: "@next/swc-linux-x64-gnu",
+		downloads: 80770686
+	},
+	{
+		name: "@img/sharp-linuxmusl-x64",
+		downloads: 80704963
+	},
+	{
+		name: "@jest/environment",
+		downloads: 80676266
+	},
+	{
+		name: "@babel/plugin-transform-react-jsx-self",
+		downloads: 80354883
+	},
+	{
+		name: "@types/body-parser",
+		downloads: 80281630
+	},
+	{
+		name: "istanbul-lib-source-maps",
+		downloads: 80279515
+	},
+	{
+		name: "micromark-extension-gfm-footnote",
+		downloads: 80239065
+	},
+	{
+		name: "zod-validation-error",
+		downloads: 80197408
+	},
+	{
+		name: "ajv-keywords",
+		downloads: 80064722
+	},
+	{
+		name: "micromark-extension-gfm-strikethrough",
+		downloads: 79842860
+	},
+	{
+		name: "@types/range-parser",
+		downloads: 79834210
+	},
+	{
+		name: "mdast-util-gfm-autolink-literal",
+		downloads: 79797625
+	},
+	{
+		name: "micromark-extension-gfm-task-list-item",
+		downloads: 79684894
+	},
+	{
+		name: "b4a",
+		downloads: 79635806
+	},
+	{
+		name: "eslint-plugin-import",
+		downloads: 79624258
+	},
+	{
+		name: "micromark-extension-gfm-tagfilter",
+		downloads: 79582911
+	},
+	{
+		name: "@exodus/bytes",
+		downloads: 79549698
+	},
+	{
+		name: "bn.js",
+		downloads: 79461743
+	},
+	{
+		name: "@radix-ui/react-popover",
+		downloads: 79337098
+	},
+	{
+		name: "pkg-dir",
+		downloads: 79325171
+	},
+	{
+		name: "@aws-sdk/client-s3",
+		downloads: 79320976
+	},
+	{
+		name: "@pnpm/exe.linux-x64",
+		downloads: 79252528
+	},
+	{
+		name: "node-gyp-build",
+		downloads: 79028343
+	},
+	{
+		name: "module-details-from-path",
+		downloads: 78939796
+	},
+	{
+		name: "micromark-extension-gfm",
+		downloads: 78925196
+	},
+	{
+		name: "@tybys/wasm-util",
+		downloads: 78912468
+	},
+	{
+		name: "fs-constants",
+		downloads: 78882611
+	},
+	{
+		name: "fast-xml-builder",
+		downloads: 78871984
+	},
+	{
+		name: "rfdc",
+		downloads: 78871002
+	},
+	{
+		name: "@radix-ui/react-menu",
+		downloads: 78784714
+	},
+	{
+		name: "@inquirer/ansi",
+		downloads: 78518630
+	},
+	{
+		name: "es-iterator-helpers",
+		downloads: 78465707
+	},
+	{
+		name: "extend-shallow",
+		downloads: 78292546
+	},
+	{
+		name: "smart-buffer",
+		downloads: 78250580
+	},
+	{
+		name: "path-expression-matcher",
+		downloads: 78237531
+	},
+	{
+		name: "deep-eql",
+		downloads: 78206997
+	},
+	{
+		name: "@babel/plugin-transform-destructuring",
+		downloads: 78155484
+	},
+	{
+		name: "@types/istanbul-lib-report",
+		downloads: 78124077
+	},
+	{
+		name: "lodash.isnumber",
+		downloads: 78096115
+	},
+	{
+		name: "lodash.includes",
+		downloads: 78089902
+	},
+	{
+		name: "color-string",
+		downloads: 78080666
+	},
+	{
+		name: "@babel/plugin-transform-react-jsx-source",
+		downloads: 77940954
+	},
+	{
+		name: "@aws-sdk/middleware-sdk-s3",
+		downloads: 77872200
+	},
+	{
+		name: "defaults",
+		downloads: 77622933
+	},
+	{
+		name: "remark-gfm",
+		downloads: 77559220
+	},
+	{
+		name: "watchpack",
+		downloads: 77339241
+	},
+	{
+		name: "@radix-ui/react-dropdown-menu",
+		downloads: 77242030
+	},
+	{
+		name: "@radix-ui/react-use-is-hydrated",
+		downloads: 77207712
+	},
+	{
+		name: "regjsparser",
+		downloads: 77173307
+	},
+	{
+		name: "mdast-util-gfm-footnote",
+		downloads: 77172406
+	},
+	{
+		name: "array.prototype.tosorted",
+		downloads: 76894865
+	},
+	{
+		name: "validate-npm-package-name",
+		downloads: 76785998
+	},
+	{
+		name: "@anthropic-ai/sdk",
+		downloads: 76757353
+	},
+	{
+		name: "crc-32",
+		downloads: 76744820
+	},
+	{
+		name: "mimic-function",
+		downloads: 76702927
+	},
+	{
+		name: "mdast-util-gfm",
+		downloads: 76599470
+	},
+	{
+		name: "remark-stringify",
+		downloads: 76501792
+	},
+	{
+		name: "array-flatten",
+		downloads: 76497701
+	},
+	{
+		name: "@radix-ui/react-tooltip",
+		downloads: 76476950
+	},
+	{
+		name: "check-error",
+		downloads: 76466071
+	},
+	{
+		name: "any-promise",
+		downloads: 76451480
+	},
+	{
+		name: "array-union",
+		downloads: 76449144
+	},
+	{
+		name: "webpack",
+		downloads: 76434789
+	},
+	{
+		name: "jszip",
+		downloads: 76308954
+	},
+	{
+		name: "loupe",
+		downloads: 75998729
+	},
+	{
+		name: "p-retry",
+		downloads: 75991012
+	},
+	{
+		name: "fast-wrap-ansi",
+		downloads: 75797583
+	},
+	{
+		name: "exsolve",
+		downloads: 75572231
+	},
+	{
+		name: "lodash.debounce",
+		downloads: 75379406
+	},
+	{
+		name: "yoctocolors",
+		downloads: 75239343
+	},
+	{
+		name: "graphql",
+		downloads: 75155238
+	},
+	{
+		name: "@radix-ui/number",
+		downloads: 75025340
+	},
+	{
+		name: "fraction.js",
+		downloads: 75013854
+	},
+	{
+		name: "@radix-ui/react-use-previous",
+		downloads: 74798959
+	},
+	{
+		name: "@rolldown/binding-linux-x64-musl",
+		downloads: 74759213
+	},
+	{
+		name: "array.prototype.findlast",
+		downloads: 74701848
+	},
+	{
+		name: "pathval",
+		downloads: 74699025
+	},
+	{
+		name: "lodash-es",
+		downloads: 74639079
+	},
+	{
+		name: "set-blocking",
+		downloads: 74625451
+	},
+	{
+		name: "zip-stream",
+		downloads: 74624410
+	},
+	{
+		name: "bare-events",
+		downloads: 74548633
+	},
+	{
+		name: "pino-std-serializers",
+		downloads: 74542842
+	},
+	{
+		name: "@types/http-errors",
+		downloads: 74522806
+	},
+	{
+		name: "lodash.isinteger",
+		downloads: 74477085
+	},
+	{
+		name: "array.prototype.findlastindex",
+		downloads: 74420969
+	},
+	{
+		name: "@ai-sdk/provider-utils",
+		downloads: 74383864
+	},
+	{
+		name: "string.prototype.repeat",
+		downloads: 74304210
+	},
+	{
+		name: "babel-jest",
+		downloads: 74228334
+	},
+	{
+		name: "defu",
+		downloads: 74186541
+	},
+	{
+		name: "compress-commons",
+		downloads: 74115641
+	},
+	{
+		name: "@unrs/resolver-binding-linux-x64-gnu",
+		downloads: 73997818
+	},
+	{
+		name: "framer-motion",
+		downloads: 73951938
+	},
+	{
+		name: "object.groupby",
+		downloads: 73943568
+	},
+	{
+		name: "@jest/expect-utils",
+		downloads: 73913461
+	},
+	{
+		name: "tinyspy",
+		downloads: 73858937
+	},
+	{
+		name: "stylis",
+		downloads: 73849895
+	},
+	{
+		name: "archiver",
+		downloads: 73775417
+	},
+	{
+		name: "@radix-ui/react-select",
+		downloads: 73597409
+	},
+	{
+		name: "@types/use-sync-external-store",
+		downloads: 73596555
+	},
+	{
+		name: "babel-plugin-istanbul",
+		downloads: 73473583
+	},
+	{
+		name: "@csstools/css-syntax-patches-for-csstree",
+		downloads: 73460465
+	},
+	{
+		name: "babel-preset-jest",
+		downloads: 73444416
+	},
+	{
+		name: "fast-check",
+		downloads: 73434756
+	},
+	{
+		name: "@sinonjs/commons",
+		downloads: 73429411
+	},
+	{
+		name: "babel-plugin-jest-hoist",
+		downloads: 73382132
+	},
+	{
+		name: "@nodable/entities",
+		downloads: 73168869
+	},
+	{
+		name: "decompress-response",
+		downloads: 73162840
+	},
+	{
+		name: "package-manager-detector",
+		downloads: 73112838
+	},
+	{
+		name: "yauzl",
+		downloads: 72953140
+	},
+	{
+		name: "jest-environment-node",
+		downloads: 72920077
+	},
+	{
+		name: "@babel/plugin-transform-classes",
+		downloads: 72756978
+	},
+	{
+		name: "thenify-all",
+		downloads: 72636796
+	},
+	{
+		name: "get-package-type",
+		downloads: 72631714
+	},
+	{
+		name: "fast-safe-stringify",
+		downloads: 72631463
+	},
+	{
+		name: "smol-toml",
+		downloads: 72617867
+	},
+	{
+		name: "rrweb-cssom",
+		downloads: 72519313
+	},
+	{
+		name: "path-browserify",
+		downloads: 72415866
+	},
+	{
+		name: "color",
+		downloads: 72397962
+	},
+	{
+		name: "mz",
+		downloads: 72353918
+	},
+	{
+		name: "@types/lodash",
+		downloads: 72246923
+	},
+	{
+		name: "nwsapi",
+		downloads: 72229157
+	},
+	{
+		name: "mdast-util-mdx-jsx",
+		downloads: 72223473
+	},
+	{
+		name: "fast-fifo",
+		downloads: 72159397
+	},
+	{
+		name: "core-js-compat",
+		downloads: 72131868
+	},
+	{
+		name: "@inquirer/external-editor",
+		downloads: 72028347
+	},
+	{
+		name: "@jest/console",
+		downloads: 71981970
+	},
+	{
+		name: "thenify",
+		downloads: 71959189
+	},
+	{
+		name: "@babel/plugin-transform-block-scoping",
+		downloads: 71824654
+	},
+	{
+		name: "@asamuzakjp/dom-selector",
+		downloads: 71655367
+	},
+	{
+		name: "cac",
+		downloads: 71639113
+	},
+	{
+		name: "streamx",
+		downloads: 71619337
+	},
+	{
+		name: "@opentelemetry/context-async-hooks",
+		downloads: 71615565
+	},
+	{
+		name: "jest-get-type",
+		downloads: 71608488
+	},
+	{
+		name: "remark-rehype",
+		downloads: 71601799
+	},
+	{
+		name: "stack-utils",
+		downloads: 71597460
+	},
+	{
+		name: "char-regex",
+		downloads: 71587257
+	},
+	{
+		name: "estree-util-is-identifier-name",
+		downloads: 71556816
+	},
+	{
+		name: "ufo",
+		downloads: 71551927
+	},
+	{
+		name: "http-cache-semantics",
+		downloads: 71481203
+	},
+	{
+		name: "fast-string-width",
+		downloads: 71271729
+	},
+	{
+		name: "@sindresorhus/merge-streams",
+		downloads: 71175498
+	},
+	{
+		name: "@types/estree-jsx",
+		downloads: 71170608
+	},
+	{
+		name: "p-timeout",
+		downloads: 71115236
+	},
+	{
+		name: "@types/retry",
+		downloads: 71101384
+	},
+	{
+		name: "@babel/helper-create-regexp-features-plugin",
+		downloads: 71090399
+	},
+	{
+		name: "@tailwindcss/vite",
+		downloads: 71010306
+	},
+	{
+		name: "tinypool",
+		downloads: 70938209
+	},
+	{
+		name: "spdx-expression-parse",
+		downloads: 70922715
+	},
+	{
+		name: "regexpu-core",
+		downloads: 70890688
+	},
+	{
+		name: "@radix-ui/react-label",
+		downloads: 70850560
+	},
+	{
+		name: "crc32-stream",
+		downloads: 70770441
+	},
+	{
+		name: "tree-kill",
+		downloads: 70721138
+	},
+	{
+		name: "@radix-ui/react-use-escape-keydown",
+		downloads: 70662925
+	},
+	{
+		name: "@babel/plugin-transform-for-of",
+		downloads: 70515286
+	},
+	{
+		name: "xml-naming",
+		downloads: 70495682
+	},
+	{
+		name: "@rtsao/scc",
+		downloads: 70393627
+	},
+	{
+		name: "eslint-config-prettier",
+		downloads: 70341732
+	},
+	{
+		name: "@babel/plugin-transform-parameters",
+		downloads: 70318900
+	},
+	{
+		name: "@tailwindcss/oxide-linux-x64-musl",
+		downloads: 70231473
+	},
+	{
+		name: "@babel/plugin-syntax-nullish-coalescing-operator",
+		downloads: 70217992
+	},
+	{
+		name: "pretty-ms",
+		downloads: 70203944
+	},
+	{
+		name: "tagged-tag",
+		downloads: 70151814
+	},
+	{
+		name: "@babel/plugin-transform-arrow-functions",
+		downloads: 69962176
+	},
+	{
+		name: "recharts",
+		downloads: 69877318
+	},
+	{
+		name: "@radix-ui/react-separator",
+		downloads: 69825961
+	},
+	{
+		name: "cli-truncate",
+		downloads: 69817970
+	},
+	{
+		name: "wcwidth",
+		downloads: 69794027
+	},
+	{
+		name: "@supabase/postgrest-js",
+		downloads: 69787710
+	},
+	{
+		name: "fast-equals",
+		downloads: 69736999
+	},
+	{
+		name: "socks-proxy-agent",
+		downloads: 69693956
+	},
+	{
+		name: "mrmime",
+		downloads: 69618776
+	},
+	{
+		name: "@smithy/protocol-http",
+		downloads: 69611001
+	},
+	{
+		name: "string-length",
+		downloads: 69595970
+	},
+	{
+		name: "@supabase/realtime-js",
+		downloads: 69507813
+	},
+	{
+		name: "@babel/plugin-syntax-optional-chaining",
+		downloads: 69479877
+	},
+	{
+		name: "@js-sdsl/ordered-map",
+		downloads: 69407675
+	},
+	{
+		name: "require-main-filename",
+		downloads: 69328142
+	},
+	{
+		name: "@babel/plugin-transform-async-to-generator",
+		downloads: 69244706
+	},
+	{
+		name: "jest-snapshot",
+		downloads: 69024105
+	},
+	{
+		name: "is-extendable",
+		downloads: 68953782
+	},
+	{
+		name: "is-buffer",
+		downloads: 68864519
+	},
+	{
+		name: "@babel/helper-wrap-function",
+		downloads: 68858422
+	},
+	{
+		name: "fast-string-truncated-width",
+		downloads: 68747081
+	},
+	{
+		name: "which-module",
+		downloads: 68677259
+	},
+	{
+		name: "@radix-ui/react-collapsible",
+		downloads: 68660653
+	},
+	{
+		name: "mdast-util-mdx-expression",
+		downloads: 68642067
+	},
+	{
+		name: "asap",
+		downloads: 68524927
+	},
+	{
+		name: "@babel/plugin-transform-optional-chaining",
+		downloads: 68505319
+	},
+	{
+		name: "bser",
+		downloads: 68397932
+	},
+	{
+		name: "@vitest/coverage-v8",
+		downloads: 68385664
+	},
+	{
+		name: "parse-ms",
+		downloads: 68349199
+	},
+	{
+		name: "@supabase/auth-js",
+		downloads: 68245734
+	},
+	{
+		name: "on-headers",
+		downloads: 68240761
+	},
+	{
+		name: "@types/geojson",
+		downloads: 68229747
+	},
+	{
+		name: "@inquirer/prompts",
+		downloads: 68158465
+	},
+	{
+		name: "@babel/plugin-transform-unicode-regex",
+		downloads: 68140864
+	},
+	{
+		name: "@babel/plugin-transform-shorthand-properties",
+		downloads: 68113245
+	},
+	{
+		name: "@babel/plugin-transform-class-properties",
+		downloads: 67962208
+	},
+	{
+		name: "jest-watcher",
+		downloads: 67949524
+	},
+	{
+		name: "regenerate-unicode-properties",
+		downloads: 67927756
+	},
+	{
+		name: "loader-utils",
+		downloads: 67905982
+	},
+	{
+		name: "text-decoder",
+		downloads: 67888130
+	},
+	{
+		name: "@supabase/functions-js",
+		downloads: 67868351
+	},
+	{
+		name: "@supabase/supabase-js",
+		downloads: 67747229
+	},
+	{
+		name: "@babel/helper-define-polyfill-provider",
+		downloads: 67612253
+	},
+	{
+		name: "webpack-virtual-modules",
+		downloads: 67578750
+	},
+	{
+		name: "isobject",
+		downloads: 67548520
+	},
+	{
+		name: "consola",
+		downloads: 67489625
+	},
+	{
+		name: "react-hook-form",
+		downloads: 67421253
+	},
+	{
+		name: "@aws-crypto/util",
+		downloads: 67321588
+	},
+	{
+		name: "mdast-util-mdxjs-esm",
+		downloads: 67276750
+	},
+	{
+		name: "requires-port",
+		downloads: 67272452
+	},
+	{
+		name: "@jest/test-result",
+		downloads: 67255970
+	},
+	{
+		name: "@babel/helper-remap-async-to-generator",
+		downloads: 67219330
+	},
+	{
+		name: "victory-vendor",
+		downloads: 67073640
+	},
+	{
+		name: "@radix-ui/react-checkbox",
+		downloads: 67001849
+	},
+	{
+		name: "@babel/plugin-transform-template-literals",
+		downloads: 66998360
+	},
+	{
+		name: "@types/json5",
+		downloads: 66982320
+	},
+	{
+		name: "decimal.js-light",
+		downloads: 66974184
+	},
+	{
+		name: "@vercel/oidc",
+		downloads: 66947216
+	},
+	{
+		name: "json-schema-to-ts",
+		downloads: 66890373
+	},
+	{
+		name: "jest-config",
+		downloads: 66790243
+	},
+	{
+		name: "@babel/plugin-transform-private-methods",
+		downloads: 66659747
+	},
+	{
+		name: "reflect-metadata",
+		downloads: 66624995
+	},
+	{
+		name: "@supabase/storage-js",
+		downloads: 66517603
+	},
+	{
+		name: "dir-glob",
+		downloads: 66489885
+	},
+	{
+		name: "@jest/globals",
+		downloads: 66481319
+	},
+	{
+		name: "minimalistic-assert",
+		downloads: 66481153
+	},
+	{
+		name: "@standard-schema/utils",
+		downloads: 66383814
+	},
+	{
+		name: "escodegen",
+		downloads: 66356019
+	},
+	{
+		name: "motion-utils",
+		downloads: 66251357
+	},
+	{
+		name: "@webassemblyjs/helper-api-error",
+		downloads: 66221322
+	},
+	{
+		name: "@types/stack-utils",
+		downloads: 66179490
+	},
+	{
+		name: "xml2js",
+		downloads: 66168575
+	},
+	{
+		name: "@radix-ui/react-toggle",
+		downloads: 66141125
+	},
+	{
+		name: "@webassemblyjs/wasm-parser",
+		downloads: 66102334
+	},
+	{
+		name: "@webassemblyjs/utf8",
+		downloads: 66080366
+	},
+	{
+		name: "@webassemblyjs/helper-wasm-section",
+		downloads: 66077961
+	},
+	{
+		name: "effect",
+		downloads: 66031864
+	},
+	{
+		name: "@webassemblyjs/wasm-gen",
+		downloads: 66014849
+	},
+	{
+		name: "@webassemblyjs/ieee754",
+		downloads: 65981017
+	},
+	{
+		name: "@webassemblyjs/wasm-opt",
+		downloads: 65977049
+	},
+	{
+		name: "readdir-glob",
+		downloads: 65964785
+	},
+	{
+		name: "damerau-levenshtein",
+		downloads: 65921873
+	},
+	{
+		name: "eslint-plugin-jsx-a11y",
+		downloads: 65910303
+	},
+	{
+		name: "unicode-match-property-value-ecmascript",
+		downloads: 65793472
+	},
+	{
+		name: "@radix-ui/react-switch",
+		downloads: 65780508
+	},
+	{
+		name: "empathic",
+		downloads: 65769931
+	},
+	{
+		name: "jest-docblock",
+		downloads: 65755016
+	},
+	{
+		name: "arrify",
+		downloads: 65715393
+	},
+	{
+		name: "redux",
+		downloads: 65620698
+	},
+	{
+		name: "ts-algebra",
+		downloads: 65576214
+	},
+	{
+		name: "eslint-import-resolver-typescript",
+		downloads: 65514990
+	},
+	{
+		name: "jest-resolve",
+		downloads: 65404556
+	},
+	{
+		name: "language-subtag-registry",
+		downloads: 65377792
+	},
+	{
+		name: "events-universal",
+		downloads: 65301539
+	},
+	{
+		name: "babel-plugin-polyfill-regenerator",
+		downloads: 65266973
+	},
+	{
+		name: "wordwrap",
+		downloads: 65266892
+	},
+	{
+		name: "import-local",
+		downloads: 65224030
+	},
+	{
+		name: "@typescript/typescript-linux-x64",
+		downloads: 65175365
+	},
+	{
+		name: "synckit",
+		downloads: 65156371
+	},
+	{
+		name: "@webassemblyjs/wasm-edit",
+		downloads: 65076311
+	},
+	{
+		name: "cookie-es",
+		downloads: 65010365
+	},
+	{
+		name: "jest-leak-detector",
+		downloads: 65009605
+	},
+	{
+		name: "@jest/source-map",
+		downloads: 64954787
+	},
+	{
+		name: "@jest/test-sequencer",
+		downloads: 64862567
+	},
+	{
+		name: "standardwebhooks",
+		downloads: 64822062
+	},
+	{
+		name: "postcss-load-config",
+		downloads: 64792917
+	},
+	{
+		name: "make-error",
+		downloads: 64746069
+	},
+	{
+		name: "ast-types-flow",
+		downloads: 64734528
+	},
+	{
+		name: "compression",
+		downloads: 64729742
+	},
+	{
+		name: "chrome-trace-event",
+		downloads: 64714186
+	},
+	{
+		name: "@babel/plugin-transform-async-generator-functions",
+		downloads: 64619279
+	},
+	{
+		name: "@babel/plugin-syntax-object-rest-spread",
+		downloads: 64540990
+	},
+	{
+		name: "language-tags",
+		downloads: 64472214
+	},
+	{
+		name: "@babel/plugin-transform-nullish-coalescing-operator",
+		downloads: 64456561
+	},
+	{
+		name: "@webassemblyjs/helper-wasm-bytecode",
+		downloads: 64416494
+	},
+	{
+		name: "ansis",
+		downloads: 64377997
+	},
+	{
+		name: "motion-dom",
+		downloads: 64214867
+	},
+	{
+		name: "@babel/plugin-transform-private-property-in-object",
+		downloads: 64126923
+	},
+	{
+		name: "@jest/reporters",
+		downloads: 64044714
+	},
+	{
+		name: "@inquirer/select",
+		downloads: 64040387
+	},
+	{
+		name: "@webassemblyjs/wast-printer",
+		downloads: 64038713
+	},
+	{
+		name: "openai",
+		downloads: 64015631
+	},
+	{
+		name: "resolve-cwd",
+		downloads: 64006974
+	},
+	{
+		name: "@aws-sdk/util-endpoints",
+		downloads: 63993743
+	},
+	{
+		name: "unicode-property-aliases-ecmascript",
+		downloads: 63939000
+	},
+	{
+		name: "@webassemblyjs/helper-buffer",
+		downloads: 63882133
+	},
+	{
+		name: "@protobufjs/path",
+		downloads: 63863857
+	},
+	{
+		name: "@babel/plugin-transform-class-static-block",
+		downloads: 63863217
+	},
+	{
+		name: "regenerate",
+		downloads: 63820726
+	},
+	{
+		name: "secure-json-parse",
+		downloads: 63748749
+	},
+	{
+		name: "pend",
+		downloads: 63709109
+	},
+	{
+		name: "html-entities",
+		downloads: 63690746
+	},
+	{
+		name: "jest-runtime",
+		downloads: 63675537
+	},
+	{
+		name: "@babel/plugin-transform-object-rest-spread",
+		downloads: 63592269
+	},
+	{
+		name: "process",
+		downloads: 63569150
+	},
+	{
+		name: "hast-util-to-jsx-runtime",
+		downloads: 63563142
+	},
+	{
+		name: "@webassemblyjs/leb128",
+		downloads: 63559386
+	},
+	{
+		name: "pdfjs-dist",
+		downloads: 63531353
+	},
+	{
+		name: "ret",
+		downloads: 63409920
+	},
+	{
+		name: "@babel/plugin-transform-named-capturing-groups-regex",
+		downloads: 63386148
+	},
+	{
+		name: "unicode-canonical-property-names-ecmascript",
+		downloads: 63385503
+	},
+	{
+		name: "atomic-sleep",
+		downloads: 63343375
+	},
+	{
+		name: "ejs",
+		downloads: 63316777
+	},
+	{
+		name: "pluralize",
+		downloads: 63298060
+	},
+	{
+		name: "oxc-resolver",
+		downloads: 63291503
+	},
+	{
+		name: "@radix-ui/react-avatar",
+		downloads: 63260510
+	},
+	{
+		name: "jest",
+		downloads: 63225785
+	},
+	{
+		name: "es-abstract-get",
+		downloads: 63213126
+	},
+	{
+		name: "@babel/plugin-transform-export-namespace-from",
+		downloads: 63206713
+	},
+	{
+		name: "@babel/plugin-syntax-class-properties",
+		downloads: 63201002
+	},
+	{
+		name: "node-exports-info",
+		downloads: 63176912
+	},
+	{
+		name: "@istanbuljs/load-nyc-config",
+		downloads: 63169626
+	},
+	{
+		name: "@xtuc/long",
+		downloads: 63160469
+	},
+	{
+		name: "@xtuc/ieee754",
+		downloads: 63151928
+	},
+	{
+		name: "@babel/plugin-transform-logical-assignment-operators",
+		downloads: 63140844
+	},
+	{
+		name: "jest-each",
+		downloads: 63087307
+	},
+	{
+		name: "is-document.all",
+		downloads: 63040603
+	},
+	{
+		name: "compressible",
+		downloads: 63025085
+	},
+	{
+		name: "uglify-js",
+		downloads: 63014853
+	},
+	{
+		name: "read-pkg",
+		downloads: 63003580
+	},
+	{
+		name: "big-integer",
+		downloads: 62939559
+	},
+	{
+		name: "@webassemblyjs/ast",
+		downloads: 62843886
+	},
+	{
+		name: "normalize-url",
+		downloads: 62829302
+	},
+	{
+		name: "spdx-license-ids",
+		downloads: 62823689
+	},
+	{
+		name: "emittery",
+		downloads: 62686572
+	},
+	{
+		name: "unicode-match-property-ecmascript",
+		downloads: 62641406
+	},
+	{
+		name: "@noble/ciphers",
+		downloads: 62575758
+	},
+	{
+		name: "@babel/plugin-transform-optional-catch-binding",
+		downloads: 62523596
+	},
+	{
+		name: "jest-cli",
+		downloads: 62491547
+	},
+	{
+		name: "@babel/plugin-transform-regenerator",
+		downloads: 62448179
+	},
+	{
+		name: "ast-v8-to-istanbul",
+		downloads: 62414778
+	},
+	{
+		name: "@inquirer/input",
+		downloads: 62349459
+	},
+	{
+		name: "jest-changed-files",
+		downloads: 62348015
+	},
+	{
+		name: "jest-resolve-dependencies",
+		downloads: 62326107
+	},
+	{
+		name: "luxon",
+		downloads: 62262870
+	},
+	{
+		name: "jest-runner",
+		downloads: 62248365
+	},
+	{
+		name: "@babel/plugin-syntax-async-generators",
+		downloads: 62223647
+	},
+	{
+		name: "@babel/plugin-syntax-numeric-separator",
+		downloads: 62173972
+	},
+	{
+		name: "deep-extend",
+		downloads: 62147698
+	},
+	{
+		name: "min-indent",
+		downloads: 62064477
+	},
+	{
+		name: "@babel/plugin-syntax-optional-catch-binding",
+		downloads: 62031863
+	},
+	{
+		name: "@webassemblyjs/floating-point-hex-parser",
+		downloads: 62021621
+	},
+	{
+		name: "preact",
+		downloads: 61950060
+	},
+	{
+		name: "@babel/plugin-syntax-json-strings",
+		downloads: 61841689
+	},
+	{
+		name: "v8-to-istanbul",
+		downloads: 61838809
+	},
+	{
+		name: "regjsgen",
+		downloads: 61834352
+	},
+	{
+		name: "@babel/plugin-syntax-import-meta",
+		downloads: 61815182
+	},
+	{
+		name: "@keyv/serialize",
+		downloads: 61790185
+	},
+	{
+		name: "environment",
+		downloads: 61762532
+	},
+	{
+		name: "fast-sha256",
+		downloads: 61719285
+	},
+	{
+		name: "react-redux",
+		downloads: 61712959
+	},
+	{
+		name: "dotenv-expand",
+		downloads: 61681304
+	},
+	{
+		name: "style-to-js",
+		downloads: 61639558
+	},
+	{
+		name: "@inquirer/checkbox",
+		downloads: 61552614
+	},
+	{
+		name: "detect-newline",
+		downloads: 61492973
+	},
+	{
+		name: "sirv",
+		downloads: 61485621
+	},
+	{
+		name: "immutable",
+		downloads: 61485479
+	},
+	{
+		name: "recast",
+		downloads: 61424279
+	},
+	{
+		name: "@stablelib/base64",
+		downloads: 61395851
+	},
+	{
+		name: "powershell-utils",
+		downloads: 61335101
+	},
+	{
+		name: "@babel/plugin-syntax-top-level-await",
+		downloads: 61264049
+	},
+	{
+		name: "babel-plugin-polyfill-corejs2",
+		downloads: 61255466
+	},
+	{
+		name: "import-meta-resolve",
+		downloads: 61234972
+	},
+	{
+		name: "sucrase",
+		downloads: 61210023
+	},
+	{
+		name: "lazystream",
+		downloads: 61195497
+	},
+	{
+		name: "react-markdown",
+		downloads: 61193111
+	},
+	{
+		name: "@swc/core",
+		downloads: 61151324
+	},
+	{
+		name: "@radix-ui/react-scroll-area",
+		downloads: 61146946
+	},
+	{
+		name: "@parcel/watcher",
+		downloads: 61001483
+	},
+	{
+		name: "@jest/expect",
+		downloads: 60960796
+	},
+	{
+		name: "ts-node",
+		downloads: 60947830
+	},
+	{
+		name: "string.prototype.includes",
+		downloads: 60904589
+	},
+	{
+		name: "supports-hyperlinks",
+		downloads: 60850626
+	},
+	{
+		name: "node-gyp-build-optional-packages",
+		downloads: 60839373
+	},
+	{
+		name: "@pkgr/core",
+		downloads: 60828891
+	},
+	{
+		name: "co",
+		downloads: 60781633
+	},
+	{
+		name: "jest-circus",
+		downloads: 60768508
+	},
+	{
+		name: "sonner",
+		downloads: 60565196
+	},
+	{
+		name: "duplexify",
+		downloads: 60499464
+	},
+	{
+		name: "@radix-ui/react-radio-group",
+		downloads: 60417662
+	},
+	{
+		name: "@tailwindcss/postcss",
+		downloads: 60341214
+	},
+	{
+		name: "log-update",
+		downloads: 60328570
+	},
+	{
+		name: "iceberg-js",
+		downloads: 60319239
+	},
+	{
+		name: "@jest/pattern",
+		downloads: 60255146
+	},
+	{
+		name: "@babel/plugin-syntax-logical-assignment-operators",
+		downloads: 60241888
+	},
+	{
+		name: "@webassemblyjs/helper-numbers",
+		downloads: 60103072
+	},
+	{
+		name: "quick-lru",
+		downloads: 60022137
+	},
+	{
+		name: "@smithy/util-middleware",
+		downloads: 60011616
+	},
+	{
+		name: "serialize-javascript",
+		downloads: 59876568
+	},
+	{
+		name: "is-bun-module",
+		downloads: 59807952
+	},
+	{
+		name: "p-queue",
+		downloads: 59656426
+	},
+	{
+		name: "@sentry/node",
+		downloads: 59653286
+	},
+	{
+		name: "retry-request",
+		downloads: 59571094
+	},
+	{
+		name: "clean-stack",
+		downloads: 59560939
+	},
+	{
+		name: "react-router-dom",
+		downloads: 59551786
+	},
+	{
+		name: "@oxc-resolver/binding-linux-x64-gnu",
+		downloads: 59539058
+	},
+	{
+		name: "@napi-rs/canvas",
+		downloads: 59522957
+	},
+	{
+		name: "@babel/plugin-transform-computed-properties",
+		downloads: 59522715
+	},
+	{
+		name: "@babel/plugin-transform-spread",
+		downloads: 59519584
+	},
+	{
+		name: "bare-fs",
+		downloads: 59487408
+	},
+	{
+		name: "@radix-ui/react-progress",
+		downloads: 59486971
+	},
+	{
+		name: "@radix-ui/react-alert-dialog",
+		downloads: 59323107
+	},
+	{
+		name: "@inquirer/search",
+		downloads: 59291184
+	},
+	{
+		name: "@jest/core",
+		downloads: 59289547
+	},
+	{
+		name: "@babel/plugin-syntax-bigint",
+		downloads: 59270746
+	},
+	{
+		name: "@inquirer/editor",
+		downloads: 59146573
+	},
+	{
+		name: "d3-selection",
+		downloads: 59117122
+	},
+	{
+		name: "glob-to-regexp",
+		downloads: 59115923
+	},
+	{
+		name: "d3-dispatch",
+		downloads: 59112403
+	},
+	{
+		name: "exponential-backoff",
+		downloads: 59110451
+	},
+	{
+		name: "rc",
+		downloads: 59063784
+	},
+	{
+		name: "highlight.js",
+		downloads: 59000439
+	},
+	{
+		name: "ts-interface-checker",
+		downloads: 58979285
+	},
+	{
+		name: "through2",
+		downloads: 58970447
+	},
+	{
+		name: "miniflare",
+		downloads: 58920002
+	},
+	{
+		name: "d3-geo",
+		downloads: 58822712
+	},
+	{
+		name: "@aws-crypto/sha256-js",
+		downloads: 58817476
+	},
+	{
+		name: "@types/prop-types",
+		downloads: 58814567
+	},
+	{
+		name: "@babel/plugin-transform-literals",
+		downloads: 58800589
+	},
+	{
+		name: "handlebars",
+		downloads: 58628392
+	},
+	{
+		name: "@radix-ui/react-accordion",
+		downloads: 58572849
+	},
+	{
+		name: "@graphql-tools/utils",
+		downloads: 58531550
+	},
+	{
+		name: "@types/tough-cookie",
+		downloads: 58405647
+	},
+	{
+		name: "uint8array-extras",
+		downloads: 58370040
+	},
+	{
+		name: "ts-dedent",
+		downloads: 58311198
+	},
+	{
+		name: "inquirer",
+		downloads: 58309657
+	},
+	{
+		name: "html-url-attributes",
+		downloads: 58070817
+	},
+	{
+		name: "d3-drag",
+		downloads: 58060023
+	},
+	{
+		name: "@inquirer/number",
+		downloads: 58026251
+	},
+	{
+		name: "makeerror",
+		downloads: 57957053
+	},
+	{
+		name: "@babel/plugin-syntax-private-property-in-object",
+		downloads: 57955740
+	},
+	{
+		name: "@tootallnate/once",
+		downloads: 57946151
+	},
+	{
+		name: "@aws-sdk/middleware-user-agent",
+		downloads: 57919531
+	},
+	{
+		name: "bare-stream",
+		downloads: 57716446
+	},
+	{
+		name: "memoize-one",
+		downloads: 57713531
+	},
+	{
+		name: "@polka/url",
+		downloads: 57695176
+	},
+	{
+		name: "@inquirer/rawlist",
+		downloads: 57684150
+	},
+	{
+		name: "@radix-ui/react-slider",
+		downloads: 57616265
+	},
+	{
+		name: "@babel/preset-env",
+		downloads: 57575397
+	},
+	{
+		name: "@aws-sdk/util-user-agent-node",
+		downloads: 57497738
+	},
+	{
+		name: "devtools-protocol",
+		downloads: 57478390
+	},
+	{
+		name: "babel-preset-current-node-syntax",
+		downloads: 57423461
+	},
+	{
+		name: "tmpl",
+		downloads: 57380816
+	},
+	{
+		name: "@swc/counter",
+		downloads: 57232209
+	},
+	{
+		name: "listr2",
+		downloads: 57227506
+	},
+	{
+		name: "totalist",
+		downloads: 57058556
+	},
+	{
+		name: "@opentelemetry/exporter-trace-otlp-http",
+		downloads: 56987048
+	},
+	{
+		name: "node-forge",
+		downloads: 56938734
+	},
+	{
+		name: "@types/resolve",
+		downloads: 56935584
+	},
+	{
+		name: "d3-zoom",
+		downloads: 56932327
+	},
+	{
+		name: "@babel/plugin-syntax-class-static-block",
+		downloads: 56930079
+	},
+	{
+		name: "dom-helpers",
+		downloads: 56913024
+	},
+	{
+		name: "collect-v8-coverage",
+		downloads: 56890056
+	},
+	{
+		name: "@octokit/request-error",
+		downloads: 56867543
+	},
+	{
+		name: "@babel/plugin-transform-sticky-regex",
+		downloads: 56764671
+	},
+	{
+		name: "bare-path",
+		downloads: 56509780
+	},
+	{
+		name: "yn",
+		downloads: 56483420
+	},
+	{
+		name: "workerd",
+		downloads: 56475138
+	},
+	{
+		name: "serialize-error",
+		downloads: 56393566
+	},
+	{
+		name: "msgpackr",
+		downloads: 56389769
+	},
+	{
+		name: "through",
+		downloads: 56365489
+	},
+	{
+		name: "@inquirer/password",
+		downloads: 56309696
+	},
+	{
+		name: "teeny-request",
+		downloads: 56290991
+	},
+	{
+		name: "@babel/plugin-transform-block-scoped-functions",
+		downloads: 56265948
+	},
+	{
+		name: "walker",
+		downloads: 56213731
+	},
+	{
+		name: "html-void-elements",
+		downloads: 56174728
+	},
+	{
+		name: "@sentry/browser",
+		downloads: 56166809
+	},
+	{
+		name: "is-generator-fn",
+		downloads: 56034185
+	},
+	{
+		name: "anynum",
+		downloads: 55990264
+	},
+	{
+		name: "@babel/plugin-transform-property-literals",
+		downloads: 55982903
+	},
+	{
+		name: "@babel/plugin-transform-member-expression-literals",
+		downloads: 55977133
+	},
+	{
+		name: "@babel/plugin-transform-function-name",
+		downloads: 55970336
+	},
+	{
+		name: "@pinojs/redact",
+		downloads: 55947726
+	},
+	{
+		name: "@types/jest",
+		downloads: 55918729
+	},
+	{
+		name: "diff-sequences",
+		downloads: 55860038
+	},
+	{
+		name: "@aws-sdk/middleware-host-header",
+		downloads: 55690793
+	},
+	{
+		name: "@aws-sdk/util-user-agent-browser",
+		downloads: 55678791
+	},
+	{
+		name: "@radix-ui/react-toggle-group",
+		downloads: 55648964
+	},
+	{
+		name: "@bramus/specificity",
+		downloads: 55646041
+	},
+	{
+		name: "@babel/plugin-transform-react-jsx",
+		downloads: 55622053
+	},
+	{
+		name: "@aws-sdk/middleware-logger",
+		downloads: 55593039
+	},
+	{
+		name: "@babel/plugin-transform-object-super",
+		downloads: 55467979
+	},
+	{
+		name: "terser-webpack-plugin",
+		downloads: 55458315
+	},
+	{
+		name: "@supabase/phoenix",
+		downloads: 55234316
+	},
+	{
+		name: "@tsconfig/node14",
+		downloads: 55169725
+	},
+	{
+		name: "resolve.exports",
+		downloads: 55061164
+	},
+	{
+		name: "msgpackr-extract",
+		downloads: 55030770
+	},
+	{
+		name: "@octokit/request",
+		downloads: 54993910
+	},
+	{
+		name: "util",
+		downloads: 54968268
+	},
+	{
+		name: "stream-shift",
+		downloads: 54947149
+	},
+	{
+		name: "commondir",
+		downloads: 54939653
+	},
+	{
+		name: "react-transition-group",
+		downloads: 54921928
+	},
+	{
+		name: "@babel/plugin-transform-modules-systemjs",
+		downloads: 54843841
+	},
+	{
+		name: "@aws-sdk/middleware-recursion-detection",
+		downloads: 54839378
+	},
+	{
+		name: "@hookform/resolvers",
+		downloads: 54816472
+	},
+	{
+		name: "lowercase-keys",
+		downloads: 54799725
+	},
+	{
+		name: "memfs",
+		downloads: 54773861
+	},
+	{
+		name: "d3-transition",
+		downloads: 54769220
+	},
+	{
+		name: "lodash.uniq",
+		downloads: 54754324
+	},
+	{
+		name: "oxlint",
+		downloads: 54748301
+	},
+	{
+		name: "@tsconfig/node16",
+		downloads: 54639763
+	},
+	{
+		name: "@babel/plugin-transform-modules-umd",
+		downloads: 54628064
+	},
+	{
+		name: "tunnel-agent",
+		downloads: 54618426
+	},
+	{
+		name: "@inquirer/expand",
+		downloads: 54575227
+	},
+	{
+		name: "@babel/plugin-transform-exponentiation-operator",
+		downloads: 54514567
+	},
+	{
+		name: "ohash",
+		downloads: 54442949
+	},
+	{
+		name: "@babel/plugin-transform-dotall-regex",
+		downloads: 54401315
+	},
+	{
+		name: "is-arguments",
+		downloads: 54355736
+	},
+	{
+		name: "layout-base",
+		downloads: 54343805
+	},
+	{
+		name: "cose-base",
+		downloads: 54317737
+	},
+	{
+		name: "@babel/plugin-transform-duplicate-keys",
+		downloads: 54286354
+	},
+	{
+		name: "@babel/plugin-transform-typeof-symbol",
+		downloads: 54206658
+	},
+	{
+		name: "define-property",
+		downloads: 54204495
+	},
+	{
+		name: "@tsconfig/node12",
+		downloads: 54175044
+	},
+	{
+		name: "@octokit/endpoint",
+		downloads: 54138218
+	},
+	{
+		name: "@swc/types",
+		downloads: 54132780
+	},
+	{
+		name: "node-gyp",
+		downloads: 54105518
+	},
+	{
+		name: "@radix-ui/react-hover-card",
+		downloads: 54058513
+	},
+	{
+		name: "@jest/diff-sequences",
+		downloads: 54057806
+	},
+	{
+		name: "@smithy/util-base64",
+		downloads: 54021455
+	},
+	{
+		name: "redux-thunk",
+		downloads: 54011457
+	},
+	{
+		name: "@babel/plugin-transform-modules-amd",
+		downloads: 54001587
+	},
+	{
+		name: "@babel/plugin-syntax-import-assertions",
+		downloads: 53999503
+	},
+	{
+		name: "@smithy/node-config-provider",
+		downloads: 53969879
+	},
+	{
+		name: "find-cache-dir",
+		downloads: 53963125
+	},
+	{
+		name: "hoist-non-react-statics",
+		downloads: 53955031
+	},
+	{
+		name: "v8-compile-cache-lib",
+		downloads: 53950307
+	},
+	{
+		name: "@babel/plugin-transform-new-target",
+		downloads: 53927529
+	},
+	{
+		name: "@fastify/busboy",
+		downloads: 53869783
+	},
+	{
+		name: "he",
+		downloads: 53839940
+	},
+	{
+		name: "@sec-ant/readable-stream",
+		downloads: 53699366
+	},
+	{
+		name: "hastscript",
+		downloads: 53569755
+	},
+	{
+		name: "cross-fetch",
+		downloads: 53534127
+	},
+	{
+		name: "svgo",
+		downloads: 53512977
+	},
+	{
+		name: "got",
+		downloads: 53482695
+	},
+	{
+		name: "tweetnacl",
+		downloads: 53472043
+	},
+	{
+		name: "widest-line",
+		downloads: 53459277
+	},
+	{
+		name: "w3c-keyname",
+		downloads: 53445683
+	},
+	{
+		name: "cssom",
+		downloads: 53439940
+	},
+	{
+		name: "@emotion/memoize",
+		downloads: 53294774
+	},
+	{
+		name: "@babel/plugin-transform-unicode-escapes",
+		downloads: 53243949
+	},
+	{
+		name: "@aws-sdk/checksums",
+		downloads: 53191425
+	},
+	{
+		name: "@smithy/smithy-client",
+		downloads: 53180595
+	},
+	{
+		name: "lower-case",
+		downloads: 53115235
+	},
+	{
+		name: "@next/eslint-plugin-next",
+		downloads: 53097844
+	},
+	{
+		name: "@aws-sdk/region-config-resolver",
+		downloads: 53001530
+	},
+	{
+		name: "is-in-ssh",
+		downloads: 52942540
+	},
+	{
+		name: "@sentry/conventions",
+		downloads: 52895998
+	},
+	{
+		name: "string-argv",
+		downloads: 52823062
+	},
+	{
+		name: "spdx-correct",
+		downloads: 52776568
+	},
+	{
+		name: "lodash.isequal",
+		downloads: 52771201
+	},
+	{
+		name: "destr",
+		downloads: 52742540
+	},
+	{
+		name: "husky",
+		downloads: 52734626
+	},
+	{
+		name: "no-case",
+		downloads: 52638891
+	},
+	{
+		name: "@babel/plugin-transform-numeric-separator",
+		downloads: 52630711
+	},
+	{
+		name: "robust-predicates",
+		downloads: 52613910
+	},
+	{
+		name: "moment",
+		downloads: 52545869
+	},
+	{
+		name: "@tanstack/virtual-core",
+		downloads: 52477492
+	},
+	{
+		name: "@smithy/middleware-endpoint",
+		downloads: 52366423
+	},
+	{
+		name: "nan",
+		downloads: 52229662
+	},
+	{
+		name: "@babel/plugin-bugfix-safari-id-destructuring-collision-in-function-expression",
+		downloads: 52201294
+	},
+	{
+		name: "@tsconfig/node10",
+		downloads: 52099628
+	},
+	{
+		name: "@babel/plugin-proposal-private-property-in-object",
+		downloads: 52091956
+	},
+	{
+		name: "@babel/plugin-bugfix-v8-spread-parameters-in-optional-chaining",
+		downloads: 52005630
+	},
+	{
+		name: "bare-url",
+		downloads: 51961007
+	},
+	{
+		name: "@reduxjs/toolkit",
+		downloads: 51946598
+	},
+	{
+		name: "@cacheable/memory",
+		downloads: 51934998
+	},
+	{
+		name: "@babel/plugin-transform-react-display-name",
+		downloads: 51916805
+	},
+	{
+		name: "inflight",
+		downloads: 51849436
+	},
+	{
+		name: "@radix-ui/react-context-menu",
+		downloads: 51818042
+	},
+	{
+		name: "validate-npm-package-license",
+		downloads: 51793434
+	},
+	{
+		name: "@radix-ui/react-navigation-menu",
+		downloads: 51763027
+	},
+	{
+		name: "@keyv/bigmap",
+		downloads: 51756262
+	},
+	{
+		name: "@opentelemetry/sdk-trace-node",
+		downloads: 51722229
+	},
+	{
+		name: "postcss-import",
+		downloads: 51696908
+	},
+	{
+		name: "qified",
+		downloads: 51690041
+	},
+	{
+		name: "tw-animate-css",
+		downloads: 51626966
+	},
+	{
+		name: "strtok3",
+		downloads: 51615970
+	},
+	{
+		name: "@types/parse-json",
+		downloads: 51488020
+	},
+	{
+		name: "react-day-picker",
+		downloads: 51483202
+	},
+	{
+		name: "@swc/core-linux-x64-gnu",
+		downloads: 51441473
+	},
+	{
+		name: "async-retry",
+		downloads: 51423074
+	},
+	{
+		name: "@smithy/url-parser",
+		downloads: 51421563
+	},
+	{
+		name: "token-types",
+		downloads: 51408807
+	},
+	{
+		name: "change-case",
+		downloads: 51390270
+	},
+	{
+		name: "promise",
+		downloads: 51385074
+	},
+	{
+		name: "@noble/curves",
+		downloads: 51326533
+	},
+	{
+		name: "@cacheable/utils",
+		downloads: 51290520
+	},
+	{
+		name: "@smithy/middleware-serde",
+		downloads: 51137302
+	},
+	{
+		name: "@cloudflare/workerd-linux-64",
+		downloads: 51132470
+	},
+	{
+		name: "acorn-import-attributes",
+		downloads: 51102922
+	},
+	{
+		name: "@smithy/middleware-stack",
+		downloads: 51009979
+	},
+	{
+		name: "@babel/plugin-transform-reserved-words",
+		downloads: 51005779
+	},
+	{
+		name: "@babel/preset-modules",
+		downloads: 51002509
+	},
+	{
+		name: "cacheable",
+		downloads: 50964459
+	},
+	{
+		name: "lodash.defaults",
+		downloads: 50954978
+	},
+	{
+		name: "hashery",
+		downloads: 50934924
+	},
+	{
+		name: "teex",
+		downloads: 50894167
+	},
+	{
+		name: "@octokit/core",
+		downloads: 50867056
+	},
+	{
+		name: "@octokit/plugin-paginate-rest",
+		downloads: 50746409
+	},
+	{
+		name: "hast-util-parse-selector",
+		downloads: 50716930
+	},
+	{
+		name: "proper-lockfile",
+		downloads: 50646922
+	},
+	{
+		name: "prismjs",
+		downloads: 50629391
+	},
+	{
+		name: "drizzle-orm",
+		downloads: 50622252
+	},
+	{
+		name: "@types/mime",
+		downloads: 50615365
+	},
+	{
+		name: "classnames",
+		downloads: 50564245
+	},
+	{
+		name: "wrangler",
+		downloads: 50553921
+	},
+	{
+		name: "querystringify",
+		downloads: 50541125
+	},
+	{
+		name: "vite-node",
+		downloads: 50501044
+	},
+	{
+		name: "@napi-rs/canvas-linux-x64-gnu",
+		downloads: 50291168
+	},
+	{
+		name: "enquirer",
+		downloads: 50268825
+	},
+	{
+		name: "@smithy/property-provider",
+		downloads: 50258838
+	},
+	{
+		name: "postcss-nested",
+		downloads: 50239733
+	},
+	{
+		name: "read-cache",
+		downloads: 50159646
+	},
+	{
+		name: "duplexer2",
+		downloads: 50089281
+	},
+	{
+		name: "mitt",
+		downloads: 49881387
+	},
+	{
+		name: "d3-delaunay",
+		downloads: 49840258
+	},
+	{
+		name: "p-cancelable",
+		downloads: 49709671
+	},
+	{
+		name: "@smithy/util-retry",
+		downloads: 49693937
+	},
+	{
+		name: "@babel/plugin-transform-json-strings",
+		downloads: 49685501
+	},
+	{
+		name: "run-async",
+		downloads: 49682331
+	},
+	{
+		name: "@types/d3-selection",
+		downloads: 49626691
+	},
+	{
+		name: "@babel/plugin-transform-dynamic-import",
+		downloads: 49602809
+	},
+	{
+		name: "url-parse",
+		downloads: 49582831
+	},
+	{
+		name: "@msgpackr-extract/msgpackr-extract-linux-x64",
+		downloads: 49566787
+	},
+	{
+		name: "lodash.memoize",
+		downloads: 49558767
+	},
+	{
+		name: "stdin-discarder",
+		downloads: 49532738
+	},
+	{
+		name: "@aws-crypto/supports-web-crypto",
+		downloads: 49519808
+	},
+	{
+		name: "@smithy/util-stream",
+		downloads: 49489733
+	},
+	{
+		name: "@tokenizer/token",
+		downloads: 49457749
+	},
+	{
+		name: "@babel/plugin-transform-react-jsx-development",
+		downloads: 49440565
+	},
+	{
+		name: "@aws-crypto/sha256-browser",
+		downloads: 49421664
+	},
+	{
+		name: "gtoken",
+		downloads: 49381732
+	},
+	{
+		name: "p-finally",
+		downloads: 49380311
+	},
+	{
+		name: "stable-hash",
+		downloads: 49358797
+	},
+	{
+		name: "@nolyfill/is-core-module",
+		downloads: 49323518
+	},
+	{
+		name: "ssri",
+		downloads: 49312912
+	},
+	{
+		name: "delaunator",
+		downloads: 49240475
+	},
+	{
+		name: "@google-cloud/promisify",
+		downloads: 49224657
+	},
+	{
+		name: "invariant",
+		downloads: 49220969
+	},
+	{
+		name: "text-table",
+		downloads: 49151828
+	},
+	{
+		name: "meow",
+		downloads: 49092432
+	},
+	{
+		name: "loader-runner",
+		downloads: 49091246
+	},
+	{
+		name: "@babel/plugin-transform-unicode-property-regex",
+		downloads: 49087461
+	},
+	{
+		name: "@babel/plugin-transform-unicode-sets-regex",
+		downloads: 49078063
+	},
+	{
+		name: "perfect-debounce",
+		downloads: 49070556
+	},
+	{
+		name: "@parcel/watcher-linux-x64-glibc",
+		downloads: 49063638
+	},
+	{
+		name: "@clack/core",
+		downloads: 48910759
+	},
+	{
+		name: "@clack/prompts",
+		downloads: 48898031
+	},
+	{
+		name: "denque",
+		downloads: 48770701
+	},
+	{
+		name: "@types/d3-zoom",
+		downloads: 48733537
+	},
+	{
+		name: "universal-user-agent",
+		downloads: 48713769
+	},
+	{
+		name: "cacheable-request",
+		downloads: 48698031
+	},
+	{
+		name: "@octokit/graphql",
+		downloads: 48680614
+	},
+	{
+		name: "linkify-it",
+		downloads: 48647664
+	},
+	{
+		name: "ua-parser-js",
+		downloads: 48611579
+	},
+	{
+		name: "cli-table3",
+		downloads: 48588503
+	},
+	{
+		name: "psl",
+		downloads: 48554601
+	},
+	{
+		name: "uc.micro",
+		downloads: 48516405
+	},
+	{
+		name: "dlv",
+		downloads: 48508116
+	},
+	{
+		name: "@smithy/util-hex-encoding",
+		downloads: 48433740
+	},
+	{
+		name: "fb-watchman",
+		downloads: 48356501
+	},
+	{
+		name: "@radix-ui/react-aspect-ratio",
+		downloads: 48343738
+	},
+	{
+		name: "turbo",
+		downloads: 48304851
+	},
+	{
+		name: "citty",
+		downloads: 48295255
+	},
+	{
+		name: "@smithy/middleware-retry",
+		downloads: 48210050
+	},
+	{
+		name: "@sentry/opentelemetry",
+		downloads: 48157968
+	},
+	{
+		name: "@babel/plugin-bugfix-v8-static-class-fields-redefine-readonly",
+		downloads: 48130300
+	},
+	{
+		name: "is-unsafe",
+		downloads: 47994512
+	},
+	{
+		name: "@azure/msal-common",
+		downloads: 47985236
+	},
+	{
+		name: "@shikijs/types",
+		downloads: 47896185
+	},
+	{
+		name: "google-gax",
+		downloads: 47886756
+	},
+	{
+		name: "ai",
+		downloads: 47860944
+	},
+	{
+		name: "@smithy/hash-node",
+		downloads: 47827678
+	},
+	{
+		name: "astral-regex",
+		downloads: 47597249
+	},
+	{
+		name: "@smithy/shared-ini-file-loader",
+		downloads: 47545647
+	},
+	{
+		name: "responselike",
+		downloads: 47531651
+	},
+	{
+		name: "@shikijs/engine-oniguruma",
+		downloads: 47491274
+	},
+	{
+		name: "@radix-ui/react-menubar",
+		downloads: 47469511
+	},
+	{
+		name: "aggregate-error",
+		downloads: 47415272
+	},
+	{
+		name: "unenv",
+		downloads: 47393838
+	},
+	{
+		name: "@tanstack/react-virtual",
+		downloads: 47357942
+	},
+	{
+		name: "@babel/plugin-bugfix-firefox-class-in-computed-class-key",
+		downloads: 47326648
+	},
+	{
+		name: "@types/d3-format",
+		downloads: 47297101
+	},
+	{
+		name: "npm-package-arg",
+		downloads: 47293472
+	},
+	{
+		name: "js-cookie",
+		downloads: 47275351
+	},
+	{
+		name: "@types/d3-transition",
+		downloads: 47269328
+	},
+	{
+		name: "@shikijs/themes",
+		downloads: 47184863
+	},
+	{
+		name: "form-data-encoder",
+		downloads: 47055186
+	},
+	{
+		name: "@smithy/config-resolver",
+		downloads: 47044897
+	},
+	{
+		name: "node-abi",
+		downloads: 47023586
+	},
+	{
+		name: "@types/d3-geo",
+		downloads: 46903338
+	},
+	{
+		name: "mkdirp-classic",
+		downloads: 46876363
+	},
+	{
+		name: "@jsonjoy.com/buffers",
+		downloads: 46813459
+	},
+	{
+		name: "hast-util-to-html",
+		downloads: 46804832
+	},
+	{
+		name: "csso",
+		downloads: 46674045
+	},
+	{
+		name: "@radix-ui/react-toast",
+		downloads: 46643752
+	},
+	{
+		name: "dot-case",
+		downloads: 46641711
+	},
+	{
+		name: "@modelcontextprotocol/core",
+		downloads: 46636218
+	},
+	{
+		name: "@smithy/invalid-dependency",
+		downloads: 46616292
+	},
+	{
+		name: "@smithy/util-defaults-mode-node",
+		downloads: 46528911
+	},
+	{
+		name: "streamsearch",
+		downloads: 46466035
+	},
+	{
+		name: "@ai-sdk/gateway",
+		downloads: 46460893
+	},
+	{
+		name: "eslint-config-next",
+		downloads: 46443868
+	},
+	{
+		name: "interpret",
+		downloads: 46340358
+	},
+	{
+		name: "@octokit/auth-token",
+		downloads: 46328226
+	},
+	{
+		name: "graphemer",
+		downloads: 46291059
+	},
+	{
+		name: "@smithy/util-defaults-mode-browser",
+		downloads: 46287124
+	},
+	{
+		name: "performance-now",
+		downloads: 46231404
+	},
+	{
+		name: "at-least-node",
+		downloads: 46230839
+	},
+	{
+		name: "@open-draft/deferred-promise",
+		downloads: 46209405
+	},
+	{
+		name: "@types/jsonwebtoken",
+		downloads: 46143735
+	},
+	{
+		name: "before-after-hook",
+		downloads: 46133129
+	},
+	{
+		name: "@types/eslint",
+		downloads: 46087769
+	},
+	{
+		name: "@date-fns/tz",
+		downloads: 46073193
+	},
+	{
+		name: "cli-boxes",
+		downloads: 45991494
+	},
+	{
+		name: "dateformat",
+		downloads: 45956369
+	},
+	{
+		name: "@types/semver",
+		downloads: 45936667
+	},
+	{
+		name: "thread-stream",
+		downloads: 45853441
+	},
+	{
+		name: "@types/d3-time-format",
+		downloads: 45841107
+	},
+	{
+		name: "underscore",
+		downloads: 45801101
+	},
+	{
+		name: "babel-plugin-macros",
+		downloads: 45676530
+	},
+	{
+		name: "busboy",
+		downloads: 45600479
+	},
+	{
+		name: "@smithy/util-uri-escape",
+		downloads: 45589817
+	},
+	{
+		name: "@babel/plugin-transform-react-pure-annotations",
+		downloads: 45548826
+	},
+	{
+		name: "proto3-json-serializer",
+		downloads: 45455841
+	},
+	{
+		name: "component-emitter",
+		downloads: 45420790
+	},
+	{
+		name: "@shikijs/langs",
+		downloads: 45404084
+	},
+	{
+		name: "@ts-morph/common",
+		downloads: 45398133
+	},
+	{
+		name: "concat-stream",
+		downloads: 45387476
+	},
+	{
+		name: "@tokenizer/inflate",
+		downloads: 45386919
+	},
+	{
+		name: "@babel/plugin-bugfix-safari-class-field-initializer-scope",
+		downloads: 45386822
+	},
+	{
+		name: "katex",
+		downloads: 45377829
+	},
+	{
+		name: "sass",
+		downloads: 45333885
+	},
+	{
+		name: "@smithy/middleware-content-length",
+		downloads: 45311674
+	},
+	{
+		name: "bplist-parser",
+		downloads: 45284591
+	},
+	{
+		name: "cacache",
+		downloads: 45203905
+	},
+	{
+		name: "@edsdk/n1ed-react",
+		downloads: 45182321
+	},
+	{
+		name: "@dnd-kit/core",
+		downloads: 45133276
+	},
+	{
+		name: "ts-morph",
+		downloads: 45112060
+	},
+	{
+		name: "@dnd-kit/utilities",
+		downloads: 45105886
+	},
+	{
+		name: "@vue/shared",
+		downloads: 45048730
+	},
+	{
+		name: "postcss-js",
+		downloads: 45048297
+	},
+	{
+		name: "camelcase-css",
+		downloads: 45023003
+	},
+	{
+		name: "@tanstack/store",
+		downloads: 44996264
+	},
+	{
+		name: "@types/uuid",
+		downloads: 44975095
+	},
+	{
+		name: "rou3",
+		downloads: 44944503
+	},
+	{
+		name: "@babel/plugin-syntax-unicode-sets-regex",
+		downloads: 44934371
+	},
+	{
+		name: "parse5-htmlparser2-tree-adapter",
+		downloads: 44913443
+	},
+	{
+		name: "@cloudflare/unenv-preset",
+		downloads: 44900461
+	},
+	{
+		name: "@opentelemetry/exporter-logs-otlp-http",
+		downloads: 44869432
+	},
+	{
+		name: "@babel/plugin-transform-runtime",
+		downloads: 44864287
+	},
+	{
+		name: "@babel/plugin-transform-regexp-modifiers",
+		downloads: 44820722
+	},
+	{
+		name: "@babel/plugin-syntax-decorators",
+		downloads: 44713422
+	},
+	{
+		name: "@smithy/util-endpoints",
+		downloads: 44706220
+	},
+	{
+		name: "libphonenumber-js",
+		downloads: 44687741
+	},
+	{
+		name: "@esbuild/linux-arm64",
+		downloads: 44686963
+	},
+	{
+		name: "jest-pnp-resolver",
+		downloads: 44631051
+	},
+	{
+		name: "unzipper",
+		downloads: 44611440
+	},
+	{
+		name: "@shikijs/core",
+		downloads: 44416738
+	},
+	{
+		name: "@octokit/plugin-rest-endpoint-methods",
+		downloads: 44299200
+	},
+	{
+		name: "@types/d3-drag",
+		downloads: 44256235
+	},
+	{
+		name: "@borewit/text-codec",
+		downloads: 44251047
+	},
+	{
+		name: "@babel/plugin-transform-explicit-resource-management",
+		downloads: 44246584
+	},
+	{
+		name: "ioredis",
+		downloads: 44245639
+	},
+	{
+		name: "@oxlint/binding-linux-x64-gnu",
+		downloads: 44241562
+	},
+	{
+		name: "@emotion/unitless",
+		downloads: 44214118
+	},
+	{
+		name: "cmdk",
+		downloads: 44211017
+	},
+	{
+		name: "prosemirror-view",
+		downloads: 44209080
+	},
+	{
+		name: "@jest/get-type",
+		downloads: 44137859
+	},
+	{
+		name: "@smithy/util-body-length-browser",
+		downloads: 44048869
+	},
+	{
+		name: "fast-diff",
+		downloads: 44005662
+	},
+	{
+		name: "is-regexp",
+		downloads: 43982502
+	},
+	{
+		name: "@electric-sql/pglite",
+		downloads: 43923612
+	},
+	{
+		name: "vfile-location",
+		downloads: 43866288
+	},
+	{
+		name: "@babel/plugin-proposal-decorators",
+		downloads: 43796139
+	},
+	{
+		name: "agentkeepalive",
+		downloads: 43783725
+	},
+	{
+		name: "@dnd-kit/accessibility",
+		downloads: 43733030
+	},
+	{
+		name: "qrcode",
+		downloads: 43651206
+	},
+	{
+		name: "@posthog/core",
+		downloads: 43612651
+	},
+	{
+		name: "@smithy/querystring-builder",
+		downloads: 43600177
+	},
+	{
+		name: "tabbable",
+		downloads: 43574052
+	},
+	{
+		name: "h3",
+		downloads: 43525295
+	},
+	{
+		name: "is-windows",
+		downloads: 43505659
+	},
+	{
+		name: "pretty-bytes",
+		downloads: 43481119
+	},
+	{
+		name: "is-node-process",
+		downloads: 43449850
+	},
+	{
+		name: "hast-util-from-parse5",
+		downloads: 43376773
+	},
+	{
+		name: "seroval",
+		downloads: 43357488
+	},
+	{
+		name: "@oxc-parser/binding-linux-x64-musl",
+		downloads: 43276021
+	},
+	{
+		name: "@aws-sdk/util-locate-window",
+		downloads: 43259083
+	},
+	{
+		name: "@jsonjoy.com/util",
+		downloads: 43234712
+	},
+	{
+		name: "@unrs/resolver-binding-linux-x64-musl",
+		downloads: 43224880
+	},
+	{
+		name: "jake",
+		downloads: 43164854
+	},
+	{
+		name: "cacheable-lookup",
+		downloads: 43163192
+	},
+	{
+		name: "walk-up-path",
+		downloads: 43061332
+	},
+	{
+		name: "@sentry/react",
+		downloads: 43005936
+	},
+	{
+		name: "filelist",
+		downloads: 42938794
+	},
+	{
+		name: "shiki",
+		downloads: 42934536
+	},
+	{
+		name: "@cloudflare/kv-asset-handler",
+		downloads: 42877009
+	},
+	{
+		name: "@google-cloud/projectify",
+		downloads: 42815058
+	},
+	{
+		name: "didyoumean",
+		downloads: 42738899
+	},
+	{
+		name: "@smithy/util-body-length-node",
+		downloads: 42595899
+	},
+	{
+		name: "@bufbuild/protobuf",
+		downloads: 42442344
+	},
+	{
+		name: "yoctocolors-cjs",
+		downloads: 42419548
+	},
+	{
+		name: "prosemirror-state",
+		downloads: 42402531
+	},
+	{
+		name: "lodash.escaperegexp",
+		downloads: 42307263
+	},
+	{
+		name: "code-block-writer",
+		downloads: 42302033
+	},
+	{
+		name: "@next/swc-linux-x64-musl",
+		downloads: 42296735
+	},
+	{
+		name: "markdown-it",
+		downloads: 42268219
+	},
+	{
+		name: "@dnd-kit/sortable",
+		downloads: 42264321
+	},
+	{
+		name: "@img/sharp-wasm32",
+		downloads: 42247817
+	},
+	{
+		name: "faye-websocket",
+		downloads: 42245354
+	},
+	{
+		name: "lodash.clonedeep",
+		downloads: 42239773
+	},
+	{
+		name: "websocket-driver",
+		downloads: 42145957
+	},
+	{
+		name: "prosemirror-keymap",
+		downloads: 42136761
+	},
+	{
+		name: "@tanstack/react-store",
+		downloads: 42103397
+	},
+	{
+		name: "mlly",
+		downloads: 42086413
+	},
+	{
+		name: "http-parser-js",
+		downloads: 41982327
+	},
+	{
+		name: "dijkstrajs",
+		downloads: 41967874
+	},
+	{
+		name: "is-reference",
+		downloads: 41935746
+	},
+	{
+		name: "websocket-extensions",
+		downloads: 41881474
+	},
+	{
+		name: "@babel/plugin-transform-duplicate-named-capturing-groups-regex",
+		downloads: 41846536
+	},
+	{
+		name: "simple-swizzle",
+		downloads: 41836753
+	},
+	{
+		name: "joycon",
+		downloads: 41829583
+	},
+	{
+		name: "whatwg-fetch",
+		downloads: 41734625
+	},
+	{
+		name: "punycode.js",
+		downloads: 41670760
+	},
+	{
+		name: "@opentelemetry/exporter-metrics-otlp-http",
+		downloads: 41639466
+	},
+	{
+		name: "redis-errors",
+		downloads: 41602449
+	},
+	{
+		name: "@ioredis/commands",
+		downloads: 41558617
+	},
+	{
+		name: "d3-force",
+		downloads: 41530265
+	},
+	{
+		name: "@hapi/hoek",
+		downloads: 41497917
+	},
+	{
+		name: "youch",
+		downloads: 41474883
+	},
+	{
+		name: "@emotion/hash",
+		downloads: 41456611
+	},
+	{
+		name: "nodemailer",
+		downloads: 41435431
+	},
+	{
+		name: "error-stack-parser",
+		downloads: 41434562
+	},
+	{
+		name: "drizzle-kit",
+		downloads: 41410592
+	},
+	{
+		name: "rechoir",
+		downloads: 41392881
+	},
+	{
+		name: "@azure/abort-controller",
+		downloads: 41328995
+	},
+	{
+		name: "create-require",
+		downloads: 41274879
+	},
+	{
+		name: "lint-staged",
+		downloads: 41273192
+	},
+	{
+		name: "@shikijs/vscode-textmate",
+		downloads: 41260674
+	},
+	{
+		name: "@prisma/get-platform",
+		downloads: 41245817
+	},
+	{
+		name: "big.js",
+		downloads: 41207316
+	},
+	{
+		name: "rope-sequence",
+		downloads: 41193417
+	},
+	{
+		name: "@vue/compiler-core",
+		downloads: 41172275
+	},
+	{
+		name: "@shikijs/engine-javascript",
+		downloads: 41103582
+	},
+	{
+		name: "@google-cloud/paginator",
+		downloads: 41055599
+	},
+	{
+		name: "@smithy/querystring-parser",
+		downloads: 41023694
+	},
+	{
+		name: "@vue/compiler-dom",
+		downloads: 41004090
+	},
+	{
+		name: "fd-slicer",
+		downloads: 40989636
+	},
+	{
+		name: "typedarray",
+		downloads: 40977840
+	},
+	{
+		name: "rc9",
+		downloads: 40935704
+	},
+	{
+		name: "giget",
+		downloads: 40908076
+	},
+	{
+		name: "vscode-languageserver-types",
+		downloads: 40901084
+	},
+	{
+		name: "stack-trace",
+		downloads: 40878342
+	},
+	{
+		name: "base64-arraybuffer",
+		downloads: 40825275
+	},
+	{
+		name: "is-typedarray",
+		downloads: 40802856
+	},
+	{
+		name: "@prisma/debug",
+		downloads: 40709343
+	},
+	{
+		name: "traverse",
+		downloads: 40678032
+	},
+	{
+		name: "c12",
+		downloads: 40512863
+	},
+	{
+		name: "web-namespaces",
+		downloads: 40494321
+	},
+	{
+		name: "d3-hierarchy",
+		downloads: 40460595
+	},
+	{
+		name: "stringify-object",
+		downloads: 40452364
+	},
+	{
+		name: "@opentelemetry/exporter-trace-otlp-proto",
+		downloads: 40315557
+	},
+	{
+		name: "orderedmap",
+		downloads: 40303260
+	},
+	{
+		name: "@angular-devkit/core",
+		downloads: 40301128
+	},
+	{
+		name: "asn1js",
+		downloads: 40273857
+	},
+	{
+		name: "@poppinss/colors",
+		downloads: 40269133
+	},
+	{
+		name: "d3-quadtree",
+		downloads: 40230683
+	},
+	{
+		name: "read-pkg-up",
+		downloads: 40181726
+	},
+	{
+		name: "@react-native/normalize-colors",
+		downloads: 40164199
+	},
+	{
+		name: "error-stack-parser-es",
+		downloads: 40146225
+	},
+	{
+		name: "prosemirror-tables",
+		downloads: 40138579
+	},
+	{
+		name: "@capcut/jianying-mcp",
+		downloads: 40117521
+	},
+	{
+		name: "prosemirror-gapcursor",
+		downloads: 40087303
+	},
+	{
+		name: "@tiptap/pm",
+		downloads: 40086880
+	},
+	{
+		name: "@humanwhocodes/config-array",
+		downloads: 40077802
+	},
+	{
+		name: "@npmcli/fs",
+		downloads: 40036468
+	},
+	{
+		name: "d3-scale-chromatic",
+		downloads: 40028216
+	},
+	{
+		name: "socket.io-parser",
+		downloads: 40012108
+	},
+	{
+		name: "rw",
+		downloads: 40008997
+	},
+	{
+		name: "@jsonjoy.com/base64",
+		downloads: 39975072
+	},
+	{
+		name: "motion",
+		downloads: 39955122
+	},
+	{
+		name: "boxen",
+		downloads: 39942148
+	},
+	{
+		name: "@tiptap/core",
+		downloads: 39932977
+	},
+	{
+		name: "@smithy/service-error-classification",
+		downloads: 39811625
+	},
+	{
+		name: "humanize-ms",
+		downloads: 39717537
+	},
+	{
+		name: "three",
+		downloads: 39716484
+	},
+	{
+		name: "@opentelemetry/otlp-grpc-exporter-base",
+		downloads: 39605033
+	},
+	{
+		name: "@types/jsdom",
+		downloads: 39591947
+	},
+	{
+		name: "@types/graceful-fs",
+		downloads: 39576079
+	},
+	{
+		name: "crypto-random-string",
+		downloads: 39572089
+	},
+	{
+		name: "storybook",
+		downloads: 39559883
+	},
+	{
+		name: "@turbo/linux-64",
+		downloads: 39558769
+	},
+	{
+		name: "@jsonjoy.com/codegen",
+		downloads: 39524921
+	},
+	{
+		name: "mdurl",
+		downloads: 39513191
+	},
+	{
+		name: "lodash.groupby",
+		downloads: 39458508
+	},
+	{
+		name: "@humanwhocodes/object-schema",
+		downloads: 39456601
+	},
+	{
+		name: "@tiptap/extension-text",
+		downloads: 39410425
+	},
+	{
+		name: "postgres",
+		downloads: 39372642
+	},
+	{
+		name: "http2-wrapper",
+		downloads: 39363092
+	},
+	{
+		name: "@aws-sdk/s3-request-presigner",
+		downloads: 39359385
+	},
+	{
+		name: "youch-core",
+		downloads: 39351901
+	},
+	{
+		name: "@tanstack/table-core",
+		downloads: 39325304
+	},
+	{
+		name: "@emotion/is-prop-valid",
+		downloads: 39321387
+	},
+	{
+		name: "@asamuzakjp/nwsapi",
+		downloads: 39310459
+	},
+	{
+		name: "@sentry/server-utils",
+		downloads: 39252315
+	},
+	{
+		name: "stackframe",
+		downloads: 39160260
+	},
+	{
+		name: "@formatjs/icu-skeleton-parser",
+		downloads: 39095775
+	},
+	{
+		name: "fsevents",
+		downloads: 39092442
+	},
+	{
+		name: "@types/cors",
+		downloads: 39047653
+	},
+	{
+		name: "unique-string",
+		downloads: 39032247
+	},
+	{
+		name: "@puppeteer/browsers",
+		downloads: 39001487
+	},
+	{
+		name: "map-obj",
+		downloads: 39000630
+	},
+	{
+		name: "@poppinss/exception",
+		downloads: 38900379
+	},
+	{
+		name: "spdx-exceptions",
+		downloads: 38815553
+	},
+	{
+		name: "@jsonjoy.com/json-pack",
+		downloads: 38810873
+	},
+	{
+		name: "@poppinss/dumper",
+		downloads: 38778715
+	},
+	{
+		name: "@babel/preset-react",
+		downloads: 38693764
+	},
+	{
+		name: "@aws-crypto/crc32",
+		downloads: 38681052
+	},
+	{
+		name: "@speed-highlight/core",
+		downloads: 38675292
+	},
+	{
+		name: "@tanstack/react-table",
+		downloads: 38668732
+	},
+	{
+		name: "@tiptap/extension-document",
+		downloads: 38610026
+	},
+	{
+		name: "@mswjs/interceptors",
+		downloads: 38506744
+	},
+	{
+		name: "vscode-jsonrpc",
+		downloads: 38504785
+	},
+	{
+		name: "simple-get",
+		downloads: 38415003
+	},
+	{
+		name: "@ampproject/remapping",
+		downloads: 38384847
+	},
+	{
+		name: "happy-dom",
+		downloads: 38352779
+	},
+	{
+		name: "seroval-plugins",
+		downloads: 38333541
+	},
+	{
+		name: "@types/node-fetch",
+		downloads: 38330197
+	},
+	{
+		name: "eslint-plugin-prettier",
+		downloads: 38257473
+	},
+	{
+		name: "fast-copy",
+		downloads: 38241934
+	},
+	{
+		name: "camel-case",
+		downloads: 38185280
+	},
+	{
+		name: "toml",
+		downloads: 38183954
+	},
+	{
+		name: "outvariant",
+		downloads: 38108844
+	},
+	{
+		name: "@drizzle-team/brocli",
+		downloads: 37986849
+	},
+	{
+		name: "prosemirror-transform",
+		downloads: 37985436
+	},
+	{
+		name: "@tiptap/extension-bold",
+		downloads: 37983403
+	},
+	{
+		name: "simple-concat",
+		downloads: 37979517
+	},
+	{
+		name: "i18next",
+		downloads: 37959920
+	},
+	{
+		name: "prosemirror-history",
+		downloads: 37942369
+	},
+	{
+		name: "verkit",
+		downloads: 37928791
+	},
+	{
+		name: "@pdf-lib/standard-fonts",
+		downloads: 37903389
+	},
+	{
+		name: "make-fetch-happen",
+		downloads: 37897762
+	},
+	{
+		name: "winston",
+		downloads: 37873381
+	},
+	{
+		name: "is-installed-globally",
+		downloads: 37867143
+	},
+	{
+		name: "@opentelemetry/exporter-trace-otlp-grpc",
+		downloads: 37827195
+	},
+	{
+		name: "@jsonjoy.com/json-pointer",
+		downloads: 37816198
+	},
+	{
+		name: "@formatjs/fast-memoize",
+		downloads: 37807275
+	},
+	{
+		name: "@szmarczak/http-timer",
+		downloads: 37779652
+	},
+	{
+		name: "d3-dsv",
+		downloads: 37739154
+	},
+	{
+		name: "mri",
+		downloads: 37733272
+	},
+	{
+		name: "@opentelemetry/instrumentation-http",
+		downloads: 37723499
+	},
+	{
+		name: "srvx",
+		downloads: 37722314
+	},
+	{
+		name: "image-size",
+		downloads: 37720724
+	},
+	{
+		name: "react-fast-compare",
+		downloads: 37709101
+	},
+	{
+		name: "lodash.flatten",
+		downloads: 37708052
+	},
+	{
+		name: "@storybook/react-dom-shim",
+		downloads: 37647260
+	},
+	{
+		name: "@sentry/cli",
+		downloads: 37644014
+	},
+	{
+		name: "@peculiar/asn1-schema",
+		downloads: 37630592
+	},
+	{
+		name: "is-descriptor",
+		downloads: 37622259
+	},
+	{
+		name: "plist",
+		downloads: 37615676
+	},
+	{
+		name: "file-uri-to-path",
+		downloads: 37608088
+	},
+	{
+		name: "deep-equal",
+		downloads: 37526698
+	},
+	{
+		name: "cheerio",
+		downloads: 37524118
+	},
+	{
+		name: "iterator.prototype",
+		downloads: 37488401
+	},
+	{
+		name: "@types/http-cache-semantics",
+		downloads: 37371167
+	},
+	{
+		name: "@sentry/replay",
+		downloads: 37331226
+	},
+	{
+		name: "validator",
+		downloads: 37304673
+	},
+	{
+		name: "stream-events",
+		downloads: 37304454
+	},
+	{
+		name: "on-exit-leak-free",
+		downloads: 37265338
+	},
+	{
+		name: "stubs",
+		downloads: 37216786
+	},
+	{
+		name: "@storybook/icons",
+		downloads: 37159366
+	},
+	{
+		name: "bindings",
+		downloads: 37130062
+	},
+	{
+		name: "detect-node",
+		downloads: 37115153
+	},
+	{
+		name: "deepmerge-ts",
+		downloads: 37085010
+	},
+	{
+		name: "minipass-fetch",
+		downloads: 37035009
+	},
+	{
+		name: "@workflow/serde",
+		downloads: 36973643
+	},
+	{
+		name: "fecha",
+		downloads: 36968947
+	},
+	{
+		name: "valibot",
+		downloads: 36865570
+	},
+	{
+		name: "quick-format-unescaped",
+		downloads: 36850232
+	},
+	{
+		name: "flat",
+		downloads: 36810841
+	},
+	{
+		name: "isbot",
+		downloads: 36782156
+	},
+	{
+		name: "resolve-alpn",
+		downloads: 36752495
+	},
+	{
+		name: "@formatjs/icu-messageformat-parser",
+		downloads: 36733095
+	},
+	{
+		name: "@formatjs/intl-localematcher",
+		downloads: 36730200
+	},
+	{
+		name: "@smithy/util-config-provider",
+		downloads: 36657896
+	},
+	{
+		name: "hast-util-raw",
+		downloads: 36648740
+	},
+	{
+		name: "multipasta",
+		downloads: 36639305
+	},
+	{
+		name: "@posthog/types",
+		downloads: 36629065
+	},
+	{
+		name: "oniguruma-to-es",
+		downloads: 36618818
+	},
+	{
+		name: "msw",
+		downloads: 36612733
+	},
+	{
+		name: "css-loader",
+		downloads: 36547241
+	},
+	{
+		name: "idb",
+		downloads: 36533609
+	},
+	{
+		name: "@storybook/global",
+		downloads: 36530907
+	},
+	{
+		name: "crossws",
+		downloads: 36521365
+	},
+	{
+		name: "object-is",
+		downloads: 36518185
+	},
+	{
+		name: "regex-recursion",
+		downloads: 36500750
+	},
+	{
+		name: "@tiptap/extension-paragraph",
+		downloads: 36496815
+	},
+	{
+		name: "param-case",
+		downloads: 36485243
+	},
+	{
+		name: "d3-polygon",
+		downloads: 36464732
+	},
+	{
+		name: "d3-brush",
+		downloads: 36449803
+	},
+	{
+		name: "@types/eslint-scope",
+		downloads: 36448399
+	},
+	{
+		name: "asn1.js",
+		downloads: 36440996
+	},
+	{
+		name: "formidable",
+		downloads: 36398257
+	},
+	{
+		name: "triple-beam",
+		downloads: 36394949
+	},
+	{
+		name: "pvtsutils",
+		downloads: 36392531
+	},
+	{
+		name: "@tiptap/extension-heading",
+		downloads: 36390462
+	},
+	{
+		name: "d3-axis",
+		downloads: 36381585
+	},
+	{
+		name: "pvutils",
+		downloads: 36379549
+	},
+	{
+		name: "d3-contour",
+		downloads: 36374318
+	},
+	{
+		name: "@opentelemetry/exporter-zipkin",
+		downloads: 36362074
+	},
+	{
+		name: "@pdf-lib/upng",
+		downloads: 36348997
+	},
+	{
+		name: "d3",
+		downloads: 36347672
+	},
+	{
+		name: "vscode-uri",
+		downloads: 36309111
+	},
+	{
+		name: "global-prefix",
+		downloads: 36305684
+	},
+	{
+		name: "regex",
+		downloads: 36301549
+	},
+	{
+		name: "d3-random",
+		downloads: 36250468
+	},
+	{
+		name: "@tailwindcss/oxide-wasm32-wasi",
+		downloads: 36212333
+	},
+	{
+		name: "@floating-ui/react",
+		downloads: 36171709
+	},
+	{
+		name: "@tiptap/extension-code",
+		downloads: 36171542
+	},
+	{
+		name: "@vue/compiler-ssr",
+		downloads: 36144415
+	},
+	{
+		name: "proto-list",
+		downloads: 36127637
+	},
+	{
+		name: "hast-util-to-parse5",
+		downloads: 36113571
+	},
+	{
+		name: "promise-retry",
+		downloads: 36046876
+	},
+	{
+		name: "bun-types",
+		downloads: 36034768
+	},
+	{
+		name: "prettier-linter-helpers",
+		downloads: 36021012
+	},
+	{
+		name: "help-me",
+		downloads: 36000590
+	},
+	{
+		name: "@types/d3-scale-chromatic",
+		downloads: 35999843
+	},
+	{
+		name: "quansync",
+		downloads: 35997001
+	},
+	{
+		name: "hookable",
+		downloads: 35996376
+	},
+	{
+		name: "cross-env",
+		downloads: 35985473
+	},
+	{
+		name: "@tiptap/extension-bubble-menu",
+		downloads: 35973879
+	},
+	{
+		name: "@tiptap/extension-blockquote",
+		downloads: 35911904
+	},
+	{
+		name: "@tiptap/extension-link",
+		downloads: 35887035
+	},
+	{
+		name: "@vue/compiler-sfc",
+		downloads: 35858046
+	},
+	{
+		name: "pino-pretty",
+		downloads: 35831029
+	},
+	{
+		name: "get-port",
+		downloads: 35780930
+	},
+	{
+		name: "lodash.union",
+		downloads: 35751867
+	},
+	{
+		name: "safe-regex2",
+		downloads: 35723182
+	},
+	{
+		name: "linkifyjs",
+		downloads: 35721442
+	},
+	{
+		name: "logform",
+		downloads: 35703797
+	},
+	{
+		name: "winston-transport",
+		downloads: 35656439
+	},
+	{
+		name: "@tiptap/extension-floating-menu",
+		downloads: 35651557
+	},
+	{
+		name: "@storybook/react",
+		downloads: 35636766
+	},
+	{
+		name: "@tiptap/extension-underline",
+		downloads: 35634966
+	},
+	{
+		name: "engine.io-parser",
+		downloads: 35617021
+	},
+	{
+		name: "next-themes",
+		downloads: 35537706
+	},
+	{
+		name: "err-code",
+		downloads: 35517562
+	},
+	{
+		name: "@expo/json-file",
+		downloads: 35496965
+	},
+	{
+		name: "d3-fetch",
+		downloads: 35476221
+	},
+	{
+		name: "json-stringify-safe",
+		downloads: 35458776
+	},
+	{
+		name: "node-fetch-native",
+		downloads: 35447497
+	},
+	{
+		name: "fastest-levenshtein",
+		downloads: 35440181
+	},
+	{
+		name: "puppeteer-core",
+		downloads: 35387385
+	},
+	{
+		name: "@tiptap/extension-hard-break",
+		downloads: 35354353
+	},
+	{
+		name: "exit",
+		downloads: 35285709
+	},
+	{
+		name: "parse5-parser-stream",
+		downloads: 35280817
+	},
+	{
+		name: "pascal-case",
+		downloads: 35227621
+	},
+	{
+		name: "@esbuild-kit/core-utils",
+		downloads: 35183182
+	},
+	{
+		name: "d3-chord",
+		downloads: 35173427
+	},
+	{
+		name: "lodash.difference",
+		downloads: 35113144
+	},
+	{
+		name: "@opentelemetry/propagator-b3",
+		downloads: 35102782
+	},
+	{
+		name: "@tiptap/extension-strike",
+		downloads: 35046935
+	},
+	{
+		name: "@tiptap/extension-italic",
+		downloads: 35040590
+	},
+	{
+		name: "strip-literal",
+		downloads: 35018743
+	},
+	{
+		name: "cron-parser",
+		downloads: 35016981
+	},
+	{
+		name: "prosemirror-schema-list",
+		downloads: 34939728
+	},
+	{
+		name: "snake-case",
+		downloads: 34916546
+	},
+	{
+		name: "regex-utilities",
+		downloads: 34907572
+	},
+	{
+		name: "ts-jest",
+		downloads: 34892604
+	},
+	{
+		name: "headers-polyfill",
+		downloads: 34864620
+	},
+	{
+		name: "lodash.isfunction",
+		downloads: 34854060
+	},
+	{
+		name: "@tiptap/extension-ordered-list",
+		downloads: 34786672
+	},
+	{
+		name: "@tiptap/extension-bullet-list",
+		downloads: 34742595
+	},
+	{
+		name: "@sentry/replay-canvas",
+		downloads: 34719214
+	},
+	{
+		name: "@whatwg-node/promise-helpers",
+		downloads: 34689446
+	},
+	{
+		name: "stacktrace-parser",
+		downloads: 34598456
+	},
+	{
+		name: "@modelcontextprotocol/server",
+		downloads: 34592475
+	},
+	{
+		name: "server-only",
+		downloads: 34558367
+	},
+	{
+		name: "@emotion/weak-memoize",
+		downloads: 34557372
+	},
+	{
+		name: "aws4",
+		downloads: 34548618
+	},
+	{
+		name: "@types/triple-beam",
+		downloads: 34491830
+	},
+	{
+		name: "@types/normalize-package-data",
+		downloads: 34486505
+	},
+	{
+		name: "npm-normalize-package-bin",
+		downloads: 34461568
+	},
+	{
+		name: "@esbuild-kit/esm-loader",
+		downloads: 34454525
+	},
+	{
+		name: "joi",
+		downloads: 34395309
+	},
+	{
+		name: "get-uri",
+		downloads: 34348576
+	},
+	{
+		name: "fs-monkey",
+		downloads: 34332357
+	},
+	{
+		name: "tunnel",
+		downloads: 34329355
+	},
+	{
+		name: "debounce",
+		downloads: 34316873
+	},
+	{
+		name: "@types/d3",
+		downloads: 34265482
+	},
+	{
+		name: "@sentry/browser-utils",
+		downloads: 34258032
+	},
+	{
+		name: "pac-resolver",
+		downloads: 34241190
+	},
+	{
+		name: "@angular-devkit/schematics",
+		downloads: 34235657
+	},
+	{
+		name: "@tiptap/extension-dropcursor",
+		downloads: 34233790
+	},
+	{
+		name: "@base-ui/utils",
+		downloads: 34231364
+	},
+	{
+		name: "netmask",
+		downloads: 34218471
+	},
+	{
+		name: "degenerator",
+		downloads: 34212638
+	},
+	{
+		name: "@types/d3-dispatch",
+		downloads: 34194117
+	},
+	{
+		name: "@dabh/diagnostics",
+		downloads: 34192157
+	},
+	{
+		name: "@smithy/abort-controller",
+		downloads: 34133255
+	},
+	{
+		name: "@types/d3-brush",
+		downloads: 34122450
+	},
+	{
+		name: "common-tags",
+		downloads: 34120882
+	},
+	{
+		name: "pdf-lib",
+		downloads: 34097351
+	},
+	{
+		name: "kuler",
+		downloads: 34070749
+	},
+	{
+		name: "@napi-rs/lzma-linux-x64-gnu",
+		downloads: 34049954
+	},
+	{
+		name: "postcss-modules-scope",
+		downloads: 34030653
+	},
+	{
+		name: "stripe",
+		downloads: 34013937
+	},
+	{
+		name: "@sentry/node-core",
+		downloads: 33981513
+	},
+	{
+		name: "@emotion/utils",
+		downloads: 33965679
+	},
+	{
+		name: "@mdx-js/react",
+		downloads: 33961143
+	},
+	{
+		name: "@types/d3-force",
+		downloads: 33937711
+	},
+	{
+		name: "duplexer",
+		downloads: 33874650
+	},
+	{
+		name: "@tiptap/extension-gapcursor",
+		downloads: 33869983
+	},
+	{
+		name: "@types/d3-hierarchy",
+		downloads: 33863032
+	},
+	{
+		name: "global-directory",
+		downloads: 33859162
+	},
+	{
+		name: "@chevrotain/types",
+		downloads: 33838604
+	},
+	{
+		name: "enabled",
+		downloads: 33830131
+	},
+	{
+		name: "postcss-modules-local-by-default",
+		downloads: 33816962
+	},
+	{
+		name: "@tiptap/extensions",
+		downloads: 33784598
+	},
+	{
+		name: "cluster-key-slot",
+		downloads: 33776082
+	},
+	{
+		name: "react-docgen",
+		downloads: 33761877
+	},
+	{
+		name: "text-hex",
+		downloads: 33760894
+	},
+	{
+		name: "@types/d3-delaunay",
+		downloads: 33736148
+	},
+	{
+		name: "oniguruma-parser",
+		downloads: 33734544
+	},
+	{
+		name: "@emotion/cache",
+		downloads: 33699612
+	},
+	{
+		name: "asn1",
+		downloads: 33696352
+	},
+	{
+		name: "ob1",
+		downloads: 33671209
+	},
+	{
+		name: "find-my-way",
+		downloads: 33666210
+	},
+	{
+		name: "atomically",
+		downloads: 33659762
+	},
+	{
+		name: "formatly",
+		downloads: 33657818
+	},
+	{
+		name: "redis-parser",
+		downloads: 33639552
+	},
+	{
+		name: "@emotion/serialize",
+		downloads: 33628987
+	},
+	{
+		name: "html-to-text",
+		downloads: 33608111
+	},
+	{
+		name: "proxy-agent",
+		downloads: 33600868
+	},
+	{
+		name: "oxfmt",
+		downloads: 33580180
+	},
+	{
+		name: "@google/genai",
+		downloads: 33576022
+	},
+	{
+		name: "@tiptap/starter-kit",
+		downloads: 33548459
+	},
+	{
+		name: "terminal-link",
+		downloads: 33537849
+	},
+	{
+		name: "fn.name",
+		downloads: 33439259
+	},
+	{
+		name: "fast-querystring",
+		downloads: 33401693
+	},
+	{
+		name: "@opentelemetry/exporter-logs-otlp-proto",
+		downloads: 33396514
+	},
+	{
+		name: "metro-symbolicate",
+		downloads: 33369231
+	},
+	{
+		name: "acorn-import-phases",
+		downloads: 33341060
+	},
+	{
+		name: "@sentry/cli-linux-x64",
+		downloads: 33330291
+	},
+	{
+		name: "basic-ftp",
+		downloads: 33313500
+	},
+	{
+		name: "@types/d3-random",
+		downloads: 33298878
+	},
+	{
+		name: "postcss-modules-extract-imports",
+		downloads: 33286610
+	},
+	{
+		name: "vscode-languageserver-protocol",
+		downloads: 33270997
+	},
+	{
+		name: "clone-deep",
+		downloads: 33270867
+	},
+	{
+		name: "chromium-bidi",
+		downloads: 33262107
+	},
+	{
+		name: "@rollup/plugin-commonjs",
+		downloads: 33155419
+	},
+	{
+		name: "shallow-clone",
+		downloads: 33141212
+	},
+	{
+		name: "@babel/plugin-syntax-flow",
+		downloads: 33111380
+	},
+	{
+		name: "copy-anything",
+		downloads: 33099150
+	},
+	{
+		name: "parseley",
+		downloads: 33092754
+	},
+	{
+		name: "@types/d3-quadtree",
+		downloads: 33088129
+	},
+	{
+		name: "@tiptap/extension-code-block",
+		downloads: 33086194
+	},
+	{
+		name: "peberminta",
+		downloads: 33067631
+	},
+	{
+		name: "@opentelemetry/exporter-metrics-otlp-proto",
+		downloads: 33066170
+	},
+	{
+		name: "@hapi/topo",
+		downloads: 33016026
+	},
+	{
+		name: "pac-proxy-agent",
+		downloads: 32994098
+	},
+	{
+		name: "@tiptap/extension-list-item",
+		downloads: 32989580
+	},
+	{
+		name: "@types/d3-dsv",
+		downloads: 32988447
+	},
+	{
+		name: "global-modules",
+		downloads: 32973001
+	},
+	{
+		name: "adm-zip",
+		downloads: 32947963
+	},
+	{
+		name: "@emotion/sheet",
+		downloads: 32933545
+	},
+	{
+		name: "@smithy/util-waiter",
+		downloads: 32931176
+	},
+	{
+		name: "icss-utils",
+		downloads: 32912206
+	},
+	{
+		name: "leac",
+		downloads: 32839553
+	},
+	{
+		name: "@iconify/types",
+		downloads: 32832882
+	},
+	{
+		name: "@types/d3-contour",
+		downloads: 32825650
+	},
+	{
+		name: "@types/d3-polygon",
+		downloads: 32795886
+	},
+	{
+		name: "react-resizable-panels",
+		downloads: 32775260
+	},
+	{
+		name: "@azure/msal-node",
+		downloads: 32775086
+	},
+	{
+		name: "@aws-sdk/middleware-flexible-checksums",
+		downloads: 32763081
+	},
+	{
+		name: "superagent",
+		downloads: 32742188
+	},
+	{
+		name: "@types/d3-fetch",
+		downloads: 32735309
+	},
+	{
+		name: "http-proxy",
+		downloads: 32716814
+	},
+	{
+		name: "@braintree/sanitize-url",
+		downloads: 32701639
+	},
+	{
+		name: "@lukeed/csprng",
+		downloads: 32685695
+	},
+	{
+		name: "@babel/plugin-syntax-dynamic-import",
+		downloads: 32656810
+	},
+	{
+		name: "@sentry/feedback",
+		downloads: 32633575
+	},
+	{
+		name: "fs-minipass",
+		downloads: 32633500
+	},
+	{
+		name: "@radix-ui/react-toolbar",
+		downloads: 32628916
+	},
+	{
+		name: "minipass-flush",
+		downloads: 32625726
+	},
+	{
+		name: "fast-decode-uri-component",
+		downloads: 32597036
+	},
+	{
+		name: "connect",
+		downloads: 32544623
+	},
+	{
+		name: "@fast-csv/parse",
+		downloads: 32544386
+	},
+	{
+		name: "loglevel",
+		downloads: 32524949
+	},
+	{
+		name: "knip",
+		downloads: 32501383
+	},
+	{
+		name: "minipass-collect",
+		downloads: 32500445
+	},
+	{
+		name: "prebuild-install",
+		downloads: 32491994
+	},
+	{
+		name: "flow-parser",
+		downloads: 32479108
+	},
+	{
+		name: "detect-indent",
+		downloads: 32471340
+	},
+	{
+		name: "@opencode-ai/plugin",
+		downloads: 32450060
+	},
+	{
+		name: "multer",
+		downloads: 32436142
+	},
+	{
+		name: "napi-build-utils",
+		downloads: 32415569
+	},
+	{
+		name: "postcss-modules-values",
+		downloads: 32408883
+	},
+	{
+		name: "@babel/plugin-transform-flow-strip-types",
+		downloads: 32391257
+	},
+	{
+		name: "vaul",
+		downloads: 32389437
+	},
+	{
+		name: "@socket.io/component-emitter",
+		downloads: 32350574
+	},
+	{
+		name: "decode-uri-component",
+		downloads: 32343827
+	},
+	{
+		name: "@storybook/builder-vite",
+		downloads: 32318659
+	},
+	{
+		name: "metro-runtime",
+		downloads: 32314387
+	},
+	{
+		name: "metro",
+		downloads: 32301308
+	},
+	{
+		name: "@protobufjs/inquire",
+		downloads: 32298326
+	},
+	{
+		name: "fast-csv",
+		downloads: 32248814
+	},
+	{
+		name: "metro-core",
+		downloads: 32237696
+	},
+	{
+		name: "intl-messageformat",
+		downloads: 32236359
+	},
+	{
+		name: "kysely",
+		downloads: 32234074
+	},
+	{
+		name: "@types/d3-axis",
+		downloads: 32224547
+	},
+	{
+		name: "defer-to-connect",
+		downloads: 32195064
+	},
+	{
+		name: "@opentelemetry/instrumentation-pg",
+		downloads: 32193850
+	},
+	{
+		name: "metro-babel-transformer",
+		downloads: 32192952
+	},
+	{
+		name: "selderee",
+		downloads: 32173125
+	},
+	{
+		name: "metro-cache",
+		downloads: 32168353
+	},
+	{
+		name: "strict-event-emitter",
+		downloads: 32116290
+	},
+	{
+		name: "@types/doctrine",
+		downloads: 32087650
+	},
+	{
+		name: "@firebase/util",
+		downloads: 32075317
+	},
+	{
+		name: "blake3-wasm",
+		downloads: 32046715
+	},
+	{
+		name: "@tanstack/router-core",
+		downloads: 32042859
+	},
+	{
+		name: "@selderee/plugin-htmlparser2",
+		downloads: 32012740
+	},
+	{
+		name: "stream-buffers",
+		downloads: 31960609
+	},
+	{
+		name: "metro-transform-plugins",
+		downloads: 31935786
+	},
+	{
+		name: "metro-file-map",
+		downloads: 31927574
+	},
+	{
+		name: "chainsaw",
+		downloads: 31922263
+	},
+	{
+		name: "@peculiar/utils",
+		downloads: 31907593
+	},
+	{
+		name: "expand-template",
+		downloads: 31903837
+	},
+	{
+		name: "buffers",
+		downloads: 31885704
+	},
+	{
+		name: "lodash.isundefined",
+		downloads: 31870108
+	},
+	{
+		name: "github-from-package",
+		downloads: 31845817
+	},
+	{
+		name: "metro-source-map",
+		downloads: 31824284
+	},
+	{
+		name: "ansi-align",
+		downloads: 31745408
+	},
+	{
+		name: "lodash.isnil",
+		downloads: 31744549
+	},
+	{
+		name: "emojis-list",
+		downloads: 31743087
+	},
+	{
+		name: "binary",
+		downloads: 31719458
+	},
+	{
+		name: "metro-cache-key",
+		downloads: 31717000
+	},
+	{
+		name: "@azure/core-auth",
+		downloads: 31710190
+	},
+	{
+		name: "minipass-pipeline",
+		downloads: 31666079
+	},
+	{
+		name: "minipass-sized",
+		downloads: 31555514
+	},
+	{
+		name: "rehype-raw",
+		downloads: 31518933
+	},
+	{
+		name: "@azure/core-rest-pipeline",
+		downloads: 31506033
+	},
+	{
+		name: "@opencode-ai/sdk",
+		downloads: 31496362
+	},
+	{
+		name: "unbash",
+		downloads: 31434281
+	},
+	{
+		name: "@sentry/bundler-plugins",
+		downloads: 31427049
+	},
+	{
+		name: "one-time",
+		downloads: 31403970
+	},
+	{
+		name: "@fast-csv/format",
+		downloads: 31393328
+	},
+	{
+		name: "@tanstack/history",
+		downloads: 31382393
+	},
+	{
+		name: "react-docgen-typescript",
+		downloads: 31308657
+	},
+	{
+		name: "js-base64",
+		downloads: 31238874
+	},
+	{
+		name: "d3-sankey",
+		downloads: 31224647
+	},
+	{
+		name: "node-abort-controller",
+		downloads: 31197591
+	},
+	{
+		name: "forwarded-parse",
+		downloads: 31165694
+	},
+	{
+		name: "jest-environment-jsdom",
+		downloads: 31158885
+	},
+	{
+		name: "fstream",
+		downloads: 31156459
+	},
+	{
+		name: "@base-ui/react",
+		downloads: 31152337
+	},
+	{
+		name: "http-proxy-middleware",
+		downloads: 31147498
+	},
+	{
+		name: "typedarray-to-buffer",
+		downloads: 31143573
+	},
+	{
+		name: "registry-auth-token",
+		downloads: 31116529
+	},
+	{
+		name: "metro-config",
+		downloads: 31092620
+	},
+	{
+		name: "formdata-node",
+		downloads: 31056119
+	},
+	{
+		name: "@opentelemetry/exporter-logs-otlp-grpc",
+		downloads: 31050865
+	},
+	{
+		name: "@smithy/eventstream-codec",
+		downloads: 31031749
+	},
+	{
+		name: "isomorphic-ws",
+		downloads: 31023678
+	},
+	{
+		name: "bs-logger",
+		downloads: 31010175
+	},
+	{
+		name: "eslint-plugin-react-refresh",
+		downloads: 30998856
+	},
+	{
+		name: "fd-package-json",
+		downloads: 30990370
+	},
+	{
+		name: "@smithy/eventstream-serde-node",
+		downloads: 30990173
+	},
+	{
+		name: "@iconify/utils",
+		downloads: 30959503
+	},
+	{
+		name: "cookiejar",
+		downloads: 30927710
+	},
+	{
+		name: "globrex",
+		downloads: 30911226
+	},
+	{
+		name: "devalue",
+		downloads: 30751370
+	},
+	{
+		name: "url",
+		downloads: 30722082
+	},
+	{
+		name: "embla-carousel",
+		downloads: 30673240
+	},
+	{
+		name: "metro-transform-worker",
+		downloads: 30668850
+	},
+	{
+		name: "@antfu/install-pkg",
+		downloads: 30652563
+	},
+	{
+		name: "@firebase/component",
+		downloads: 30638900
+	},
+	{
+		name: "append-field",
+		downloads: 30627942
+	},
+	{
+		name: "@azure/msal-browser",
+		downloads: 30596247
+	},
+	{
+		name: "@tiptap/extension-list",
+		downloads: 30499156
+	},
+	{
+		name: "@jest/snapshot-utils",
+		downloads: 30498562
+	},
+	{
+		name: "@tiptap/react",
+		downloads: 30494825
+	},
+	{
+		name: "systeminformation",
+		downloads: 30490090
+	},
+	{
+		name: "@vitest/ui",
+		downloads: 30471423
+	},
+	{
+		name: "@aws-sdk/client-sts",
+		downloads: 30402037
+	},
+	{
+		name: "@opentelemetry/sdk-node",
+		downloads: 30394916
+	},
+	{
+		name: "isbinaryfile",
+		downloads: 30394677
+	},
+	{
+		name: "metro-resolver",
+		downloads: 30389548
+	},
+	{
+		name: "lodash.throttle",
+		downloads: 30363016
+	},
+	{
+		name: "@discoveryjs/json-ext",
+		downloads: 30342814
+	},
+	{
+		name: "@opentelemetry/exporter-metrics-otlp-grpc",
+		downloads: 30275544
+	},
+	{
+		name: "@aws-sdk/client-sso",
+		downloads: 30275218
+	},
+	{
+		name: "cheerio-select",
+		downloads: 30254653
+	},
+	{
+		name: "@biomejs/biome",
+		downloads: 30251566
+	},
+	{
+		name: "@types/aws-lambda",
+		downloads: 30248177
+	},
+	{
+		name: "metro-minify-terser",
+		downloads: 30242222
+	},
+	{
+		name: "urlpattern-polyfill",
+		downloads: 30238188
+	},
+	{
+		name: "jsbn",
+		downloads: 30234805
+	},
+	{
+		name: "brotli",
+		downloads: 30233915
+	},
+	{
+		name: "exceljs",
+		downloads: 30130850
+	},
+	{
+		name: "@aws-crypto/sha1-browser",
+		downloads: 30114559
+	},
+	{
+		name: "@internationalized/number",
+		downloads: 30057937
+	},
+	{
+		name: "encoding",
+		downloads: 30043150
+	},
+	{
+		name: "astring",
+		downloads: 29960504
+	},
+	{
+		name: "rettime",
+		downloads: 29955836
+	},
+	{
+		name: "@emotion/babel-plugin",
+		downloads: 29950847
+	},
+	{
+		name: "buffer-image-size",
+		downloads: 29930237
+	},
+	{
+		name: "@types/whatwg-mimetype",
+		downloads: 29912033
+	},
+	{
+		name: "@azure/logger",
+		downloads: 29886006
+	},
+	{
+		name: "concurrently",
+		downloads: 29882763
+	},
+	{
+		name: "@types/mdx",
+		downloads: 29851431
+	},
+	{
+		name: "@storybook/addon-docs",
+		downloads: 29825025
+	},
+	{
+		name: "@opentelemetry/exporter-prometheus",
+		downloads: 29821299
+	},
+	{
+		name: "@tanstack/react-router",
+		downloads: 29820029
+	},
+	{
+		name: "vitefu",
+		downloads: 29800621
+	},
+	{
+		name: "ajv-draft-04",
+		downloads: 29779614
+	},
+	{
+		name: "jsonpointer",
+		downloads: 29777333
+	},
+	{
+		name: "@types/yauzl",
+		downloads: 29749844
+	},
+	{
+		name: "fontkit",
+		downloads: 29737678
+	},
+	{
+		name: "cytoscape",
+		downloads: 29705889
+	},
+	{
+		name: "csv-parse",
+		downloads: 29685409
+	},
+	{
+		name: "@aws-sdk/credential-providers",
+		downloads: 29678246
+	},
+	{
+		name: "launch-editor",
+		downloads: 29641263
+	},
+	{
+		name: "@parcel/watcher-linux-x64-musl",
+		downloads: 29627159
+	},
+	{
+		name: "@radix-ui/react-form",
+		downloads: 29613580
+	},
+	{
+		name: "fastify-plugin",
+		downloads: 29612604
+	},
+	{
+		name: "@emotion/react",
+		downloads: 29599458
+	},
+	{
+		name: "stream-browserify",
+		downloads: 29593354
+	},
+	{
+		name: "@radix-ui/react-accessible-icon",
+		downloads: 29583103
+	},
+	{
+		name: "url-join",
+		downloads: 29568254
+	},
+	{
+		name: "@opentelemetry/propagator-jaeger",
+		downloads: 29566333
+	},
+	{
+		name: "@azure/core-util",
+		downloads: 29525031
+	},
+	{
+		name: "github-slugger",
+		downloads: 29516631
+	},
+	{
+		name: "@mermaid-js/parser",
+		downloads: 29503950
+	},
+	{
+		name: "fast-json-stringify",
+		downloads: 29481276
+	},
+	{
+		name: "node-emoji",
+		downloads: 29389881
+	},
+	{
+		name: "buffer-indexof-polyfill",
+		downloads: 29383897
+	},
+	{
+		name: "@open-draft/logger",
+		downloads: 29228358
+	},
+	{
+		name: "ofetch",
+		downloads: 29182424
+	},
+	{
+		name: "@aws-sdk/credential-provider-cognito-identity",
+		downloads: 29179586
+	},
+	{
+		name: "@aws-sdk/middleware-ssec",
+		downloads: 29157500
+	},
+	{
+		name: "colors",
+		downloads: 29125879
+	},
+	{
+		name: "randombytes",
+		downloads: 29103975
+	},
+	{
+		name: "@emotion/use-insertion-effect-with-fallbacks",
+		downloads: 29083126
+	},
+	{
+		name: "unique-slug",
+		downloads: 29072930
+	},
+	{
+		name: "@firebase/logger",
+		downloads: 29062160
+	},
+	{
+		name: "@aws-sdk/middleware-bucket-endpoint",
+		downloads: 29048416
+	},
+	{
+		name: "unique-filename",
+		downloads: 29036935
+	},
+	{
+		name: "@aws-sdk/middleware-expect-continue",
+		downloads: 29027578
+	},
+	{
+		name: "@azure/core-client",
+		downloads: 29018378
+	},
+	{
+		name: "@aws-sdk/middleware-location-constraint",
+		downloads: 28998316
+	},
+	{
+		name: "@radix-ui/react-one-time-password-field",
+		downloads: 28959903
+	},
+	{
+		name: "mermaid",
+		downloads: 28949285
+	},
+	{
+		name: "nypm",
+		downloads: 28930617
+	},
+	{
+		name: "@octokit/plugin-request-log",
+		downloads: 28898310
+	},
+	{
+		name: "index-to-position",
+		downloads: 28896619
+	},
+	{
+		name: "hash.js",
+		downloads: 28774305
+	},
+	{
+		name: "embla-carousel-reactive-utils",
+		downloads: 28721282
+	},
+	{
+		name: "input-otp",
+		downloads: 28717269
+	},
+	{
+		name: "functional-red-black-tree",
+		downloads: 28681723
+	},
+	{
+		name: "@smithy/md5-js",
+		downloads: 28674095
+	},
+	{
+		name: "xdg-basedir",
+		downloads: 28645386
+	},
+	{
+		name: "raf",
+		downloads: 28564476
+	},
+	{
+		name: "@webcontainer/env",
+		downloads: 28555026
+	},
+	{
+		name: "throat",
+		downloads: 28550562
+	},
+	{
+		name: "webpack-dev-middleware",
+		downloads: 28538150
+	},
+	{
+		name: "throttleit",
+		downloads: 28504086
+	},
+	{
+		name: "until-async",
+		downloads: 28495424
+	},
+	{
+		name: "query-string",
+		downloads: 28484848
+	},
+	{
+		name: "@opentelemetry/instrumentation-undici",
+		downloads: 28473362
+	},
+	{
+		name: "@babel/highlight",
+		downloads: 28468290
+	},
+	{
+		name: "@tiptap/extension-list-keymap",
+		downloads: 28432127
+	},
+	{
+		name: "slugify",
+		downloads: 28430851
+	},
+	{
+		name: "sha.js",
+		downloads: 28400139
+	},
+	{
+		name: "@smithy/eventstream-serde-config-resolver",
+		downloads: 28390760
+	},
+	{
+		name: "@openai/codex",
+		downloads: 28383231
+	},
+	{
+		name: "@types/pg-pool",
+		downloads: 28375719
+	},
+	{
+		name: "micromark-util-edit-map",
+		downloads: 28374879
+	},
+	{
+		name: "@shikijs/primitive",
+		downloads: 28342453
+	},
+	{
+		name: "babel-loader",
+		downloads: 28332319
+	},
+	{
+		name: "crypto-js",
+		downloads: 28329409
+	},
+	{
+		name: "radix-ui",
+		downloads: 28322817
+	},
+	{
+		name: "hast-util-to-text",
+		downloads: 28307927
+	},
+	{
+		name: "@storybook/react-vite",
+		downloads: 28270176
+	},
+	{
+		name: "@octokit/rest",
+		downloads: 28230714
+	},
+	{
+		name: "toad-cache",
+		downloads: 28199588
+	},
+	{
+		name: "compare-versions",
+		downloads: 28172705
+	},
+	{
+		name: "load-json-file",
+		downloads: 28164202
+	},
+	{
+		name: "points-on-curve",
+		downloads: 28147623
+	},
+	{
+		name: "unstorage",
+		downloads: 28119649
+	},
+	{
+		name: "@apidevtools/json-schema-ref-parser",
+		downloads: 28057269
+	},
+	{
+		name: "domexception",
+		downloads: 28031072
+	},
+	{
+		name: "css-line-break",
+		downloads: 27999162
+	},
+	{
+		name: "@smithy/eventstream-serde-browser",
+		downloads: 27925902
+	},
+	{
+		name: "@types/fs-extra",
+		downloads: 27920088
+	},
+	{
+		name: "@tiptap/extension-horizontal-rule",
+		downloads: 27914036
+	},
+	{
+		name: "@react-native/codegen",
+		downloads: 27908475
+	},
+	{
+		name: "vscode-languageserver-textdocument",
+		downloads: 27852744
+	},
+	{
+		name: "builtin-modules",
+		downloads: 27846517
+	},
+	{
+		name: "hast-util-is-element",
+		downloads: 27842229
+	},
+	{
+		name: "is-what",
+		downloads: 27795313
+	},
+	{
+		name: "jsonparse",
+		downloads: 27771443
+	},
+	{
+		name: "@internationalized/date",
+		downloads: 27721754
+	},
+	{
+		name: "@opentelemetry/sql-common",
+		downloads: 27716744
+	},
+	{
+		name: "bcrypt-pbkdf",
+		downloads: 27704158
+	},
+	{
+		name: "tsconfck",
+		downloads: 27669044
+	},
+	{
+		name: "table",
+		downloads: 27668764
+	},
+	{
+		name: "uncrypto",
+		downloads: 27668218
+	},
+	{
+		name: "dagre-d3-es",
+		downloads: 27641318
+	},
+	{
+		name: "@axe-core/playwright",
+		downloads: 27610665
+	},
+	{
+		name: "conventional-commits-parser",
+		downloads: 27610062
+	},
+	{
+		name: "roughjs",
+		downloads: 27609924
+	},
+	{
+		name: "@opentelemetry/redis-common",
+		downloads: 27608159
+	},
+	{
+		name: "khroma",
+		downloads: 27591992
+	},
+	{
+		name: "supertest",
+		downloads: 27572207
+	},
+	{
+		name: "basic-auth",
+		downloads: 27572154
+	},
+	{
+		name: "@radix-ui/react-password-toggle-field",
+		downloads: 27566720
+	},
+	{
+		name: "swr",
+		downloads: 27528101
+	},
+	{
+		name: "@tootallnate/quickjs-emscripten",
+		downloads: 27509865
+	},
+	{
+		name: "upath",
+		downloads: 27474728
+	},
+	{
+		name: "posthog-js",
+		downloads: 27452199
+	},
+	{
+		name: "embla-carousel-react",
+		downloads: 27444233
+	},
+	{
+		name: "cytoscape-fcose",
+		downloads: 27394663
+	},
+	{
+		name: "unist-util-remove-position",
+		downloads: 27393086
+	},
+	{
+		name: "vite-tsconfig-paths",
+		downloads: 27364542
+	},
+	{
+		name: "@opentelemetry/instrumentation-mysql",
+		downloads: 27348865
+	},
+	{
+		name: "hachure-fill",
+		downloads: 27336841
+	},
+	{
+		name: "extract-zip",
+		downloads: 27269642
+	},
+	{
+		name: "style-loader",
+		downloads: 27269565
+	},
+	{
+		name: "vue",
+		downloads: 27240855
+	},
+	{
+		name: "@graphql-tools/merge",
+		downloads: 27235683
+	},
+	{
+		name: "@expo/config-plugins",
+		downloads: 27225692
+	},
+	{
+		name: "babel-dead-code-elimination",
+		downloads: 27221728
+	},
+	{
+		name: "is-url",
+		downloads: 27211088
+	},
+	{
+		name: "@google-cloud/storage",
+		downloads: 27205608
+	},
+	{
+		name: "@napi-rs/canvas-linux-x64-musl",
+		downloads: 27197958
+	},
+	{
+		name: "colord",
+		downloads: 27192985
+	},
+	{
+		name: "debounce-fn",
+		downloads: 27182596
+	},
+	{
+		name: "path-data-parser",
+		downloads: 27175131
+	},
+	{
+		name: "jwt-decode",
+		downloads: 27125529
+	},
+	{
+		name: "clean-css",
+		downloads: 27072132
+	},
+	{
+		name: "@babel/plugin-bugfix-safari-rest-destructuring-rhs-array",
+		downloads: 27050487
+	},
+	{
+		name: "exit-x",
+		downloads: 27038559
+	},
+	{
+		name: "cytoscape-cose-bilkent",
+		downloads: 27030013
+	},
+	{
+		name: "generate-function",
+		downloads: 27002442
+	},
+	{
+		name: "flow-estree",
+		downloads: 26993782
+	},
+	{
+		name: "webpack-merge",
+		downloads: 26979116
+	},
+	{
+		name: "abab",
+		downloads: 26965804
+	},
+	{
+		name: "text-segmentation",
+		downloads: 26963794
+	},
+	{
+		name: "@opentelemetry/instrumentation-ioredis",
+		downloads: 26960378
+	},
+	{
+		name: "@joshwooding/vite-plugin-react-docgen-typescript",
+		downloads: 26956943
+	},
+	{
+		name: "papaparse",
+		downloads: 26944808
+	},
+	{
+		name: "typed-query-selector",
+		downloads: 26928181
+	},
+	{
+		name: "@asamuzakjp/generational-cache",
+		downloads: 26907277
+	},
+	{
+		name: "@graphql-typed-document-node/core",
+		downloads: 26833288
+	},
+	{
+		name: "modern-tar",
+		downloads: 26817168
+	},
+	{
+		name: "babel-plugin-syntax-hermes-parser",
+		downloads: 26815775
+	},
+	{
+		name: "react-i18next",
+		downloads: 26806433
+	},
+	{
+		name: "temp-dir",
+		downloads: 26770437
+	},
+	{
+		name: "html2canvas",
+		downloads: 26758731
+	},
+	{
+		name: "@peculiar/asn1-rsa",
+		downloads: 26747964
+	},
+	{
+		name: "oauth4webapi",
+		downloads: 26740544
+	},
+	{
+		name: "@azure/core-tracing",
+		downloads: 26726703
+	},
+	{
+		name: "@swc/core-linux-x64-musl",
+		downloads: 26634170
+	},
+	{
+		name: "@tweenjs/tween.js",
+		downloads: 26612132
+	},
+	{
+		name: "@types/ssh2",
+		downloads: 26589992
+	},
+	{
+		name: "openid-client",
+		downloads: 26589420
+	},
+	{
+		name: "gzip-size",
+		downloads: 26584155
+	},
+	{
+		name: "pidtree",
+		downloads: 26560358
+	},
+	{
+		name: "fork-ts-checker-webpack-plugin",
+		downloads: 26543784
+	},
+	{
+		name: "@oxfmt/binding-linux-x64-gnu",
+		downloads: 26522813
+	},
+	{
+		name: "cn",
+		downloads: 26495854
+	},
+	{
+		name: "@peculiar/asn1-x509-attr",
+		downloads: 26492050
+	},
+	{
+		name: "acorn-globals",
+		downloads: 26471011
+	},
+	{
+		name: "query-selector-shadow-dom",
+		downloads: 26457143
+	},
+	{
+		name: "lodash.sortby",
+		downloads: 26447183
+	},
+	{
+		name: "@rollup/plugin-node-resolve",
+		downloads: 26445085
+	},
+	{
+		name: "react-smooth",
+		downloads: 26438716
+	},
+	{
+		name: "@types/statuses",
+		downloads: 26429064
+	},
+	{
+		name: "utrie",
+		downloads: 26410789
+	},
+	{
+		name: "socket.io",
+		downloads: 26408582
+	},
+	{
+		name: "@types/validator",
+		downloads: 26406415
+	},
+	{
+		name: "@expo/plist",
+		downloads: 26397863
+	},
+	{
+		name: "create-jest",
+		downloads: 26388442
+	},
+	{
+		name: "@tailwindcss/typography",
+		downloads: 26356257
+	},
+	{
+		name: "@nestjs/common",
+		downloads: 26340589
+	},
+	{
+		name: "@peculiar/asn1-pfx",
+		downloads: 26323109
+	},
+	{
+		name: "@peculiar/asn1-pkcs9",
+		downloads: 26317828
+	},
+	{
+		name: "@firebase/database",
+		downloads: 26298047
+	},
+	{
+		name: "is-property",
+		downloads: 26293259
+	},
+	{
+		name: "@opentelemetry/instrumentation-mongodb",
+		downloads: 26287025
+	},
+	{
+		name: "@npmcli/agent",
+		downloads: 26280197
+	},
+	{
+		name: "@oxc-resolver/binding-linux-x64-musl",
+		downloads: 26279016
+	},
+	{
+		name: "crelt",
+		downloads: 26271811
+	},
+	{
+		name: "nullthrows",
+		downloads: 26267291
+	},
+	{
+		name: "@aws-sdk/middleware-eventstream",
+		downloads: 26249185
+	},
+	{
+		name: "extsprintf",
+		downloads: 26244472
+	},
+	{
+		name: "object-treeify",
+		downloads: 26237220
+	},
+	{
+		name: "to-buffer",
+		downloads: 26233263
+	},
+	{
+		name: "points-on-path",
+		downloads: 26232749
+	},
+	{
+		name: "@types/react-transition-group",
+		downloads: 26228731
+	},
+	{
+		name: "prisma",
+		downloads: 26226096
+	},
+	{
+		name: "recharts-scale",
+		downloads: 26195849
+	},
+	{
+		name: "@graphql-tools/schema",
+		downloads: 26195755
+	},
+	{
+		name: "lighthouse-logger",
+		downloads: 26171935
+	},
+	{
+		name: "@isaacs/ttlcache",
+		downloads: 26145163
+	},
+	{
+		name: "is-network-error",
+		downloads: 26140998
+	},
+	{
+		name: "hast-util-sanitize",
+		downloads: 26128422
+	},
+	{
+		name: "@types/pako",
+		downloads: 26090126
+	},
+	{
+		name: "@peculiar/asn1-pkcs8",
+		downloads: 26087507
+	},
+	{
+		name: "mysql2",
+		downloads: 26080336
+	},
+	{
+		name: "@peculiar/x509",
+		downloads: 26079660
+	},
+	{
+		name: "@peculiar/asn1-cms",
+		downloads: 26067647
+	},
+	{
+		name: "chrome-launcher",
+		downloads: 26055628
+	},
+	{
+		name: "filter-obj",
+		downloads: 26046771
+	},
+	{
+		name: "@typespec/ts-http-runtime",
+		downloads: 26013299
+	},
+	{
+		name: "comment-json",
+		downloads: 26009592
+	},
+	{
+		name: "@firebase/app-types",
+		downloads: 26003416
+	},
+	{
+		name: "@aws-crypto/crc32c",
+		downloads: 25985959
+	},
+	{
+		name: "engine.io",
+		downloads: 25964341
+	},
+	{
+		name: "@vitest/istanbul-lib-report",
+		downloads: 25956868
+	},
+	{
+		name: "webdriver-bidi-protocol",
+		downloads: 25933007
+	},
+	{
+		name: "conf",
+		downloads: 25916699
+	},
+	{
+		name: "@prisma/fetch-engine",
+		downloads: 25881197
+	},
+	{
+		name: "@opentelemetry/instrumentation-hapi",
+		downloads: 25878224
+	},
+	{
+		name: "@azure/identity",
+		downloads: 25871860
+	},
+	{
+		name: "@firebase/auth-interop-types",
+		downloads: 25858299
+	},
+	{
+		name: "json-parse-better-errors",
+		downloads: 25848326
+	},
+	{
+		name: "clone-response",
+		downloads: 25843591
+	},
+	{
+		name: "url-template",
+		downloads: 25839505
+	},
+	{
+		name: "moment-timezone",
+		downloads: 25820286
+	},
+	{
+		name: "classcat",
+		downloads: 25814548
+	},
+	{
+		name: "@types/webxr",
+		downloads: 25781535
+	},
+	{
+		name: "@biomejs/cli-linux-x64",
+		downloads: 25723071
+	},
+	{
+		name: "meshoptimizer",
+		downloads: 25701066
+	},
+	{
+		name: "@nestjs/core",
+		downloads: 25699929
+	},
+	{
+		name: "@types/linkify-it",
+		downloads: 25696209
+	},
+	{
+		name: "@opentelemetry/instrumentation-mongoose",
+		downloads: 25686246
+	},
+	{
+		name: "yaml-ast-parser",
+		downloads: 25685107
+	},
+	{
+		name: "@prisma/engines-version",
+		downloads: 25621116
+	},
+	{
+		name: "@better-auth/utils",
+		downloads: 25619732
+	},
+	{
+		name: "@opentelemetry/instrumentation-mysql2",
+		downloads: 25607356
+	},
+	{
+		name: "@types/request",
+		downloads: 25547663
+	},
+	{
+		name: "needle",
+		downloads: 25544016
+	},
+	{
+		name: "config-chain",
+		downloads: 25537876
+	},
+	{
+		name: "os-tmpdir",
+		downloads: 25522303
+	},
+	{
+		name: "regexp-tree",
+		downloads: 25517337
+	},
+	{
+		name: "@types/markdown-it",
+		downloads: 25473704
+	},
+	{
+		name: "@prisma/engines",
+		downloads: 25457656
+	},
+	{
+		name: "minimizer-webpack-plugin",
+		downloads: 25451008
+	},
+	{
+		name: "@vue/reactivity",
+		downloads: 25436241
+	},
+	{
+		name: "@svgr/core",
+		downloads: 25431155
+	},
+	{
+		name: "@aws-sdk/middleware-websocket",
+		downloads: 25426157
+	},
+	{
+		name: "@actions/http-client",
+		downloads: 25419693
+	},
+	{
+		name: "@types/qrcode",
+		downloads: 25413190
+	},
+	{
+		name: "@svgr/babel-preset",
+		downloads: 25413083
+	},
+	{
+		name: "@vue/runtime-core",
+		downloads: 25411127
+	},
+	{
+		name: "@firebase/database-types",
+		downloads: 25406723
+	},
+	{
+		name: "@faker-js/faker",
+		downloads: 25393595
+	},
+	{
+		name: "@vue/runtime-dom",
+		downloads: 25385757
+	},
+	{
+		name: "conventional-changelog-angular",
+		downloads: 25374951
+	},
+	{
+		name: "@types/mdurl",
+		downloads: 25374812
+	},
+	{
+		name: "@vitest/istanbul-lib-coverage",
+		downloads: 25368938
+	},
+	{
+		name: "@svgr/babel-plugin-replace-jsx-attribute-value",
+		downloads: 25364949
+	},
+	{
+		name: "configstore",
+		downloads: 25341432
+	},
+	{
+		name: "@svgr/babel-plugin-svg-em-dimensions",
+		downloads: 25340562
+	},
+	{
+		name: "mustache",
+		downloads: 25339079
+	},
+	{
+		name: "bplist-creator",
+		downloads: 25337723
+	},
+	{
+		name: "@aws-sdk/client-bedrock-runtime",
+		downloads: 25336794
+	},
+	{
+		name: "@svgr/plugin-jsx",
+		downloads: 25321606
+	},
+	{
+		name: "@types/three",
+		downloads: 25315164
+	},
+	{
+		name: "@react-email/render",
+		downloads: 25304645
+	},
+	{
+		name: "registry-url",
+		downloads: 25303286
+	},
+	{
+		name: "mnemonist",
+		downloads: 25301052
+	},
+	{
+		name: "@peculiar/asn1-ecc",
+		downloads: 25293240
+	},
+	{
+		name: "external-editor",
+		downloads: 25274367
+	},
+	{
+		name: "@svgr/hast-util-to-babel-ast",
+		downloads: 25273198
+	},
+	{
+		name: "@svgr/babel-plugin-transform-svg-component",
+		downloads: 25259580
+	},
+	{
+		name: "@opentelemetry/instrumentation-knex",
+		downloads: 25240790
+	},
+	{
+		name: "@types/caseless",
+		downloads: 25216620
+	},
+	{
+		name: "proxy-agent-negotiate",
+		downloads: 25183158
+	},
+	{
+		name: "html-parse-stringify",
+		downloads: 25183054
+	},
+	{
+		name: "safe-regex",
+		downloads: 25177828
+	},
+	{
+		name: "@so-ric/colorspace",
+		downloads: 25173546
+	},
+	{
+		name: "@peculiar/asn1-x509",
+		downloads: 25140959
+	},
+	{
+		name: "@react-native/js-polyfills",
+		downloads: 25128980
+	},
+	{
+		name: "@firebase/app-check-interop-types",
+		downloads: 25100987
+	},
+	{
+		name: "limiter",
+		downloads: 25075570
+	},
+	{
+		name: "@vue/server-renderer",
+		downloads: 25073588
+	},
+	{
+		name: "void-elements",
+		downloads: 25070162
+	},
+	{
+		name: "@opentelemetry/instrumentation-kafkajs",
+		downloads: 25067490
+	},
+	{
+		name: "@svgr/babel-plugin-add-jsx-attribute",
+		downloads: 25066773
+	},
+	{
+		name: "@ai-sdk/openai",
+		downloads: 25059526
+	},
+	{
+		name: "@firebase/database-compat",
+		downloads: 25052271
+	},
+	{
+		name: "@opentelemetry/instrumentation-dataloader",
+		downloads: 25014259
+	},
+	{
+		name: "@upsetjs/venn.js",
+		downloads: 24995219
+	},
+	{
+		name: "openapi-types",
+		downloads: 24991880
+	},
+	{
+		name: "is-module",
+		downloads: 24965474
+	},
+	{
+		name: "@vitest/browser",
+		downloads: 24962212
+	},
+	{
+		name: "@opentelemetry/instrumentation-express",
+		downloads: 24959413
+	},
+	{
+		name: "rehype-sanitize",
+		downloads: 24953089
+	},
+	{
+		name: "engine.io-client",
+		downloads: 24938015
+	},
+	{
+		name: "@opentelemetry/instrumentation-amqplib",
+		downloads: 24924641
+	},
+	{
+		name: "@types/js-yaml",
+		downloads: 24916268
+	},
+	{
+		name: "@aws-sdk/util-arn-parser",
+		downloads: 24896725
+	},
+	{
+		name: "color-support",
+		downloads: 24893476
+	},
+	{
+		name: "normalize-range",
+		downloads: 24891022
+	},
+	{
+		name: "@tanstack/router-generator",
+		downloads: 24878683
+	},
+	{
+		name: "@opentelemetry/configuration",
+		downloads: 24841558
+	},
+	{
+		name: "@svgr/babel-plugin-transform-react-native-svg",
+		downloads: 24823861
+	},
+	{
+		name: "@redis/client",
+		downloads: 24818466
+	},
+	{
+		name: "socket.io-adapter",
+		downloads: 24817452
+	},
+	{
+		name: "md5",
+		downloads: 24802861
+	},
+	{
+		name: "anser",
+		downloads: 24784850
+	},
+	{
+		name: "@prisma/client",
+		downloads: 24753644
+	},
+	{
+		name: "@csstools/selector-specificity",
+		downloads: 24714301
+	},
+	{
+		name: "light-my-request",
+		downloads: 24713735
+	},
+	{
+		name: "npm",
+		downloads: 24705815
+	},
+	{
+		name: "@azure/core-lro",
+		downloads: 24686703
+	},
+	{
+		name: "@vercel/cli-config",
+		downloads: 24683007
+	},
+	{
+		name: "tsyringe",
+		downloads: 24650785
+	},
+	{
+		name: "@yarnpkg/lockfile",
+		downloads: 24645035
+	},
+	{
+		name: "opener",
+		downloads: 24613864
+	},
+	{
+		name: "@svgr/babel-plugin-remove-jsx-attribute",
+		downloads: 24603278
+	},
+	{
+		name: "dset",
+		downloads: 24602375
+	},
+	{
+		name: "@types/superagent",
+		downloads: 24593146
+	},
+	{
+		name: "html-minifier-terser",
+		downloads: 24564892
+	},
+	{
+		name: "@smithy/hash-blob-browser",
+		downloads: 24562467
+	},
+	{
+		name: "prosemirror-inputrules",
+		downloads: 24483452
+	},
+	{
+		name: "helmet",
+		downloads: 24481888
+	},
+	{
+		name: "es6-error",
+		downloads: 24463750
+	},
+	{
+		name: "xml",
+		downloads: 24455744
+	},
+	{
+		name: "@smithy/eventstream-serde-universal",
+		downloads: 24450559
+	},
+	{
+		name: "@jsdevtools/ono",
+		downloads: 24444736
+	},
+	{
+		name: "xcode",
+		downloads: 24433168
+	},
+	{
+		name: "@opentelemetry/instrumentation-graphql",
+		downloads: 24416033
+	},
+	{
+		name: "@tanstack/router-plugin",
+		downloads: 24404739
+	},
+	{
+		name: "quickselect",
+		downloads: 24388035
+	},
+	{
+		name: "xdg-app-paths",
+		downloads: 24361922
+	},
+	{
+		name: "@opentelemetry/instrumentation-koa",
+		downloads: 24351923
+	},
+	{
+		name: "@ai-sdk/anthropic",
+		downloads: 24347987
+	},
+	{
+		name: "fastify",
+		downloads: 24342839
+	},
+	{
+		name: "prosemirror-model",
+		downloads: 24337202
+	},
+	{
+		name: "array-timsort",
+		downloads: 24324660
+	},
+	{
+		name: "es6-promise",
+		downloads: 24324062
+	},
+	{
+		name: "charenc",
+		downloads: 24312866
+	},
+	{
+		name: "use-isomorphic-layout-effect",
+		downloads: 24267401
+	},
+	{
+		name: "@types/keyv",
+		downloads: 24236683
+	},
+	{
+		name: "googleapis-common",
+		downloads: 24232036
+	},
+	{
+		name: "@remix-run/router",
+		downloads: 24219843
+	},
+	{
+		name: "local-pkg",
+		downloads: 24212100
+	},
+	{
+		name: "postcss-calc",
+		downloads: 24182185
+	},
+	{
+		name: "obliterator",
+		downloads: 24179971
+	},
+	{
+		name: "@cloudflare/workers-types",
+		downloads: 24178938
+	},
+	{
+		name: "@formatjs/ecma402-abstract",
+		downloads: 24165943
+	},
+	{
+		name: "encoding-sniffer",
+		downloads: 24158494
+	},
+	{
+		name: "aws-ssl-profiles",
+		downloads: 24114941
+	},
+	{
+		name: "@fastify/error",
+		downloads: 24081258
+	},
+	{
+		name: "hast-util-from-html",
+		downloads: 24053099
+	},
+	{
+		name: "repeat-string",
+		downloads: 24035268
+	},
+	{
+		name: "@aws-sdk/eventstream-handler-node",
+		downloads: 24022672
+	},
+	{
+		name: "@react-native/babel-plugin-codegen",
+		downloads: 24008049
+	},
+	{
+		name: "svg-parser",
+		downloads: 23991612
+	},
+	{
+		name: "jpeg-js",
+		downloads: 23959736
+	},
+	{
+		name: "abstract-logging",
+		downloads: 23952001
+	},
+	{
+		name: "postcss-safe-parser",
+		downloads: 23913533
+	},
+	{
+		name: "@react-native/dev-middleware",
+		downloads: 23898735
+	},
+	{
+		name: "cssnano",
+		downloads: 23874914
+	},
+	{
+		name: "@whatwg-node/fetch",
+		downloads: 23873960
+	},
+	{
+		name: "@whatwg-node/node-fetch",
+		downloads: 23861380
+	},
+	{
+		name: "@expo/config",
+		downloads: 23854470
+	},
+	{
+		name: "@tanstack/router-utils",
+		downloads: 23852270
+	},
+	{
+		name: "@types/cookiejar",
+		downloads: 23851447
+	},
+	{
+		name: "@react-native/debugger-frontend",
+		downloads: 23842857
+	},
+	{
+		name: "@xyflow/system",
+		downloads: 23841610
+	},
+	{
+		name: "@opentelemetry/instrumentation-tedious",
+		downloads: 23841502
+	},
+	{
+		name: "@expo/config-types",
+		downloads: 23796997
+	},
+	{
+		name: "iron-webcrypto",
+		downloads: 23793488
+	},
+	{
+		name: "@opentelemetry/instrumentation-generic-pool",
+		downloads: 23782303
+	},
+	{
+		name: "buffer-equal-constant-time",
+		downloads: 23739338
+	},
+	{
+		name: "@volar/language-core",
+		downloads: 23731174
+	},
+	{
+		name: "camelcase-keys",
+		downloads: 23729196
+	},
+	{
+		name: "obuf",
+		downloads: 23725973
+	},
+	{
+		name: "@opentelemetry/instrumentation-lru-memoizer",
+		downloads: 23713658
+	},
+	{
+		name: "@fastify/merge-json-schemas",
+		downloads: 23711449
+	},
+	{
+		name: "@peculiar/asn1-csr",
+		downloads: 23711439
+	},
+	{
+		name: "@opentelemetry/instrumentation-fs",
+		downloads: 23709054
+	},
+	{
+		name: "jwks-rsa",
+		downloads: 23689981
+	},
+	{
+		name: "semver-compare",
+		downloads: 23662471
+	},
+	{
+		name: "react-reconciler",
+		downloads: 23660556
+	},
+	{
+		name: "bare-os",
+		downloads: 23652613
+	},
+	{
+		name: "warning",
+		downloads: 23651846
+	},
+	{
+		name: "named-placeholders",
+		downloads: 23649325
+	},
+	{
+		name: "@opentelemetry/instrumentation-connect",
+		downloads: 23639315
+	},
+	{
+		name: "@volar/source-map",
+		downloads: 23636081
+	},
+	{
+		name: "tree-dump",
+		downloads: 23632886
+	},
+	{
+		name: "@fastify/ajv-compiler",
+		downloads: 23604385
+	},
+	{
+		name: "iterare",
+		downloads: 23601329
+	},
+	{
+		name: "crypt",
+		downloads: 23594113
+	},
+	{
+		name: "@expo/env",
+		downloads: 23592429
+	},
+	{
+		name: "@types/supertest",
+		downloads: 23555780
+	},
+	{
+		name: "core-js-pure",
+		downloads: 23533828
+	},
+	{
+		name: "dependency-graph",
+		downloads: 23531641
+	},
+	{
+		name: "import-lazy",
+		downloads: 23504574
+	},
+	{
+		name: "@mapbox/node-pre-gyp",
+		downloads: 23482357
+	},
+	{
+		name: "queue",
+		downloads: 23481696
+	},
+	{
+		name: "xpath",
+		downloads: 23457439
+	},
+	{
+		name: "@smithy/hash-stream-node",
+		downloads: 23454078
+	},
+	{
+		name: "selfsigned",
+		downloads: 23432588
+	},
+	{
+		name: "@xyflow/react",
+		downloads: 23354601
+	},
+	{
+		name: "hyperdyperid",
+		downloads: 23352133
+	},
+	{
+		name: "@jest/create-cache-key-function",
+		downloads: 23333486
+	},
+	{
+		name: "@fastify/fast-json-stringify-compiler",
+		downloads: 23276314
+	},
+	{
+		name: "envinfo",
+		downloads: 23272800
+	},
+	{
+		name: "avvio",
+		downloads: 23254462
+	},
+	{
+		name: "find-root",
+		downloads: 23247655
+	},
+	{
+		name: "oxlint-tsgolint",
+		downloads: 23228512
+	},
+	{
+		name: "uid",
+		downloads: 23223203
+	},
+	{
+		name: "des.js",
+		downloads: 23222599
+	},
+	{
+		name: "react-devtools-core",
+		downloads: 23215345
+	},
+	{
+		name: "@actions/core",
+		downloads: 23210984
+	},
+	{
+		name: "lru-memoizer",
+		downloads: 23187937
+	},
+	{
+		name: "graphql-tag",
+		downloads: 23179189
+	},
+	{
+		name: "bson",
+		downloads: 23163692
+	},
+	{
+		name: "yocto-spinner",
+		downloads: 23147050
+	},
+	{
+		name: "is-ci",
+		downloads: 23144304
+	},
+	{
+		name: "lightningcss-linux-arm64-gnu",
+		downloads: 23120910
+	},
+	{
+		name: "postcss-loader",
+		downloads: 23101283
+	},
+	{
+		name: "elkjs",
+		downloads: 23069943
+	},
+	{
+		name: "posthog-node",
+		downloads: 23069843
+	},
+	{
+		name: "ssh2",
+		downloads: 23034476
+	},
+	{
+		name: "earcut",
+		downloads: 23023420
+	},
+	{
+		name: "@svgr/babel-plugin-svg-dynamic-title",
+		downloads: 23021814
+	},
+	{
+		name: "postcss-discard-duplicates",
+		downloads: 22988709
+	},
+	{
+		name: "simple-update-notifier",
+		downloads: 22985392
+	},
+	{
+		name: "unist-util-find-after",
+		downloads: 22961435
+	},
+	{
+		name: "@svgr/babel-plugin-remove-jsx-empty-expression",
+		downloads: 22951680
+	},
+	{
+		name: "@aws-sdk/client-secrets-manager",
+		downloads: 22948565
+	},
+	{
+		name: "@dotenvx/dotenvx",
+		downloads: 22915549
+	},
+	{
+		name: "@tanstack/virtual-file-routes",
+		downloads: 22910181
+	},
+	{
+		name: "camelize",
+		downloads: 22907500
+	},
+	{
+		name: "socket.io-client",
+		downloads: 22900838
+	},
+	{
+		name: "untildify",
+		downloads: 22888781
+	},
+	{
+		name: "verror",
+		downloads: 22770887
+	},
+	{
+		name: "@react-types/shared",
+		downloads: 22765992
+	},
+	{
+		name: "remove-trailing-separator",
+		downloads: 22763385
+	},
+	{
+		name: "@types/minimatch",
+		downloads: 22748372
+	},
+	{
+		name: "@modelcontextprotocol/client",
+		downloads: 22747364
+	},
+	{
+		name: "aproba",
+		downloads: 22745701
+	},
+	{
+		name: "json-schema-ref-resolver",
+		downloads: 22740429
+	},
+	{
+		name: "isstream",
+		downloads: 22661507
+	},
+	{
+		name: "thingies",
+		downloads: 22650880
+	},
+	{
+		name: "mongodb",
+		downloads: 22639263
+	},
+	{
+		name: "assert-plus",
+		downloads: 22603923
+	},
+	{
+		name: "wildcard",
+		downloads: 22598895
+	},
+	{
+		name: "@actions/io",
+		downloads: 22598193
+	},
+	{
+		name: "fault",
+		downloads: 22593923
+	},
+	{
+		name: "redis",
+		downloads: 22587951
+	},
+	{
+		name: "dezalgo",
+		downloads: 22571009
+	},
+	{
+		name: "react-native",
+		downloads: 22541030
+	},
+	{
+		name: "@volar/typescript",
+		downloads: 22513478
+	},
+	{
+		name: "xmlhttprequest-ssl",
+		downloads: 22483579
+	},
+	{
+		name: "strict-uri-encode",
+		downloads: 22454862
+	},
+	{
+		name: "assert",
+		downloads: 22421846
+	},
+	{
+		name: "@react-native/virtualized-lists",
+		downloads: 22410206
+	},
+	{
+		name: "lru.min",
+		downloads: 22378296
+	},
+	{
+		name: "postcss-discard-empty",
+		downloads: 22377582
+	},
+	{
+		name: "@opentelemetry/instrumentation-redis",
+		downloads: 22342896
+	},
+	{
+		name: "postcss-minify-selectors",
+		downloads: 22338724
+	},
+	{
+		name: "@types/set-cookie-parser",
+		downloads: 22337056
+	},
+	{
+		name: "@prisma/config",
+		downloads: 22334683
+	},
+	{
+		name: "@aws-sdk/client-sqs",
+		downloads: 22306077
+	},
+	{
+		name: "@actions/exec",
+		downloads: 22301043
+	},
+	{
+		name: "fuzzysort",
+		downloads: 22276005
+	},
+	{
+		name: "lodash.isarguments",
+		downloads: 22247949
+	},
+	{
+		name: "jspdf",
+		downloads: 22211433
+	},
+	{
+		name: "simple-plist",
+		downloads: 22205442
+	},
+	{
+		name: "@types/methods",
+		downloads: 22201609
+	},
+	{
+		name: "lodash.get",
+		downloads: 22197373
+	},
+	{
+		name: "postcss-discard-comments",
+		downloads: 22167398
+	},
+	{
+		name: "postcss-merge-rules",
+		downloads: 22104894
+	},
+	{
+		name: "json-with-bigint",
+		downloads: 22094357
+	},
+	{
+		name: "date-fns-jalali",
+		downloads: 22066160
+	},
+	{
+		name: "css-to-react-native",
+		downloads: 22038947
+	},
+	{
+		name: "vlq",
+		downloads: 22034073
+	},
+	{
+		name: "@react-native/gradle-plugin",
+		downloads: 22032215
+	},
+	{
+		name: "expand-tilde",
+		downloads: 22027749
+	},
+	{
+		name: "@vue/devtools-api",
+		downloads: 21974355
+	},
+	{
+		name: "split-on-first",
+		downloads: 21965438
+	},
+	{
+		name: "@babel/helper-split-export-declaration",
+		downloads: 21904550
+	},
+	{
+		name: "unicode-trie",
+		downloads: 21889179
+	},
+	{
+		name: "postcss-merge-longhand",
+		downloads: 21882144
+	},
+	{
+		name: "caniuse-api",
+		downloads: 21876645
+	},
+	{
+		name: "@popperjs/core",
+		downloads: 21857210
+	},
+	{
+		name: "@electron/get",
+		downloads: 21851331
+	},
+	{
+		name: "http-signature",
+		downloads: 21842988
+	},
+	{
+		name: "@scarf/scarf",
+		downloads: 21838743
+	},
+	{
+		name: "postcss-normalize-charset",
+		downloads: 21834624
+	},
+	{
+		name: "async-lock",
+		downloads: 21832745
+	},
+	{
+		name: "postcss-colormin",
+		downloads: 21826476
+	},
+	{
+		name: "postcss-unique-selectors",
+		downloads: 21806086
+	},
+	{
+		name: "lowlight",
+		downloads: 21797444
+	},
+	{
+		name: "dashdash",
+		downloads: 21797188
+	},
+	{
+		name: "css-color-keywords",
+		downloads: 21794006
+	},
+	{
+		name: "estree-util-visit",
+		downloads: 21781995
+	},
+	{
+		name: "@smithy/uuid",
+		downloads: 21781328
+	},
+	{
+		name: "postcss-minify-params",
+		downloads: 21779166
+	},
+	{
+		name: "@slack/types",
+		downloads: 21774327
+	},
+	{
+		name: "postcss-reduce-transforms",
+		downloads: 21771461
+	},
+	{
+		name: "common-ancestor-path",
+		downloads: 21767268
+	},
+	{
+		name: "postcss-discard-overridden",
+		downloads: 21766496
+	},
+	{
+		name: "postcss-normalize-whitespace",
+		downloads: 21766375
+	},
+	{
+		name: "shallowequal",
+		downloads: 21763960
+	},
+	{
+		name: "postcss-minify-gradients",
+		downloads: 21762929
+	},
+	{
+		name: "postcss-normalize-url",
+		downloads: 21758080
+	},
+	{
+		name: "sshpk",
+		downloads: 21757775
+	},
+	{
+		name: "@mui/utils",
+		downloads: 21746576
+	},
+	{
+		name: "postcss-svgo",
+		downloads: 21723074
+	},
+	{
+		name: "postcss-minify-font-values",
+		downloads: 21718881
+	},
+	{
+		name: "buildcheck",
+		downloads: 21708794
+	},
+	{
+		name: "micromark-factory-mdx-expression",
+		downloads: 21701001
+	},
+	{
+		name: "@graphql-codegen/plugin-helpers",
+		downloads: 21686482
+	},
+	{
+		name: "svg-pathdata",
+		downloads: 21662904
+	},
+	{
+		name: "@expo/image-utils",
+		downloads: 21639959
+	},
+	{
+		name: "@jridgewell/set-array",
+		downloads: 21635695
+	},
+	{
+		name: "marky",
+		downloads: 21634325
+	},
+	{
+		name: "iobuffer",
+		downloads: 21632473
+	},
+	{
+		name: "stubborn-fs",
+		downloads: 21632029
+	},
+	{
+		name: "style-mod",
+		downloads: 21578159
+	},
+	{
+		name: "browserify-zlib",
+		downloads: 21573957
+	},
+	{
+		name: "@azure/core-paging",
+		downloads: 21552996
+	},
+	{
+		name: "gauge",
+		downloads: 21548344
+	},
+	{
+		name: "prosemirror-commands",
+		downloads: 21527109
+	},
+	{
+		name: "@dimforge/rapier3d-compat",
+		downloads: 21506548
+	},
+	{
+		name: "@types/long",
+		downloads: 21497401
+	},
+	{
+		name: "getpass",
+		downloads: 21496856
+	},
+	{
+		name: "parse-passwd",
+		downloads: 21492012
+	},
+	{
+		name: "dns-packet",
+		downloads: 21469882
+	},
+	{
+		name: "conventional-changelog-conventionalcommits",
+		downloads: 21465145
+	},
+	{
+		name: "when-exit",
+		downloads: 21447115
+	},
+	{
+		name: "stylehacks",
+		downloads: 21438289
+	},
+	{
+		name: "is-retry-allowed",
+		downloads: 21432814
+	},
+	{
+		name: "@better-fetch/fetch",
+		downloads: 21419733
+	},
+	{
+		name: "is-accessor-descriptor",
+		downloads: 21416079
+	},
+	{
+		name: "@blazediff/core",
+		downloads: 21397336
+	},
+	{
+		name: "npmlog",
+		downloads: 21375142
+	},
+	{
+		name: "cssnano-preset-default",
+		downloads: 21372536
+	},
+	{
+		name: "are-we-there-yet",
+		downloads: 21349740
+	},
+	{
+		name: "@types/stats.js",
+		downloads: 21330749
+	},
+	{
+		name: "to-fast-properties",
+		downloads: 21320350
+	},
+	{
+		name: "is-data-descriptor",
+		downloads: 21288738
+	},
+	{
+		name: "postcss-normalize-unicode",
+		downloads: 21288052
+	},
+	{
+		name: "@expo/require-utils",
+		downloads: 21256934
+	},
+	{
+		name: "@kwsites/file-exists",
+		downloads: 21245280
+	},
+	{
+		name: "postcss-normalize-repeat-style",
+		downloads: 21225938
+	},
+	{
+		name: "tempy",
+		downloads: 21224911
+	},
+	{
+		name: "jsep",
+		downloads: 21209587
+	},
+	{
+		name: "canvg",
+		downloads: 21196700
+	},
+	{
+		name: "react-error-boundary",
+		downloads: 21181383
+	},
+	{
+		name: "relateurl",
+		downloads: 21176670
+	},
+	{
+		name: "@react-native/community-cli-plugin",
+		downloads: 21170058
+	},
+	{
+		name: "@fastify/proxy-addr",
+		downloads: 21169320
+	},
+	{
+		name: "fbjs",
+		downloads: 21150299
+	},
+	{
+		name: "find-up-simple",
+		downloads: 21121095
+	},
+	{
+		name: "@fastify/forwarded",
+		downloads: 21119616
+	},
+	{
+		name: "stackblur-canvas",
+		downloads: 21104398
+	},
+	{
+		name: "postcss-normalize-string",
+		downloads: 21071554
+	},
+	{
+		name: "fast-png",
+		downloads: 21054048
+	},
+	{
+		name: "nanostores",
+		downloads: 21040774
+	},
+	{
+		name: "hash-base",
+		downloads: 21037311
+	},
+	{
+		name: "@paralleldrive/cuid2",
+		downloads: 21032124
+	},
+	{
+		name: "auto-bind",
+		downloads: 21027907
+	},
+	{
+		name: "rgbcolor",
+		downloads: 21025632
+	},
+	{
+		name: "cpu-features",
+		downloads: 21011644
+	},
+	{
+		name: "better-call",
+		downloads: 21008670
+	},
+	{
+		name: "kdbush",
+		downloads: 21004984
+	},
+	{
+		name: "dataloader",
+		downloads: 21001432
+	},
+	{
+		name: "fuse.js",
+		downloads: 20969601
+	},
+	{
+		name: "@better-auth/core",
+		downloads: 20967659
+	},
+	{
+		name: "@redocly/openapi-core",
+		downloads: 20967376
+	},
+	{
+		name: "get-own-enumerable-property-symbols",
+		downloads: 20965946
+	},
+	{
+		name: "@types/raf",
+		downloads: 20952576
+	},
+	{
+		name: "postcss-normalize-display-values",
+		downloads: 20906553
+	},
+	{
+		name: "@slack/logger",
+		downloads: 20906491
+	},
+	{
+		name: "ignore-walk",
+		downloads: 20900528
+	},
+	{
+		name: "@stripe/stripe-js",
+		downloads: 20882861
+	},
+	{
+		name: "@opentelemetry/instrumentation-grpc",
+		downloads: 20880357
+	},
+	{
+		name: "superjson",
+		downloads: 20868906
+	},
+	{
+		name: "better-auth",
+		downloads: 20865392
+	},
+	{
+		name: "map-cache",
+		downloads: 20838044
+	},
+	{
+		name: "postcss-reduce-initial",
+		downloads: 20834889
+	},
+	{
+		name: "tsutils",
+		downloads: 20815817
+	},
+	{
+		name: "call-me-maybe",
+		downloads: 20812322
+	},
+	{
+		name: "global-agent",
+		downloads: 20811211
+	},
+	{
+		name: "potpack",
+		downloads: 20809953
+	},
+	{
+		name: "@storybook/addon-a11y",
+		downloads: 20799538
+	},
+	{
+		name: "micromark-extension-mdx-jsx",
+		downloads: 20795848
+	},
+	{
+		name: "@vueuse/core",
+		downloads: 20793264
+	},
+	{
+		name: "@vueuse/shared",
+		downloads: 20782926
+	},
+	{
+		name: "klona",
+		downloads: 20778146
+	},
+	{
+		name: "@types/cacheable-request",
+		downloads: 20777988
+	},
+	{
+		name: "connect-history-api-fallback",
+		downloads: 20775220
+	},
+	{
+		name: "postcss-convert-values",
+		downloads: 20773007
+	},
+	{
+		name: "aws-sign2",
+		downloads: 20770203
+	},
+	{
+		name: "re2js",
+		downloads: 20746295
+	},
+	{
+		name: "matcher",
+		downloads: 20734773
+	},
+	{
+		name: "npm-pick-manifest",
+		downloads: 20728378
+	},
+	{
+		name: "@redocly/config",
+		downloads: 20720321
+	},
+	{
+		name: "micromark-util-events-to-acorn",
+		downloads: 20700977
+	},
+	{
+		name: "load-esm",
+		downloads: 20678057
+	},
+	{
+		name: "@vueuse/metadata",
+		downloads: 20673990
+	},
+	{
+		name: "prosemirror-changeset",
+		downloads: 20673322
+	},
+	{
+		name: "@npmcli/promise-spawn",
+		downloads: 20652365
+	},
+	{
+		name: "glob-to-regex.js",
+		downloads: 20651517
+	},
+	{
+		name: "@anthropic-ai/claude-agent-sdk",
+		downloads: 20650280
+	},
+	{
+		name: "xxhash-wasm",
+		downloads: 20618337
+	},
+	{
+		name: "webpack-dev-server",
+		downloads: 20607350
+	},
+	{
+		name: "@redis/time-series",
+		downloads: 20589828
+	},
+	{
+		name: "pbf",
+		downloads: 20537109
+	},
+	{
+		name: "@redis/bloom",
+		downloads: 20533863
+	},
+	{
+		name: "js-levenshtein",
+		downloads: 20532412
+	},
+	{
+		name: "file-selector",
+		downloads: 20526069
+	},
+	{
+		name: "@redis/search",
+		downloads: 20492251
+	},
+	{
+		name: "getenv",
+		downloads: 20488668
+	},
+	{
+		name: "@redis/json",
+		downloads: 20488660
+	},
+	{
+		name: "tailwindcss-animate",
+		downloads: 20469914
+	},
+	{
+		name: "micromark-extension-mdx-md",
+		downloads: 20466529
+	},
+	{
+		name: "postcss-normalize-timing-functions",
+		downloads: 20440641
+	},
+	{
+		name: "@babel/plugin-proposal-export-default-from",
+		downloads: 20437235
+	},
+	{
+		name: "unicode-properties",
+		downloads: 20435258
+	},
+	{
+		name: "sass-loader",
+		downloads: 20434161
+	},
+	{
+		name: "@esbuild/darwin-arm64",
+		downloads: 20400683
+	},
+	{
+		name: "@expo/spawn-async",
+		downloads: 20357873
+	},
+	{
+		name: "goober",
+		downloads: 20355687
+	},
+	{
+		name: "@types/mysql",
+		downloads: 20353246
+	},
+	{
+		name: "postcss-ordered-values",
+		downloads: 20350704
+	},
+	{
+		name: "homedir-polyfill",
+		downloads: 20342727
+	},
+	{
+		name: "upper-case",
+		downloads: 20333574
+	},
+	{
+		name: "lodash.snakecase",
+		downloads: 20320917
+	},
+	{
+		name: "@aws-sdk/middleware-sdk-sqs",
+		downloads: 20282109
+	},
+	{
+		name: "ansi-html-community",
+		downloads: 20281644
+	},
+	{
+		name: "symbol-observable",
+		downloads: 20276896
+	},
+	{
+		name: "unist-util-position-from-estree",
+		downloads: 20275260
+	},
+	{
+		name: "@sentry-internal/feedback",
+		downloads: 20254341
+	},
+	{
+		name: "@mui/types",
+		downloads: 20239919
+	},
+	{
+		name: "tsscmp",
+		downloads: 20212887
+	},
+	{
+		name: "has-values",
+		downloads: 20182056
+	},
+	{
+		name: "react-dropzone",
+		downloads: 20151844
+	},
+	{
+		name: "@types/responselike",
+		downloads: 20106136
+	},
+	{
+		name: "css-declaration-sorter",
+		downloads: 20103273
+	},
+	{
+		name: "cssnano-utils",
+		downloads: 20087819
+	},
+	{
+		name: "@redocly/ajv",
+		downloads: 20085149
+	},
+	{
+		name: "@rollup/plugin-replace",
+		downloads: 20082499
+	},
+	{
+		name: "@oozcitak/infra",
+		downloads: 20073591
+	},
+	{
+		name: "@better-auth/drizzle-adapter",
+		downloads: 20071151
+	},
+	{
+		name: "mdast-util-mdx",
+		downloads: 20061058
+	},
+	{
+		name: "@types/cookie",
+		downloads: 20058532
+	},
+	{
+		name: "bytestreamjs",
+		downloads: 20058499
+	},
+	{
+		name: "pkijs",
+		downloads: 20032457
+	},
+	{
+		name: "@slack/web-api",
+		downloads: 20029027
+	},
+	{
+		name: "@better-auth/memory-adapter",
+		downloads: 20025031
+	},
+	{
+		name: "muggle-string",
+		downloads: 20022417
+	},
+	{
+		name: "@jsonjoy.com/fs-fsa",
+		downloads: 20014691
+	},
+	{
+		name: "@jsonjoy.com/fs-node-to-fsa",
+		downloads: 20013153
+	},
+	{
+		name: "compute-scroll-into-view",
+		downloads: 20010202
+	},
+	{
+		name: "@expo/prebuild-config",
+		downloads: 19995161
+	},
+	{
+		name: "@sentry-internal/replay-canvas",
+		downloads: 19980327
+	},
+	{
+		name: "@better-auth/kysely-adapter",
+		downloads: 19974732
+	},
+	{
+		name: "@aws-sdk/client-lambda",
+		downloads: 19968459
+	},
+	{
+		name: "has-value",
+		downloads: 19966701
+	},
+	{
+		name: "npm-bundled",
+		downloads: 19953231
+	},
+	{
+		name: "@microsoft/tsdoc",
+		downloads: 19932842
+	},
+	{
+		name: "pdfkit",
+		downloads: 19918639
+	},
+	{
+		name: "remend",
+		downloads: 19868105
+	},
+	{
+		name: "postcss-normalize-positions",
+		downloads: 19859206
+	},
+	{
+		name: "micromark-extension-mdx-expression",
+		downloads: 19828699
+	},
+	{
+		name: "@npmcli/git",
+		downloads: 19825475
+	},
+	{
+		name: "@jsonjoy.com/fs-node-utils",
+		downloads: 19821988
+	},
+	{
+		name: "micromark-extension-mdxjs-esm",
+		downloads: 19810647
+	},
+	{
+		name: "npm-packlist",
+		downloads: 19802729
+	},
+	{
+		name: "resize-observer-polyfill",
+		downloads: 19797257
+	},
+	{
+		name: "postal-mime",
+		downloads: 19788997
+	},
+	{
+		name: "micromark-extension-mdxjs",
+		downloads: 19788470
+	},
+	{
+		name: "bcryptjs",
+		downloads: 19768633
+	},
+	{
+		name: "micromark-extension-math",
+		downloads: 19752196
+	},
+	{
+		name: "@better-auth/mongo-adapter",
+		downloads: 19731680
+	},
+	{
+		name: "@better-auth/prisma-adapter",
+		downloads: 19729665
+	},
+	{
+		name: "collapse-white-space",
+		downloads: 19722195
+	},
+	{
+		name: "@oozcitak/dom",
+		downloads: 19721798
+	},
+	{
+		name: "@aws-sdk/client-dynamodb",
+		downloads: 19720155
+	},
+	{
+		name: "format",
+		downloads: 19717132
+	},
+	{
+		name: "serve-index",
+		downloads: 19711249
+	},
+	{
+		name: "@types/luxon",
+		downloads: 19709542
+	},
+	{
+		name: "@graphql-codegen/visitor-plugin-common",
+		downloads: 19701147
+	},
+	{
+		name: "flatbuffers",
+		downloads: 19688732
+	},
+	{
+		name: "eslint-utils",
+		downloads: 19684578
+	},
+	{
+		name: "@google-cloud/precise-date",
+		downloads: 19682465
+	},
+	{
+		name: "@sideway/formula",
+		downloads: 19666487
+	},
+	{
+		name: "@babel/plugin-syntax-export-default-from",
+		downloads: 19663827
+	},
+	{
+		name: "swagger-ui-dist",
+		downloads: 19655411
+	},
+	{
+		name: "jsprim",
+		downloads: 19634100
+	},
+	{
+		name: "eventemitter2",
+		downloads: 19630151
+	},
+	{
+		name: "@better-auth/telemetry",
+		downloads: 19624039
+	},
+	{
+		name: "lodash.truncate",
+		downloads: 19588168
+	},
+	{
+		name: "editorconfig",
+		downloads: 19576737
+	},
+	{
+		name: "json-stable-stringify",
+		downloads: 19550288
+	},
+	{
+		name: "batch",
+		downloads: 19519428
+	},
+	{
+		name: "@pnpm/npm-conf",
+		downloads: 19519026
+	},
+	{
+		name: "escape-goat",
+		downloads: 19511758
+	},
+	{
+		name: "attr-accept",
+		downloads: 19507915
+	},
+	{
+		name: "thunky",
+		downloads: 19505030
+	},
+	{
+		name: "mini-css-extract-plugin",
+		downloads: 19466696
+	},
+	{
+		name: "lib0",
+		downloads: 19447488
+	},
+	{
+		name: "shimmer",
+		downloads: 19435727
+	},
+	{
+		name: "@sentry/types",
+		downloads: 19434942
+	},
+	{
+		name: "chevrotain",
+		downloads: 19433886
+	},
+	{
+		name: "@oozcitak/util",
+		downloads: 19399623
+	},
+	{
+		name: "vscode-languageserver",
+		downloads: 19375305
+	},
+	{
+		name: "flow-enums-runtime",
+		downloads: 19334365
+	},
+	{
+		name: "@oozcitak/url",
+		downloads: 19325105
+	},
+	{
+		name: "jsc-safe-url",
+		downloads: 19313910
+	},
+	{
+		name: "@commitlint/types",
+		downloads: 19303914
+	},
+	{
+		name: "partial-json",
+		downloads: 19284815
+	},
+	{
+		name: "sort-keys",
+		downloads: 19271319
+	},
+	{
+		name: "@types/http-proxy",
+		downloads: 19265887
+	},
+	{
+		name: "@whatwg-node/disposablestack",
+		downloads: 19257451
+	},
+	{
+		name: "@aws-sdk/middleware-endpoint-discovery",
+		downloads: 19248066
+	},
+	{
+		name: "@types/d3-chord",
+		downloads: 19219600
+	},
+	{
+		name: "remark-mdx",
+		downloads: 19202405
+	},
+	{
+		name: "sql-escaper",
+		downloads: 19175393
+	},
+	{
+		name: "@pnpm/network.ca-file",
+		downloads: 19166901
+	},
+	{
+		name: "jsonify",
+		downloads: 19136914
+	},
+	{
+		name: "mongodb-connection-string-url",
+		downloads: 19134427
+	},
+	{
+		name: "@aws-sdk/util-format-url",
+		downloads: 19130707
+	},
+	{
+		name: "get-own-enumerable-keys",
+		downloads: 19130102
+	},
+	{
+		name: "sanitize-html",
+		downloads: 19100287
+	},
+	{
+		name: "birpc",
+		downloads: 19085890
+	},
+	{
+		name: "tinycolor2",
+		downloads: 19084898
+	},
+	{
+		name: "fast-content-type-parse",
+		downloads: 19083673
+	},
+	{
+		name: "es-get-iterator",
+		downloads: 19081644
+	},
+	{
+		name: "@oxlint-tsgolint/linux-x64",
+		downloads: 19079144
+	},
+	{
+		name: "jsonpath-plus",
+		downloads: 19068814
+	},
+	{
+		name: "@mapbox/unitbezier",
+		downloads: 19067052
+	},
+	{
+		name: "@emotion/styled",
+		downloads: 19059910
+	},
+	{
+		name: "trim-newlines",
+		downloads: 19044842
+	},
+	{
+		name: "npm-install-checks",
+		downloads: 19035817
+	},
+	{
+		name: "for-in",
+		downloads: 19032230
+	},
+	{
+		name: "p-defer",
+		downloads: 19004351
+	},
+	{
+		name: "node-mock-http",
+		downloads: 18994427
+	},
+	{
+		name: "openapi-fetch",
+		downloads: 18993266
+	},
+	{
+		name: "set-value",
+		downloads: 18985752
+	},
+	{
+		name: "@turf/helpers",
+		downloads: 18971396
+	},
+	{
+		name: "portfinder",
+		downloads: 18962167
+	},
+	{
+		name: "@jsonjoy.com/fs-node-builtins",
+		downloads: 18960002
+	},
+	{
+		name: "@jsonjoy.com/fs-node",
+		downloads: 18928779
+	},
+	{
+		name: "@jsonjoy.com/fs-core",
+		downloads: 18928430
+	},
+	{
+		name: "@jsonjoy.com/fs-print",
+		downloads: 18925465
+	},
+	{
+		name: "@jsonjoy.com/fs-snapshot",
+		downloads: 18919438
+	},
+	{
+		name: "comment-parser",
+		downloads: 18913323
+	},
+	{
+		name: "@esbuild/win32-x64",
+		downloads: 18892156
+	},
+	{
+		name: "@react-native/debugger-shell",
+		downloads: 18861053
+	},
+	{
+		name: "expo-constants",
+		downloads: 18852005
+	},
+	{
+		name: "emoji-regex-xs",
+		downloads: 18849746
+	},
+	{
+		name: "filesize",
+		downloads: 18848025
+	},
+	{
+		name: "class-transformer",
+		downloads: 18843124
+	},
+	{
+		name: "adler-32",
+		downloads: 18830048
+	},
+	{
+		name: "@expo/package-manager",
+		downloads: 18816174
+	},
+	{
+		name: "@expo/osascript",
+		downloads: 18806914
+	},
+	{
+		name: "multicast-dns",
+		downloads: 18799275
+	},
+	{
+		name: "type",
+		downloads: 18797935
+	},
+	{
+		name: "caseless",
+		downloads: 18786613
+	},
+	{
+		name: "html-tags",
+		downloads: 18758985
+	},
+	{
+		name: "@types/jsesc",
+		downloads: 18740832
+	},
+	{
+		name: "tinyqueue",
+		downloads: 18719356
+	},
+	{
+		name: "morgan",
+		downloads: 18699100
+	},
+	{
+		name: "@scure/base",
+		downloads: 18688139
+	},
+	{
+		name: "async-mutex",
+		downloads: 18669793
+	},
+	{
+		name: "@aws-sdk/endpoint-cache",
+		downloads: 18618221
+	},
+	{
+		name: "openapi-typescript",
+		downloads: 18617023
+	},
+	{
+		name: "@pnpm/config.env-replace",
+		downloads: 18607018
+	},
+	{
+		name: "shadcn",
+		downloads: 18592503
+	},
+	{
+		name: "class-validator",
+		downloads: 18589399
+	},
+	{
+		name: "xdg-portable",
+		downloads: 18566316
+	},
+	{
+		name: "hyphenate-style-name",
+		downloads: 18541469
+	},
+	{
+		name: "@opentelemetry/instrumentation-nestjs-core",
+		downloads: 18532422
+	},
+	{
+		name: "convert-hrtime",
+		downloads: 18525514
+	},
+	{
+		name: "p-event",
+		downloads: 18523534
+	},
+	{
+		name: "forever-agent",
+		downloads: 18503647
+	},
+	{
+		name: "@npmcli/package-json",
+		downloads: 18487744
+	},
+	{
+		name: "babel-preset-expo",
+		downloads: 18454824
+	},
+	{
+		name: "console-control-strings",
+		downloads: 18414068
+	},
+	{
+		name: "jju",
+		downloads: 18393752
+	},
+	{
+		name: "deprecation",
+		downloads: 18372007
+	},
+	{
+		name: "os-paths",
+		downloads: 18370965
+	},
+	{
+		name: "js-beautify",
+		downloads: 18308533
+	},
+	{
+		name: "turndown",
+		downloads: 18299598
+	},
+	{
+		name: "global-dirs",
+		downloads: 18269080
+	},
+	{
+		name: "chart.js",
+		downloads: 18260038
+	},
+	{
+		name: "wide-align",
+		downloads: 18249740
+	},
+	{
+		name: "upper-case-first",
+		downloads: 18231783
+	},
+	{
+		name: "@expo/code-signing-certificates",
+		downloads: 18222001
+	},
+	{
+		name: "randexp",
+		downloads: 18211946
+	},
+	{
+		name: "bcp-47",
+		downloads: 18174135
+	},
+	{
+		name: "@datadog/pprof",
+		downloads: 18165156
+	},
+	{
+		name: "xmlbuilder2",
+		downloads: 18158251
+	},
+	{
+		name: "@react-native/babel-preset",
+		downloads: 18156875
+	},
+	{
+		name: "@types/hoist-non-react-statics",
+		downloads: 18116522
+	},
+	{
+		name: "@sentry-internal/replay",
+		downloads: 18112985
+	},
+	{
+		name: "base64id",
+		downloads: 18108571
+	},
+	{
+		name: "openapi3-ts",
+		downloads: 18108035
+	},
+	{
+		name: "@commitlint/load",
+		downloads: 18096591
+	},
+	{
+		name: "uri-js-replace",
+		downloads: 18075487
+	},
+	{
+		name: "time-span",
+		downloads: 18055111
+	},
+	{
+		name: "openapi-typescript-helpers",
+		downloads: 18036915
+	},
+	{
+		name: "@commitlint/resolve-extends",
+		downloads: 18031293
+	},
+	{
+		name: "@preact/signals-core",
+		downloads: 18027852
+	},
+	{
+		name: "has-unicode",
+		downloads: 18021916
+	},
+	{
+		name: "@tanstack/devtools-event-client",
+		downloads: 18003005
+	},
+	{
+		name: "expo-modules-autolinking",
+		downloads: 17989959
+	},
+	{
+		name: "resend",
+		downloads: 17984855
+	},
+	{
+		name: "@nestjs/platform-express",
+		downloads: 17970108
+	},
+	{
+		name: "tiny-warning",
+		downloads: 17948980
+	},
+	{
+		name: "hpack.js",
+		downloads: 17946301
+	},
+	{
+		name: "get-stdin",
+		downloads: 17935988
+	},
+	{
+		name: "get-port-please",
+		downloads: 17930191
+	},
+	{
+		name: "querystring",
+		downloads: 17928528
+	},
+	{
+		name: "address",
+		downloads: 17883925
+	},
+	{
+		name: "@expo/metro-config",
+		downloads: 17883432
+	},
+	{
+		name: "wbuf",
+		downloads: 17880853
+	},
+	{
+		name: "@lukeed/ms",
+		downloads: 17865162
+	},
+	{
+		name: "roarr",
+		downloads: 17840039
+	},
+	{
+		name: "@dotenvx/primitives",
+		downloads: 17838444
+	},
+	{
+		name: "@smithy/chunked-blob-reader-native",
+		downloads: 17814598
+	},
+	{
+		name: "@sentry-internal/browser-utils",
+		downloads: 17788904
+	},
+	{
+		name: "select-hose",
+		downloads: 17786053
+	},
+	{
+		name: "@smithy/chunked-blob-reader",
+		downloads: 17777744
+	},
+	{
+		name: "typebox",
+		downloads: 17772062
+	},
+	{
+		name: "expo-file-system",
+		downloads: 17757183
+	},
+	{
+		name: "unbzip2-stream",
+		downloads: 17754970
+	},
+	{
+		name: "expo",
+		downloads: 17752001
+	},
+	{
+		name: "bcp-47-match",
+		downloads: 17735908
+	},
+	{
+		name: "@types/whatwg-url",
+		downloads: 17735122
+	},
+	{
+		name: "@commitlint/execute-rule",
+		downloads: 17723934
+	},
+	{
+		name: "babel-plugin-react-compiler",
+		downloads: 17723162
+	},
+	{
+		name: "spdy",
+		downloads: 17710336
+	},
+	{
+		name: "fbjs-css-vars",
+		downloads: 17703944
+	},
+	{
+		name: "@expo/cli",
+		downloads: 17696872
+	},
+	{
+		name: "@posthog/browser-common",
+		downloads: 17695517
+	},
+	{
+		name: "@types/web-bluetooth",
+		downloads: 17664746
+	},
+	{
+		name: "jquery",
+		downloads: 17653529
+	},
+	{
+		name: "spdy-transport",
+		downloads: 17652777
+	},
+	{
+		name: "yoga-layout",
+		downloads: 17647466
+	},
+	{
+		name: "pprof-format",
+		downloads: 17645244
+	},
+	{
+		name: "@one-ini/wasm",
+		downloads: 17635776
+	},
+	{
+		name: "@aws-sdk/lib-storage",
+		downloads: 17629258
+	},
+	{
+		name: "bonjour-service",
+		downloads: 17624170
+	},
+	{
+		name: "@acemir/cssom",
+		downloads: 17599773
+	},
+	{
+		name: "has",
+		downloads: 17588589
+	},
+	{
+		name: "eslint-plugin-jest",
+		downloads: 17539222
+	},
+	{
+		name: "babel-plugin-transform-flow-enums",
+		downloads: 17535403
+	},
+	{
+		name: "ulid",
+		downloads: 17506973
+	},
+	{
+		name: "is-relative",
+		downloads: 17499659
+	},
+	{
+		name: "tsconfig-paths-webpack-plugin",
+		downloads: 17490824
+	},
+	{
+		name: "@tanstack/react-query-devtools",
+		downloads: 17488858
+	},
+	{
+		name: "piscina",
+		downloads: 17487203
+	},
+	{
+		name: "@stoplight/types",
+		downloads: 17460855
+	},
+	{
+		name: "@oclif/core",
+		downloads: 17438276
+	},
+	{
+		name: "@azure/core-http-compat",
+		downloads: 17411402
+	},
+	{
+		name: "nice-try",
+		downloads: 17409081
+	},
+	{
+		name: "@types/nodemailer",
+		downloads: 17408255
+	},
+	{
+		name: "remeda",
+		downloads: 17400803
+	},
+	{
+		name: "react-native-safe-area-context",
+		downloads: 17389959
+	},
+	{
+		name: "get-value",
+		downloads: 17386571
+	},
+	{
+		name: "@types/validate-npm-package-name",
+		downloads: 17368318
+	},
+	{
+		name: "@tanstack/query-devtools",
+		downloads: 17362044
+	},
+	{
+		name: "array-back",
+		downloads: 17359219
+	},
+	{
+		name: "acorn-loose",
+		downloads: 17358732
+	},
+	{
+		name: "@expo/fingerprint",
+		downloads: 17345467
+	},
+	{
+		name: "@commitlint/config-validator",
+		downloads: 17344351
+	},
+	{
+		name: "@oxlint/binding-linux-x64-musl",
+		downloads: 17337604
+	},
+	{
+		name: "js-md4",
+		downloads: 17334314
+	},
+	{
+		name: "@sentry/nextjs",
+		downloads: 17330135
+	},
+	{
+		name: "ip-regex",
+		downloads: 17326423
+	},
+	{
+		name: "graphql-ws",
+		downloads: 17317284
+	},
+	{
+		name: "elliptic",
+		downloads: 17311760
+	},
+	{
+		name: "@astrojs/internal-helpers",
+		downloads: 17309038
+	},
+	{
+		name: "hermes-compiler",
+		downloads: 17290730
+	},
+	{
+		name: "is-absolute",
+		downloads: 17283431
+	},
+	{
+		name: "@csstools/media-query-list-parser",
+		downloads: 17277015
+	},
+	{
+		name: "parse-srcset",
+		downloads: 17272575
+	},
+	{
+		name: "pretty-error",
+		downloads: 17271932
+	},
+	{
+		name: "@expo/devcert",
+		downloads: 17271642
+	},
+	{
+		name: "mammoth",
+		downloads: 17257183
+	},
+	{
+		name: "@mdx-js/mdx",
+		downloads: 17203610
+	},
+	{
+		name: "expo-keep-awake",
+		downloads: 17198288
+	},
+	{
+		name: "expo-modules-core",
+		downloads: 17197683
+	},
+	{
+		name: "@babel/plugin-proposal-class-properties",
+		downloads: 17179902
+	},
+	{
+		name: "json-stringify-pretty-compact",
+		downloads: 17179827
+	},
+	{
+		name: "esm-env",
+		downloads: 17173947
+	},
+	{
+		name: "yjs",
+		downloads: 17164943
+	},
+	{
+		name: "errno",
+		downloads: 17152514
+	},
+	{
+		name: "@types/glob",
+		downloads: 17134415
+	},
+	{
+		name: "@types/minimist",
+		downloads: 17134226
+	},
+	{
+		name: "delegates",
+		downloads: 17110182
+	},
+	{
+		name: "parse-png",
+		downloads: 17103270
+	},
+	{
+		name: "esbuild-register",
+		downloads: 17090708
+	},
+	{
+		name: "@jsep-plugin/assignment",
+		downloads: 17087729
+	},
+	{
+		name: "title-case",
+		downloads: 17078852
+	},
+	{
+		name: "stable-hash-x",
+		downloads: 17077883
+	},
+	{
+		name: "better-sqlite3",
+		downloads: 17071366
+	},
+	{
+		name: "expo-asset",
+		downloads: 17062055
+	},
+	{
+		name: "dingbat-to-unicode",
+		downloads: 17053585
+	},
+	{
+		name: "@tiptap/extension-image",
+		downloads: 17049081
+	},
+	{
+		name: "gl-matrix",
+		downloads: 17031821
+	},
+	{
+		name: "heap-js",
+		downloads: 17026961
+	},
+	{
+		name: "eslint-import-context",
+		downloads: 17011603
+	},
+	{
+		name: "boolean",
+		downloads: 17009481
+	},
+	{
+		name: "@mapbox/point-geometry",
+		downloads: 17004186
+	},
+	{
+		name: "@commitlint/rules",
+		downloads: 17003456
+	},
+	{
+		name: "cfb",
+		downloads: 16982484
+	},
+	{
+		name: "@commitlint/parse",
+		downloads: 16975891
+	},
+	{
+		name: "@commitlint/is-ignored",
+		downloads: 16975015
+	},
+	{
+		name: "resolve-dir",
+		downloads: 16972867
+	},
+	{
+		name: "resolve-workspace-root",
+		downloads: 16970876
+	},
+	{
+		name: "emojilib",
+		downloads: 16965299
+	},
+	{
+		name: "lop",
+		downloads: 16939056
+	},
+	{
+		name: "ramda",
+		downloads: 16912710
+	},
+	{
+		name: "constant-case",
+		downloads: 16912392
+	},
+	{
+		name: "load-tsconfig",
+		downloads: 16909605
+	},
+	{
+		name: "aws4fetch",
+		downloads: 16899473
+	},
+	{
+		name: "@commitlint/message",
+		downloads: 16890547
+	},
+	{
+		name: "npm-registry-fetch",
+		downloads: 16890224
+	},
+	{
+		name: "@firebase/auth",
+		downloads: 16877884
+	},
+	{
+		name: "idb-keyval",
+		downloads: 16857344
+	},
+	{
+		name: "sockjs",
+		downloads: 16823415
+	},
+	{
+		name: "option",
+		downloads: 16820979
+	},
+	{
+		name: "arr-union",
+		downloads: 16814170
+	},
+	{
+		name: "react-stately",
+		downloads: 16812390
+	},
+	{
+		name: "expo-font",
+		downloads: 16807517
+	},
+	{
+		name: "@sentry/vercel-edge",
+		downloads: 16796196
+	},
+	{
+		name: "@mongodb-js/saslprep",
+		downloads: 16794782
+	},
+	{
+		name: "brorand",
+		downloads: 16785985
+	},
+	{
+		name: "mdast-util-math",
+		downloads: 16765378
+	},
+	{
+		name: "@typescript/typescript6",
+		downloads: 16764568
+	},
+	{
+		name: "@types/serve-index",
+		downloads: 16758539
+	},
+	{
+		name: "@commitlint/format",
+		downloads: 16731824
+	},
+	{
+		name: "source-map-loader",
+		downloads: 16723292
+	},
+	{
+		name: "ecc-jsbn",
+		downloads: 16713237
+	},
+	{
+		name: "duck",
+		downloads: 16698725
+	},
+	{
+		name: "codemirror",
+		downloads: 16695016
+	},
+	{
+		name: "croner",
+		downloads: 16693491
+	},
+	{
+		name: "ts-loader",
+		downloads: 16690831
+	},
+	{
+		name: "@types/prismjs",
+		downloads: 16682910
+	},
+	{
+		name: "nodemon",
+		downloads: 16680522
+	},
+	{
+		name: "onnxruntime-common",
+		downloads: 16678428
+	},
+	{
+		name: "@babel/helper-function-name",
+		downloads: 16672755
+	},
+	{
+		name: "unc-path-regex",
+		downloads: 16666818
+	},
+	{
+		name: "hast-util-to-estree",
+		downloads: 16639352
+	},
+	{
+		name: "pixelmatch",
+		downloads: 16638336
+	},
+	{
+		name: "minimalistic-crypto-utils",
+		downloads: 16635360
+	},
+	{
+		name: "@rolldown/binding-linux-arm64-gnu",
+		downloads: 16609326
+	},
+	{
+		name: "@commitlint/read",
+		downloads: 16591789
+	},
+	{
+		name: "is-unc-path",
+		downloads: 16590243
+	},
+	{
+		name: "@rushstack/eslint-patch",
+		downloads: 16590067
+	},
+	{
+		name: "@lezer/javascript",
+		downloads: 16588607
+	},
+	{
+		name: "@types/html-minifier-terser",
+		downloads: 16584964
+	},
+	{
+		name: "inline-style-prefixer",
+		downloads: 16584145
+	},
+	{
+		name: "cookie-parser",
+		downloads: 16582725
+	},
+	{
+		name: "babel-plugin-react-native-web",
+		downloads: 16576231
+	},
+	{
+		name: "eciesjs",
+		downloads: 16569421
+	},
+	{
+		name: "@jsep-plugin/regex",
+		downloads: 16555270
+	},
+	{
+		name: "path-case",
+		downloads: 16553822
+	},
+	{
+		name: "@commitlint/config-conventional",
+		downloads: 16545265
+	},
+	{
+		name: "neotraverse",
+		downloads: 16518116
+	},
+	{
+		name: "@commitlint/top-level",
+		downloads: 16515067
+	},
+	{
+		name: "@aws-sdk/dynamodb-codec",
+		downloads: 16513149
+	},
+	{
+		name: "strip-bom-string",
+		downloads: 16506357
+	},
+	{
+		name: "protocol-buffers-schema",
+		downloads: 16500606
+	},
+	{
+		name: "tinyclip",
+		downloads: 16497750
+	},
+	{
+		name: "@tiptap/extension-table",
+		downloads: 16494419
+	},
+	{
+		name: "@expo/sudo-prompt",
+		downloads: 16492336
+	},
+	{
+		name: "next-tick",
+		downloads: 16491312
+	},
+	{
+		name: "html-webpack-plugin",
+		downloads: 16487674
+	},
+	{
+		name: "codepage",
+		downloads: 16484617
+	},
+	{
+		name: "expo-server",
+		downloads: 16464638
+	},
+	{
+		name: "@opentelemetry/resource-detector-gcp",
+		downloads: 16460536
+	},
+	{
+		name: "unicode-emoji-modifier-base",
+		downloads: 16459900
+	},
+	{
+		name: "hmac-drbg",
+		downloads: 16450493
+	},
+	{
+		name: "@types/react-reconciler",
+		downloads: 16442178
+	},
+	{
+		name: "is-nan",
+		downloads: 16439608
+	},
+	{
+		name: "react-aria",
+		downloads: 16438613
+	},
+	{
+		name: "filenamify",
+		downloads: 16427734
+	},
+	{
+		name: "@types/sinonjs__fake-timers",
+		downloads: 16420642
+	},
+	{
+		name: "linebreak",
+		downloads: 16393195
+	},
+	{
+		name: "jsdoc-type-pratt-parser",
+		downloads: 16381518
+	},
+	{
+		name: "@firebase/app",
+		downloads: 16377366
+	},
+	{
+		name: "utila",
+		downloads: 16366135
+	},
+	{
+		name: "touch",
+		downloads: 16331847
+	},
+	{
+		name: "css-in-js-utils",
+		downloads: 16331307
+	},
+	{
+		name: "@svgr/plugin-svgo",
+		downloads: 16321529
+	},
+	{
+		name: "@sentry/babel-plugin-component-annotate",
+		downloads: 16320085
+	},
+	{
+		name: "@chevrotain/gast",
+		downloads: 16311880
+	},
+	{
+		name: "ssf",
+		downloads: 16240782
+	},
+	{
+		name: "import-from",
+		downloads: 16231456
+	},
+	{
+		name: "@mui/system",
+		downloads: 16217661
+	},
+	{
+		name: "change-case-all",
+		downloads: 16205053
+	},
+	{
+		name: "@npmcli/redact",
+		downloads: 16195263
+	},
+	{
+		name: "markdown-extensions",
+		downloads: 16186487
+	},
+	{
+		name: "has-ansi",
+		downloads: 16184602
+	},
+	{
+		name: "@ecies/ciphers",
+		downloads: 16177844
+	},
+	{
+		name: "header-case",
+		downloads: 16151036
+	},
+	{
+		name: "path-root",
+		downloads: 16147016
+	},
+	{
+		name: "d",
+		downloads: 16144265
+	},
+	{
+		name: "@expo/xcpretty",
+		downloads: 16143748
+	},
+	{
+		name: "@commitlint/to-lines",
+		downloads: 16136028
+	},
+	{
+		name: "@commitlint/cli",
+		downloads: 16128853
+	},
+	{
+		name: "compare-func",
+		downloads: 16127255
+	},
+	{
+		name: "sentry",
+		downloads: 16122602
+	},
+	{
+		name: "dom-converter",
+		downloads: 16119457
+	},
+	{
+		name: "@chevrotain/utils",
+		downloads: 16112565
+	},
+	{
+		name: "sanitize-filename",
+		downloads: 16103809
+	},
+	{
+		name: "node-html-parser",
+		downloads: 16102985
+	},
+	{
+		name: "@tanstack/start-plugin-core",
+		downloads: 16098418
+	},
+	{
+		name: "@anthropic-ai/claude-code",
+		downloads: 16097314
+	},
+	{
+		name: "@types/bonjour",
+		downloads: 16094534
+	},
+	{
+		name: "@tiptap/extension-placeholder",
+		downloads: 16083950
+	},
+	{
+		name: "@tanstack/start-client-core",
+		downloads: 16077464
+	},
+	{
+		name: "@expo/schema-utils",
+		downloads: 16075234
+	},
+	{
+		name: "renderkid",
+		downloads: 16063230
+	},
+	{
+		name: "sparse-bitfield",
+		downloads: 16059857
+	},
+	{
+		name: "sentence-case",
+		downloads: 16057650
+	},
+	{
+		name: "frac",
+		downloads: 16056667
+	},
+	{
+		name: "@opentelemetry/instrumentation-winston",
+		downloads: 16043067
+	},
+	{
+		name: "@chevrotain/cst-dts-gen",
+		downloads: 16034174
+	},
+	{
+		name: "swap-case",
+		downloads: 16022584
+	},
+	{
+		name: "@google-cloud/firestore",
+		downloads: 16022540
+	},
+	{
+		name: "pumpify",
+		downloads: 16022253
+	},
+	{
+		name: "react-native-screens",
+		downloads: 16016745
+	},
+	{
+		name: "@vitejs/plugin-vue",
+		downloads: 16013354
+	},
+	{
+		name: "yup",
+		downloads: 16012250
+	},
+	{
+		name: "remove-accents",
+		downloads: 16008291
+	},
+	{
+		name: "isomorphic.js",
+		downloads: 16007911
+	},
+	{
+		name: "puppeteer",
+		downloads: 15993959
+	},
+	{
+		name: "arch",
+		downloads: 15991536
+	},
+	{
+		name: "@vercel/cli-exec",
+		downloads: 15990821
+	},
+	{
+		name: "@expo/metro",
+		downloads: 15990817
+	},
+	{
+		name: "@opentelemetry/instrumentation-bunyan",
+		downloads: 15983328
+	},
+	{
+		name: "ox",
+		downloads: 15979085
+	},
+	{
+		name: "@isaacs/fs-minipass",
+		downloads: 15976517
+	},
+	{
+		name: "@opentelemetry/instrumentation-aws-sdk",
+		downloads: 15976298
+	},
+	{
+		name: "@mui/private-theming",
+		downloads: 15974668
+	},
+	{
+		name: "@graphql-tools/delegate",
+		downloads: 15970740
+	},
+	{
+		name: "react-native-is-edge-to-edge",
+		downloads: 15969672
+	},
+	{
+		name: "array-ify",
+		downloads: 15969291
+	},
+	{
+		name: "async-sema",
+		downloads: 15969011
+	},
+	{
+		name: "@cfworker/json-schema",
+		downloads: 15961754
+	},
+	{
+		name: "lodash.mergewith",
+		downloads: 15956590
+	},
+	{
+		name: "copy-to-clipboard",
+		downloads: 15946820
+	},
+	{
+		name: "firebase",
+		downloads: 15913885
+	},
+	{
+		name: "path-root-regex",
+		downloads: 15910248
+	},
+	{
+		name: "ultrahtml",
+		downloads: 15900981
+	},
+	{
+		name: "@internationalized/string",
+		downloads: 15900718
+	},
+	{
+		name: "@tanstack/react-start-client",
+		downloads: 15899435
+	},
+	{
+		name: "ignore-by-default",
+		downloads: 15898640
+	},
+	{
+		name: "@npmcli/node-gyp",
+		downloads: 15895793
+	},
+	{
+		name: "skin-tone",
+		downloads: 15886643
+	},
+	{
+		name: "es6-symbol",
+		downloads: 15884770
+	},
+	{
+		name: "@storybook/csf-plugin",
+		downloads: 15883992
+	},
+	{
+		name: "@tanstack/start-storage-context",
+		downloads: 15880942
+	},
+	{
+		name: "path-is-inside",
+		downloads: 15879992
+	},
+	{
+		name: "estree-util-attach-comments",
+		downloads: 15879739
+	},
+	{
+		name: "@tanstack/react-start-server",
+		downloads: 15878426
+	},
+	{
+		name: "@mapbox/vector-tile",
+		downloads: 15875780
+	},
+	{
+		name: "stream-json",
+		downloads: 15861965
+	},
+	{
+		name: "generic-pool",
+		downloads: 15855929
+	},
+	{
+		name: "memory-pager",
+		downloads: 15845444
+	},
+	{
+		name: "@commitlint/ensure",
+		downloads: 15843324
+	},
+	{
+		name: "bottleneck",
+		downloads: 15823189
+	},
+	{
+		name: "base-x",
+		downloads: 15821277
+	},
+	{
+		name: "@babel/helper-simple-access",
+		downloads: 15821184
+	},
+	{
+		name: "@maplibre/maplibre-gl-style-spec",
+		downloads: 15819168
+	},
+	{
+		name: "@tanstack/react-start",
+		downloads: 15814572
+	},
+	{
+		name: "@opentelemetry/resource-detector-azure",
+		downloads: 15811446
+	},
+	{
+		name: "lan-network",
+		downloads: 15808349
+	},
+	{
+		name: "qrcode.react",
+		downloads: 15807572
+	},
+	{
+		name: "@commitlint/lint",
+		downloads: 15804346
+	},
+	{
+		name: "@module-federation/sdk",
+		downloads: 15788295
+	},
+	{
+		name: "nx",
+		downloads: 15773321
+	},
+	{
+		name: "filename-reserved-regex",
+		downloads: 15763409
+	},
+	{
+		name: "@graphql-tools/executor-common",
+		downloads: 15749605
+	},
+	{
+		name: "@graphql-tools/batch-execute",
+		downloads: 15745099
+	},
+	{
+		name: "split",
+		downloads: 15743653
+	},
+	{
+		name: "libmime",
+		downloads: 15737021
+	},
+	{
+		name: "@tanstack/react-start-rsc",
+		downloads: 15736923
+	},
+	{
+		name: "@types/tedious",
+		downloads: 15731840
+	},
+	{
+		name: "@vue/language-core",
+		downloads: 15722036
+	},
+	{
+		name: "handle-thing",
+		downloads: 15720445
+	},
+	{
+		name: "stream-chain",
+		downloads: 15719208
+	},
+	{
+		name: "webpack-bundle-analyzer",
+		downloads: 15717197
+	},
+	{
+		name: "@mui/styled-engine",
+		downloads: 15716972
+	},
+	{
+		name: "@changesets/types",
+		downloads: 15710703
+	},
+	{
+		name: "@vitest/browser-playwright",
+		downloads: 15708992
+	},
+	{
+		name: "is-electron",
+		downloads: 15706823
+	},
+	{
+		name: "is-npm",
+		downloads: 15693106
+	},
+	{
+		name: "http-deceiver",
+		downloads: 15688539
+	},
+	{
+		name: "@firebase/app-compat",
+		downloads: 15687969
+	},
+	{
+		name: "@tanstack/start-server-core",
+		downloads: 15682981
+	},
+	{
+		name: "estree-util-build-jsx",
+		downloads: 15661255
+	},
+	{
+		name: "@codemirror/search",
+		downloads: 15651400
+	},
+	{
+		name: "pkg-up",
+		downloads: 15645269
+	},
+	{
+		name: "sade",
+		downloads: 15643235
+	},
+	{
+		name: "cli-progress",
+		downloads: 15641716
+	},
+	{
+		name: "@firebase/firestore-compat",
+		downloads: 15637043
+	},
+	{
+		name: "@types/connect-history-api-fallback",
+		downloads: 15628143
+	},
+	{
+		name: "@anthropic-ai/claude-agent-sdk-linux-x64",
+		downloads: 15626548
+	},
+	{
+		name: "@mapbox/tiny-sdf",
+		downloads: 15622610
+	},
+	{
+		name: "@types/bun",
+		downloads: 15608194
+	},
+	{
+		name: "assign-symbols",
+		downloads: 15606762
+	},
+	{
+		name: "@npmcli/run-script",
+		downloads: 15602689
+	},
+	{
+		name: "@firebase/installations",
+		downloads: 15570926
+	},
+	{
+		name: "parse-filepath",
+		downloads: 15565607
+	},
+	{
+		name: "@npmcli/installed-package-contents",
+		downloads: 15552825
+	},
+	{
+		name: "dfa",
+		downloads: 15543896
+	},
+	{
+		name: "@oxc-parser/binding-linux-arm64-gnu",
+		downloads: 15542427
+	},
+	{
+		name: "es6-iterator",
+		downloads: 15525843
+	},
+	{
+		name: "xml-js",
+		downloads: 15524977
+	},
+	{
+		name: "resolve-protobuf-schema",
+		downloads: 15524151
+	},
+	{
+		name: "@firebase/remote-config",
+		downloads: 15522565
+	},
+	{
+		name: "minimist-options",
+		downloads: 15520593
+	},
+	{
+		name: "@firebase/storage",
+		downloads: 15507949
+	},
+	{
+		name: "@simple-libs/stream-utils",
+		downloads: 15486405
+	},
+	{
+		name: "@graphql-tools/wrap",
+		downloads: 15457115
+	},
+	{
+		name: "undefsafe",
+		downloads: 15439952
+	},
+	{
+		name: "@napi-rs/nice",
+		downloads: 15438270
+	},
+	{
+		name: "copy-webpack-plugin",
+		downloads: 15429572
+	},
+	{
+		name: "@graphql-tools/url-loader",
+		downloads: 15414207
+	},
+	{
+		name: "@oslojs/encoding",
+		downloads: 15408557
+	},
+	{
+		name: "@electric-sql/pglite-tools",
+		downloads: 15396293
+	},
+	{
+		name: "@kurkle/color",
+		downloads: 15371555
+	},
+	{
+		name: "estree-util-to-js",
+		downloads: 15365597
+	},
+	{
+		name: "arr-diff",
+		downloads: 15362938
+	},
+	{
+		name: "@aws-sdk/client-cognito-identity",
+		downloads: 15340463
+	},
+	{
+		name: "pacote",
+		downloads: 15326014
+	},
+	{
+		name: "@firebase/auth-types",
+		downloads: 15321309
+	},
+	{
+		name: "bintrees",
+		downloads: 15305364
+	},
+	{
+		name: "atob",
+		downloads: 15303818
+	},
+	{
+		name: "word",
+		downloads: 15293277
+	},
+	{
+		name: "@firebase/remote-config-types",
+		downloads: 15291039
+	},
+	{
+		name: "@codemirror/lang-javascript",
+		downloads: 15289751
+	},
+	{
+		name: "@firebase/firestore-types",
+		downloads: 15289094
+	},
+	{
+		name: "colorjs.io",
+		downloads: 15276243
+	},
+	{
+		name: "@firebase/auth-compat",
+		downloads: 15270338
+	},
+	{
+		name: "@types/sockjs",
+		downloads: 15269582
+	},
+	{
+		name: "flru",
+		downloads: 15262848
+	},
+	{
+		name: "confusing-browser-globals",
+		downloads: 15260190
+	},
+	{
+		name: "@mui/material",
+		downloads: 15259932
+	},
+	{
+		name: "@expo/devtools",
+		downloads: 15259552
+	},
+	{
+		name: "@dnd-kit/modifiers",
+		downloads: 15249168
+	},
+	{
+		name: "temp",
+		downloads: 15241600
+	},
+	{
+		name: "toggle-selection",
+		downloads: 15236118
+	},
+	{
+		name: "capital-case",
+		downloads: 15213804
+	},
+	{
+		name: "es5-ext",
+		downloads: 15211889
+	},
+	{
+		name: "@firebase/storage-types",
+		downloads: 15211115
+	},
+	{
+		name: "hls.js",
+		downloads: 15210995
+	},
+	{
+		name: "@firebase/analytics-types",
+		downloads: 15206345
+	},
+	{
+		name: "agent-cli-detector",
+		downloads: 15206245
+	},
+	{
+		name: "@firebase/app-check",
+		downloads: 15205154
+	},
+	{
+		name: "@types/react-test-renderer",
+		downloads: 15200138
+	},
+	{
+		name: "@firebase/installations-types",
+		downloads: 15183584
+	},
+	{
+		name: "typical",
+		downloads: 15176720
+	},
+	{
+		name: "@babel/runtime-corejs3",
+		downloads: 15176262
+	},
+	{
+		name: "tdigest",
+		downloads: 15167045
+	},
+	{
+		name: "@azure/storage-blob",
+		downloads: 15166068
+	},
+	{
+		name: "cross-inspect",
+		downloads: 15164350
+	},
+	{
+		name: "isomorphic-fetch",
+		downloads: 15160962
+	},
+	{
+		name: "@rollup/plugin-babel",
+		downloads: 15159263
+	},
+	{
+		name: "@azure/core-xml",
+		downloads: 15159151
+	},
+	{
+		name: "@graphql-tools/executor",
+		downloads: 15156341
+	},
+	{
+		name: "utility-types",
+		downloads: 15127877
+	},
+	{
+		name: "@firebase/messaging-compat",
+		downloads: 15127480
+	},
+	{
+		name: "react-native-reanimated",
+		downloads: 15125484
+	},
+	{
+		name: "dd-trace",
+		downloads: 15121995
+	},
+	{
+		name: "@nestjs/testing",
+		downloads: 15119073
+	},
+	{
+		name: "@firebase/messaging-interop-types",
+		downloads: 15112703
+	},
+	{
+		name: "styled-components",
+		downloads: 15111835
+	},
+	{
+		name: "@firebase/firestore",
+		downloads: 15108328
+	},
+	{
+		name: "@firebase/app-check-compat",
+		downloads: 15095664
+	},
+	{
+		name: "@firebase/app-check-types",
+		downloads: 15084542
+	},
+	{
+		name: "@firebase/performance-types",
+		downloads: 15082643
+	},
+	{
+		name: "common-path-prefix",
+		downloads: 15077047
+	},
+	{
+		name: "quickjs-wasi",
+		downloads: 15074128
+	},
+	{
+		name: "warn-once",
+		downloads: 15070118
+	},
+	{
+		name: "truncate-utf8-bytes",
+		downloads: 15043265
+	},
+	{
+		name: "scroll-into-view-if-needed",
+		downloads: 15041913
+	},
+	{
+		name: "@firebase/performance-compat",
+		downloads: 15040282
+	},
+	{
+		name: "@graphql-tools/executor-http",
+		downloads: 15033556
+	},
+	{
+		name: "utf8-byte-length",
+		downloads: 15011999
+	},
+	{
+		name: "cipher-base",
+		downloads: 15009400
+	},
+	{
+		name: "@vercel/functions",
+		downloads: 15008379
+	},
+	{
+		name: "@lezer/common",
+		downloads: 15003399
+	},
+	{
+		name: "@firebase/installations-compat",
+		downloads: 14999901
+	},
+	{
+		name: "toposort",
+		downloads: 14996968
+	},
+	{
+		name: "alien-signals",
+		downloads: 14984768
+	},
+	{
+		name: "seek-bzip",
+		downloads: 14984236
+	},
+	{
+		name: "@firebase/analytics",
+		downloads: 14967696
+	},
+	{
+		name: "workerpool",
+		downloads: 14956226
+	},
+	{
+		name: "simple-git",
+		downloads: 14944317
+	},
+	{
+		name: "xlsx",
+		downloads: 14940664
+	},
+	{
+		name: "sourcemap-codec",
+		downloads: 14937253
+	},
+	{
+		name: "mocha",
+		downloads: 14937201
+	},
+	{
+		name: "react-native-gesture-handler",
+		downloads: 14917912
+	},
+	{
+		name: "@lezer/lr",
+		downloads: 14913789
+	},
+	{
+		name: "@img/sharp-libvips-linux-arm64",
+		downloads: 14912666
+	},
+	{
+		name: "stylelint",
+		downloads: 14898796
+	},
+	{
+		name: "bare-buffer",
+		downloads: 14876524
+	},
+	{
+		name: "estree-util-scope",
+		downloads: 14876496
+	},
+	{
+		name: "isows",
+		downloads: 14863974
+	},
+	{
+		name: "ext",
+		downloads: 14862975
+	},
+	{
+		name: "decamelize-keys",
+		downloads: 14858784
+	},
+	{
+		name: "esast-util-from-js",
+		downloads: 14851747
+	},
+	{
+		name: "recma-jsx",
+		downloads: 14850965
+	},
+	{
+		name: "@mui/core-downloads-tracker",
+		downloads: 14838577
+	},
+	{
+		name: "monaco-editor",
+		downloads: 14837474
+	},
+	{
+		name: "recma-stringify",
+		downloads: 14837373
+	},
+	{
+		name: "recma-parse",
+		downloads: 14837315
+	},
+	{
+		name: "@datadog/native-metrics",
+		downloads: 14834796
+	},
+	{
+		name: "@sentry/utils",
+		downloads: 14832381
+	},
+	{
+		name: "recma-build-jsx",
+		downloads: 14831026
+	},
+	{
+		name: "pstree.remy",
+		downloads: 14827248
+	},
+	{
+		name: "@esbuild/darwin-x64",
+		downloads: 14822880
+	},
+	{
+		name: "property-expr",
+		downloads: 14818153
+	},
+	{
+		name: "package-json",
+		downloads: 14815365
+	},
+	{
+		name: "@graphql-tools/relay-operation-optimizer",
+		downloads: 14814921
+	},
+	{
+		name: "@datadog/native-appsec",
+		downloads: 14810435
+	},
+	{
+		name: "hast-util-from-dom",
+		downloads: 14808344
+	},
+	{
+		name: "@firebase/messaging",
+		downloads: 14807758
+	},
+	{
+		name: "@vercel/nft",
+		downloads: 14803042
+	},
+	{
+		name: "@sigstore/protobuf-specs",
+		downloads: 14801783
+	},
+	{
+		name: "launder",
+		downloads: 14786284
+	},
+	{
+		name: "wmf",
+		downloads: 14779489
+	},
+	{
+		name: "@graphql-tools/executor-graphql-ws",
+		downloads: 14777616
+	},
+	{
+		name: "restructure",
+		downloads: 14769446
+	},
+	{
+		name: "section-matter",
+		downloads: 14763262
+	},
+	{
+		name: "@datadog/native-iast-taint-tracking",
+		downloads: 14748477
+	},
+	{
+		name: "@scalar/helpers",
+		downloads: 14742074
+	},
+	{
+		name: "gray-matter",
+		downloads: 14741026
+	},
+	{
+		name: "pupa",
+		downloads: 14734351
+	},
+	{
+		name: "httpxy",
+		downloads: 14727471
+	},
+	{
+		name: "@module-federation/runtime",
+		downloads: 14718441
+	},
+	{
+		name: "ripemd160",
+		downloads: 14714003
+	},
+	{
+		name: "less",
+		downloads: 14713751
+	},
+	{
+		name: "@webgpu/types",
+		downloads: 14707054
+	},
+	{
+		name: "@expo/log-box",
+		downloads: 14691950
+	},
+	{
+		name: "@firebase/functions-compat",
+		downloads: 14689059
+	},
+	{
+		name: "@firebase/storage-compat",
+		downloads: 14684058
+	},
+	{
+		name: "use-latest-callback",
+		downloads: 14677987
+	},
+	{
+		name: "@firebase/functions",
+		downloads: 14676773
+	},
+	{
+		name: "event-emitter",
+		downloads: 14657856
+	},
+	{
+		name: "@firebase/performance",
+		downloads: 14654046
+	},
+	{
+		name: "@mixmark-io/domino",
+		downloads: 14645531
+	},
+	{
+		name: "@opentelemetry/instrumentation-socket.io",
+		downloads: 14644792
+	},
+	{
+		name: "semver-regex",
+		downloads: 14618312
+	},
+	{
+		name: "@opentelemetry/instrumentation-net",
+		downloads: 14617236
+	},
+	{
+		name: "history",
+		downloads: 14609415
+	},
+	{
+		name: "@tanstack/start-fn-stubs",
+		downloads: 14599842
+	},
+	{
+		name: "@nestjs/schematics",
+		downloads: 14594517
+	},
+	{
+		name: "hard-rejection",
+		downloads: 14590679
+	},
+	{
+		name: "@rollup/rollup-linux-arm64-gnu",
+		downloads: 14588809
+	},
+	{
+		name: "@babel/helper-environment-visitor",
+		downloads: 14577929
+	},
+	{
+		name: "@opentelemetry/resource-detector-container",
+		downloads: 14568311
+	},
+	{
+		name: "oauth-sign",
+		downloads: 14562412
+	},
+	{
+		name: "@aws-sdk/crc64-nvme",
+		downloads: 14558192
+	},
+	{
+		name: "del",
+		downloads: 14554223
+	},
+	{
+		name: "prr",
+		downloads: 14540646
+	},
+	{
+		name: "chalk-template",
+		downloads: 14524131
+	},
+	{
+		name: "@types/katex",
+		downloads: 14519057
+	},
+	{
+		name: "@firebase/data-connect",
+		downloads: 14515387
+	},
+	{
+		name: "pbkdf2",
+		downloads: 14512414
+	},
+	{
+		name: "remark-math",
+		downloads: 14509837
+	},
+	{
+		name: "react-native-worklets",
+		downloads: 14492211
+	},
+	{
+		name: "react-freeze",
+		downloads: 14491828
+	},
+	{
+		name: "@sentry/bundler-plugin-core",
+		downloads: 14490116
+	},
+	{
+		name: "preact-render-to-string",
+		downloads: 14488613
+	},
+	{
+		name: "@opentelemetry/instrumentation-runtime-node",
+		downloads: 14487478
+	},
+	{
+		name: "@opentelemetry/instrumentation-pino",
+		downloads: 14481710
+	},
+	{
+		name: "@opentelemetry/resource-detector-aws",
+		downloads: 14464300
+	},
+	{
+		name: "web-worker",
+		downloads: 14463579
+	},
+	{
+		name: "@firebase/analytics-compat",
+		downloads: 14457027
+	},
+	{
+		name: "@tufjs/models",
+		downloads: 14454452
+	},
+	{
+		name: "@types/multer",
+		downloads: 14437551
+	},
+	{
+		name: "firebase-admin",
+		downloads: 14432535
+	},
+	{
+		name: "tuf-js",
+		downloads: 14428426
+	},
+	{
+		name: "encoding-japanese",
+		downloads: 14420892
+	},
+	{
+		name: "webpack-node-externals",
+		downloads: 14418268
+	},
+	{
+		name: "@sigstore/tuf",
+		downloads: 14418182
+	},
+	{
+		name: "date-fns-tz",
+		downloads: 14409614
+	},
+	{
+		name: "@aws-sdk/client-ssm",
+		downloads: 14407956
+	},
+	{
+		name: "@ai-sdk/google",
+		downloads: 14405888
+	},
+	{
+		name: "@nestjs/mapped-types",
+		downloads: 14405380
+	},
+	{
+		name: "@scure/bip39",
+		downloads: 14397771
+	},
+	{
+		name: "ts-toolbelt",
+		downloads: 14394020
+	},
+	{
+		name: "@expo/router-server",
+		downloads: 14387529
+	},
+	{
+		name: "dc-polyfill",
+		downloads: 14376772
+	},
+	{
+		name: "semver-diff",
+		downloads: 14366241
+	},
+	{
+		name: "@opentelemetry/instrumentation-restify",
+		downloads: 14359712
+	},
+	{
+		name: "@mapbox/jsonlint-lines-primitives",
+		downloads: 14356866
+	},
+	{
+		name: "hpagent",
+		downloads: 14350522
+	},
+	{
+		name: "@types/phoenix",
+		downloads: 14348504
+	},
+	{
+		name: "@sigstore/bundle",
+		downloads: 14346351
+	},
+	{
+		name: "@firebase/webchannel-wrapper",
+		downloads: 14334369
+	},
+	{
+		name: "bullmq",
+		downloads: 14312866
+	},
+	{
+		name: "@opentelemetry/instrumentation-cassandra-driver",
+		downloads: 14311066
+	},
+	{
+		name: "sigstore",
+		downloads: 14310229
+	},
+	{
+		name: "known-css-properties",
+		downloads: 14283093
+	},
+	{
+		name: "@fontsource-variable/inter",
+		downloads: 14280548
+	},
+	{
+		name: "expo-linking",
+		downloads: 14274974
+	},
+	{
+		name: "esniff",
+		downloads: 14273178
+	},
+	{
+		name: "smob",
+		downloads: 14271066
+	},
+	{
+		name: "@datadog/libdatadog",
+		downloads: 14264603
+	},
+	{
+		name: "@oxlint/plugins",
+		downloads: 14257780
+	},
+	{
+		name: "@graphql-tools/optimize",
+		downloads: 14252716
+	},
+	{
+		name: "opentracing",
+		downloads: 14237174
+	},
+	{
+		name: "stackback",
+		downloads: 14213680
+	},
+	{
+		name: "polished",
+		downloads: 14207958
+	},
+	{
+		name: "@firebase/functions-types",
+		downloads: 14182866
+	},
+	{
+		name: "split-string",
+		downloads: 14176506
+	},
+	{
+		name: "@codemirror/view",
+		downloads: 14165773
+	},
+	{
+		name: "@lezer/json",
+		downloads: 14151944
+	},
+	{
+		name: "@opentelemetry/instrumentation-aws-lambda",
+		downloads: 14141041
+	},
+	{
+		name: "seedrandom",
+		downloads: 14140442
+	},
+	{
+		name: "lightningcss-linux-arm64-musl",
+		downloads: 14138411
+	},
+	{
+		name: "rehype-recma",
+		downloads: 14131886
+	},
+	{
+		name: "esast-util-from-estree",
+		downloads: 14131705
+	},
+	{
+		name: "@rollup/plugin-terser",
+		downloads: 14119573
+	},
+	{
+		name: "@opentelemetry/instrumentation-router",
+		downloads: 14117312
+	},
+	{
+		name: "@opentelemetry/sdk-trace-web",
+		downloads: 14115042
+	},
+	{
+		name: "prettier-plugin-tailwindcss",
+		downloads: 14101592
+	},
+	{
+		name: "@sentry/webpack-plugin",
+		downloads: 14101143
+	},
+	{
+		name: "@graphql-tools/graphql-tag-pluck",
+		downloads: 14096519
+	},
+	{
+		name: "expo-status-bar",
+		downloads: 14094103
+	},
+	{
+		name: "@graphql-tools/load",
+		downloads: 14093447
+	},
+	{
+		name: "@lezer/html",
+		downloads: 14075096
+	},
+	{
+		name: "promise-inflight",
+		downloads: 14073878
+	},
+	{
+		name: "@types/node-forge",
+		downloads: 14073624
+	},
+	{
+		name: "@sigstore/sign",
+		downloads: 14056823
+	},
+	{
+		name: "postcss-media-query-parser",
+		downloads: 14056741
+	},
+	{
+		name: "web-push",
+		downloads: 14051404
+	},
+	{
+		name: "@fastify/deepmerge",
+		downloads: 14040933
+	},
+	{
+		name: "findup-sync",
+		downloads: 14033689
+	},
+	{
+		name: "@opentelemetry/instrumentation-dns",
+		downloads: 14019322
+	},
+	{
+		name: "@codemirror/lang-css",
+		downloads: 13998421
+	},
+	{
+		name: "@firebase/remote-config-compat",
+		downloads: 13994235
+	},
+	{
+		name: "@types/papaparse",
+		downloads: 13989059
+	},
+	{
+		name: "@sigstore/core",
+		downloads: 13988729
+	},
+	{
+		name: "yarn",
+		downloads: 13967247
+	},
+	{
+		name: "@opentelemetry/instrumentation-memcached",
+		downloads: 13952240
+	},
+	{
+		name: "create-hash",
+		downloads: 13951535
+	},
+	{
+		name: "@balena/dockerignore",
+		downloads: 13951515
+	},
+	{
+		name: "stat-mode",
+		downloads: 13944375
+	},
+	{
+		name: "@stripe/react-stripe-js",
+		downloads: 13940045
+	},
+	{
+		name: "murmurhash-js",
+		downloads: 13938360
+	},
+	{
+		name: "dockerode",
+		downloads: 13933383
+	},
+	{
+		name: "@module-federation/error-codes",
+		downloads: 13933103
+	},
+	{
+		name: "@ai-sdk/react",
+		downloads: 13922549
+	},
+	{
+		name: "@img/sharp-linux-arm64",
+		downloads: 13916111
+	},
+	{
+		name: "railroad-diagrams",
+		downloads: 13889204
+	},
+	{
+		name: "find-versions",
+		downloads: 13863449
+	},
+	{
+		name: "multitars",
+		downloads: 13856090
+	},
+	{
+		name: "@sentry/server-runtime-injection",
+		downloads: 13855263
+	},
+	{
+		name: "react-native-svg",
+		downloads: 13834444
+	},
+	{
+		name: "@expo/local-build-cache-provider",
+		downloads: 13829367
+	},
+	{
+		name: "jsonstream",
+		downloads: 13814010
+	},
+	{
+		name: "@chevrotain/regexp-to-ast",
+		downloads: 13807976
+	},
+	{
+		name: "q",
+		downloads: 13802043
+	},
+	{
+		name: "workbox-core",
+		downloads: 13797104
+	},
+	{
+		name: "varint",
+		downloads: 13795797
+	},
+	{
+		name: "fetchdts",
+		downloads: 13782908
+	},
+	{
+		name: "@turf/invariant",
+		downloads: 13779980
+	},
+	{
+		name: "crypto-browserify",
+		downloads: 13778447
+	},
+	{
+		name: "exit-hook",
+		downloads: 13773276
+	},
+	{
+		name: "request",
+		downloads: 13770951
+	},
+	{
+		name: "@sigstore/verify",
+		downloads: 13769375
+	},
+	{
+		name: "fast-json-patch",
+		downloads: 13757014
+	},
+	{
+		name: "refractor",
+		downloads: 13755361
+	},
+	{
+		name: "micromark-extension-directive",
+		downloads: 13755181
+	},
+	{
+		name: "dnssd-advertise",
+		downloads: 13743692
+	},
+	{
+		name: "@module-federation/runtime-core",
+		downloads: 13717020
+	},
+	{
+		name: "@tiptap/suggestion",
+		downloads: 13711003
+	},
+	{
+		name: "har-validator",
+		downloads: 13708042
+	},
+	{
+		name: "scule",
+		downloads: 13695675
+	},
+	{
+		name: "@zkochan/js-yaml",
+		downloads: 13690652
+	},
+	{
+		name: "fast-redact",
+		downloads: 13685325
+	},
+	{
+		name: "@datadog/wasm-js-rewriter",
+		downloads: 13679981
+	},
+	{
+		name: "sync-fetch",
+		downloads: 13679205
+	},
+	{
+		name: "bs58",
+		downloads: 13677822
+	},
+	{
+		name: "@biomejs/cli-linux-x64-musl",
+		downloads: 13660939
+	},
+	{
+		name: "@ardatan/relay-compiler",
+		downloads: 13658203
+	},
+	{
+		name: "html-to-image",
+		downloads: 13648590
+	},
+	{
+		name: "@opentelemetry/auto-instrumentations-node",
+		downloads: 13647812
+	},
+	{
+		name: "docker-modem",
+		downloads: 13641793
+	},
+	{
+		name: "@scure/bip32",
+		downloads: 13635675
+	},
+	{
+		name: "@react-native/metro-babel-transformer",
+		downloads: 13625751
+	},
+	{
+		name: "throttle-debounce",
+		downloads: 13623197
+	},
+	{
+		name: "@react-native/assets-registry",
+		downloads: 13591641
+	},
+	{
+		name: "@solana/errors",
+		downloads: 13588645
+	},
+	{
+		name: "hasha",
+		downloads: 13577632
+	},
+	{
+		name: "regexpp",
+		downloads: 13569513
+	},
+	{
+		name: "@graphql-tools/graphql-file-loader",
+		downloads: 13551665
+	},
+	{
+		name: "@astrojs/prism",
+		downloads: 13542204
+	},
+	{
+		name: "pinkie-promise",
+		downloads: 13535054
+	},
+	{
+		name: "@graphql-tools/import",
+		downloads: 13534630
+	},
+	{
+		name: "bundle-require",
+		downloads: 13526712
+	},
+	{
+		name: "@types/google.maps",
+		downloads: 13513265
+	},
+	{
+		name: "vue-demi",
+		downloads: 13506458
+	},
+	{
+		name: "unpdf",
+		downloads: 13502908
+	},
+	{
+		name: "@opentelemetry/resource-detector-alibaba-cloud",
+		downloads: 13492772
+	},
+	{
+		name: "wait-on",
+		downloads: 13483952
+	},
+	{
+		name: "@expo/metro-runtime",
+		downloads: 13481515
+	},
+	{
+		name: "@opentelemetry/instrumentation-cucumber",
+		downloads: 13480721
+	},
+	{
+		name: "cli-highlight",
+		downloads: 13478153
+	},
+	{
+		name: "googleapis",
+		downloads: 13450986
+	},
+	{
+		name: "probe-image-size",
+		downloads: 13449846
+	},
+	{
+		name: "@vue/devtools-kit",
+		downloads: 13449425
+	},
+	{
+		name: "electron",
+		downloads: 13444097
+	},
+	{
+		name: "@envelop/instrumentation",
+		downloads: 13435769
+	},
+	{
+		name: "@kwsites/promise-deferred",
+		downloads: 13425538
+	},
+	{
+		name: "svg-tags",
+		downloads: 13420458
+	},
+	{
+		name: "har-schema",
+		downloads: 13416087
+	},
+	{
+		name: "unplugin-utils",
+		downloads: 13415749
+	},
+	{
+		name: "array-unique",
+		downloads: 13415150
+	},
+	{
+		name: "sponge-case",
+		downloads: 13414817
+	},
+	{
+		name: "@capsizecss/unpack",
+		downloads: 13405246
+	},
+	{
+		name: "sinon",
+		downloads: 13401405
+	},
+	{
+		name: "@tufjs/canonical-json",
+		downloads: 13392119
+	},
+	{
+		name: "libqp",
+		downloads: 13391255
+	},
+	{
+		name: "toqr",
+		downloads: 13390492
+	},
+	{
+		name: "@nuxt/kit",
+		downloads: 13389560
+	},
+	{
+		name: "request-light",
+		downloads: 13375731
+	},
+	{
+		name: "@azure-rest/core-client",
+		downloads: 13367227
+	},
+	{
+		name: "react-textarea-autosize",
+		downloads: 13367188
+	},
+	{
+		name: "discontinuous-range",
+		downloads: 13342197
+	},
+	{
+		name: "expo-modules-jsi",
+		downloads: 13341810
+	},
+	{
+		name: "typedarray.prototype.slice",
+		downloads: 13329745
+	},
+	{
+		name: "@anthropic-ai/claude-code-linux-x64",
+		downloads: 13322173
+	},
+	{
+		name: "csv-stringify",
+		downloads: 13304433
+	},
+	{
+		name: "styleq",
+		downloads: 13267144
+	},
+	{
+		name: "cosmiconfig-typescript-loader",
+		downloads: 13252735
+	},
+	{
+		name: "@ai-sdk/openai-compatible",
+		downloads: 13236400
+	},
+	{
+		name: "@azure/core-process",
+		downloads: 13226395
+	},
+	{
+		name: "tsup",
+		downloads: 13222792
+	},
+	{
+		name: "eslint-plugin-unused-imports",
+		downloads: 13218053
+	},
+	{
+		name: "@earendil-works/pi-ai",
+		downloads: 13205097
+	},
+	{
+		name: "fake-indexeddb",
+		downloads: 13200328
+	},
+	{
+		name: "standard-navigation",
+		downloads: 13195275
+	},
+	{
+		name: "rehype-stringify",
+		downloads: 13191383
+	},
+	{
+		name: "@leichtgewicht/ip-codec",
+		downloads: 13188791
+	},
+	{
+		name: "@electric-sql/pglite-socket",
+		downloads: 13185870
+	},
+	{
+		name: "vue-router",
+		downloads: 13174691
+	},
+	{
+		name: "parse-svg-path",
+		downloads: 13156798
+	},
+	{
+		name: "js-tiktoken",
+		downloads: 13156636
+	},
+	{
+		name: "strip-comments",
+		downloads: 13155142
+	},
+	{
+		name: "constants-browserify",
+		downloads: 13151738
+	},
+	{
+		name: "@hapi/address",
+		downloads: 13145579
+	},
+	{
+		name: "split-ca",
+		downloads: 13145080
+	},
+	{
+		name: "workbox-routing",
+		downloads: 13144870
+	},
+	{
+		name: "miller-rabin",
+		downloads: 13132479
+	},
+	{
+		name: "unfetch",
+		downloads: 13132142
+	},
+	{
+		name: "@simplewebauthn/server",
+		downloads: 13114043
+	},
+	{
+		name: "pdf-parse",
+		downloads: 13111227
+	},
+	{
+		name: "nearley",
+		downloads: 13104834
+	},
+	{
+		name: "platform",
+		downloads: 13103374
+	},
+	{
+		name: "@dual-bundle/import-meta-resolve",
+		downloads: 13086400
+	},
+	{
+		name: "byline",
+		downloads: 13085448
+	},
+	{
+		name: "@types/dockerode",
+		downloads: 13080096
+	},
+	{
+		name: "@expo/metro-file-map",
+		downloads: 13061250
+	},
+	{
+		name: "@firebase/ai",
+		downloads: 13034677
+	},
+	{
+		name: "solid-js",
+		downloads: 13029718
+	},
+	{
+		name: "is-builtin-module",
+		downloads: 13012481
+	},
+	{
+		name: "use-latest",
+		downloads: 13002642
+	},
+	{
+		name: "@graphql-tools/code-file-loader",
+		downloads: 12996287
+	},
+	{
+		name: "@expo/dom-webview",
+		downloads: 12995077
+	},
+	{
+		name: "source-map-resolve",
+		downloads: 12994135
+	},
+	{
+		name: "function-timeout",
+		downloads: 12990711
+	},
+	{
+		name: "@graphql-codegen/typescript",
+		downloads: 12988861
+	},
+	{
+		name: "object.pick",
+		downloads: 12973139
+	},
+	{
+		name: "builtins",
+		downloads: 12967293
+	},
+	{
+		name: "parse-node-version",
+		downloads: 12960869
+	},
+	{
+		name: "harmony-reflect",
+		downloads: 12958249
+	},
+	{
+		name: "@prisma/driver-adapter-utils",
+		downloads: 12955021
+	},
+	{
+		name: "hast-util-from-html-isomorphic",
+		downloads: 12954612
+	},
+	{
+		name: "super-regex",
+		downloads: 12954004
+	},
+	{
+		name: "fetch-nodeshim",
+		downloads: 12951049
+	},
+	{
+		name: "detect-port",
+		downloads: 12949028
+	},
+	{
+		name: "@babel/plugin-proposal-object-rest-spread",
+		downloads: 12946949
+	},
+	{
+		name: "is-path-cwd",
+		downloads: 12945952
+	},
+	{
+		name: "lodash.startcase",
+		downloads: 12934362
+	},
+	{
+		name: "stream-http",
+		downloads: 12927397
+	},
+	{
+		name: "@google-cloud/common",
+		downloads: 12920625
+	},
+	{
+		name: "mdast-util-definitions",
+		downloads: 12917272
+	},
+	{
+		name: "retext-smartypants",
+		downloads: 12902883
+	},
+	{
+		name: "@iarna/toml",
+		downloads: 12895478
+	},
+	{
+		name: "@csstools/selector-resolve-nested",
+		downloads: 12894180
+	},
+	{
+		name: "@types/sanitize-html",
+		downloads: 12871229
+	},
+	{
+		name: "union-value",
+		downloads: 12870981
+	},
+	{
+		name: "@jest/environment-jsdom-abstract",
+		downloads: 12865890
+	},
+	{
+		name: "workbox-precaching",
+		downloads: 12864251
+	},
+	{
+		name: "webpack-cli",
+		downloads: 12863017
+	},
+	{
+		name: "unixify",
+		downloads: 12861901
+	},
+	{
+		name: "astro",
+		downloads: 12860145
+	},
+	{
+		name: "webcrypto-core",
+		downloads: 12856219
+	},
+	{
+		name: "@angular-devkit/schematics-cli",
+		downloads: 12855722
+	},
+	{
+		name: "@napi-rs/nice-linux-x64-gnu",
+		downloads: 12848261
+	},
+	{
+		name: "@supabase/ssr",
+		downloads: 12844617
+	},
+	{
+		name: "@tiptap/extension-text-style",
+		downloads: 12840918
+	},
+	{
+		name: "react-test-renderer",
+		downloads: 12836721
+	},
+	{
+		name: "@prisma/instrumentation",
+		downloads: 12817463
+	},
+	{
+		name: "git-raw-commits",
+		downloads: 12815323
+	},
+	{
+		name: "@types/esrecurse",
+		downloads: 12805649
+	},
+	{
+		name: "@rspack/binding",
+		downloads: 12797699
+	},
+	{
+		name: "workbox-window",
+		downloads: 12791559
+	},
+	{
+		name: "fontkitten",
+		downloads: 12782482
+	},
+	{
+		name: "@actions/github",
+		downloads: 12782466
+	},
+	{
+		name: "@expo/inline-modules",
+		downloads: 12773852
+	},
+	{
+		name: "@aws-sdk/client-kms",
+		downloads: 12769686
+	},
+	{
+		name: "@esbuild/win32-arm64",
+		downloads: 12768353
+	},
+	{
+		name: "docx",
+		downloads: 12766288
+	},
+	{
+		name: "micromark-extension-frontmatter",
+		downloads: 12757156
+	},
+	{
+		name: "browserify-sign",
+		downloads: 12752555
+	},
+	{
+		name: "pinkie",
+		downloads: 12747899
+	},
+	{
+		name: "@types/nlcst",
+		downloads: 12747715
+	},
+	{
+		name: "@graphql-tools/json-file-loader",
+		downloads: 12747510
+	},
+	{
+		name: "@vue/devtools-shared",
+		downloads: 12746392
+	},
+	{
+		name: "@types/bunyan",
+		downloads: 12745155
+	},
+	{
+		name: "mdast-util-frontmatter",
+		downloads: 12728387
+	},
+	{
+		name: "os-browserify",
+		downloads: 12725786
+	},
+	{
+		name: "read-package-up",
+		downloads: 12714030
+	},
+	{
+		name: "graphql-request",
+		downloads: 12710021
+	},
+	{
+		name: "workbox-strategies",
+		downloads: 12693316
+	},
+	{
+		name: "builtin-status-codes",
+		downloads: 12692451
+	},
+	{
+		name: "vue-component-type-helpers",
+		downloads: 12687929
+	},
+	{
+		name: "tmp-promise",
+		downloads: 12684206
+	},
+	{
+		name: "nlcst-to-string",
+		downloads: 12678869
+	},
+	{
+		name: "https-browserify",
+		downloads: 12678489
+	},
+	{
+		name: "@turf/meta",
+		downloads: 12665520
+	},
+	{
+		name: "@nestjs/cli",
+		downloads: 12664391
+	},
+	{
+		name: "eslint-plugin-storybook",
+		downloads: 12660227
+	},
+	{
+		name: "@types/memcached",
+		downloads: 12654140
+	},
+	{
+		name: "latest-version",
+		downloads: 12648972
+	},
+	{
+		name: "workbox-background-sync",
+		downloads: 12646469
+	},
+	{
+		name: "@codemirror/lang-json",
+		downloads: 12642169
+	},
+	{
+		name: "chromium-edge-launcher",
+		downloads: 12635332
+	},
+	{
+		name: "strip-eof",
+		downloads: 12630641
+	},
+	{
+		name: "workbox-build",
+		downloads: 12620422
+	},
+	{
+		name: "temporal-spec",
+		downloads: 12617838
+	},
+	{
+		name: "workbox-cacheable-response",
+		downloads: 12612245
+	},
+	{
+		name: "workbox-navigation-preload",
+		downloads: 12604840
+	},
+	{
+		name: "workbox-google-analytics",
+		downloads: 12587329
+	},
+	{
+		name: "rehype-katex",
+		downloads: 12551454
+	},
+	{
+		name: "@nestjs/swagger",
+		downloads: 12547961
+	},
+	{
+		name: "@graphql-hive/signal",
+		downloads: 12530320
+	},
+	{
+		name: "workbox-sw",
+		downloads: 12528552
+	},
+	{
+		name: "async-limiter",
+		downloads: 12524636
+	},
+	{
+		name: "jmespath",
+		downloads: 12521691
+	},
+	{
+		name: "@react-aria/interactions",
+		downloads: 12510963
+	},
+	{
+		name: "bufferutil",
+		downloads: 12509442
+	},
+	{
+		name: "db0",
+		downloads: 12507000
+	},
+	{
+		name: "lodash.flattendeep",
+		downloads: 12506688
+	},
+	{
+		name: "workbox-broadcast-update",
+		downloads: 12505672
+	},
+	{
+		name: "@graphql-codegen/schema-ast",
+		downloads: 12500863
+	},
+	{
+		name: "@react-native/metro-config",
+		downloads: 12486625
+	},
+	{
+		name: "globjoin",
+		downloads: 12485355
+	},
+	{
+		name: "jest-junit",
+		downloads: 12480864
+	},
+	{
+		name: "marked-terminal",
+		downloads: 12474074
+	},
+	{
+		name: "workbox-range-requests",
+		downloads: 12472896
+	},
+	{
+		name: "parse-asn1",
+		downloads: 12471626
+	},
+	{
+		name: "diff-match-patch",
+		downloads: 12470329
+	},
+	{
+		name: "expand-brackets",
+		downloads: 12467575
+	},
+	{
+		name: "@epic-web/invariant",
+		downloads: 12466677
+	},
+	{
+		name: "testcontainers",
+		downloads: 12462052
+	},
+	{
+		name: "async-exit-hook",
+		downloads: 12447801
+	},
+	{
+		name: "@sentry/vite-plugin",
+		downloads: 12444324
+	},
+	{
+		name: "@cloudflare/vite-plugin",
+		downloads: 12442343
+	},
+	{
+		name: "@react-aria/focus",
+		downloads: 12424389
+	},
+	{
+		name: "@nx/nx-linux-x64-gnu",
+		downloads: 12419351
+	},
+	{
+		name: "@nx/devkit",
+		downloads: 12417694
+	},
+	{
+		name: "pseudomap",
+		downloads: 12416646
+	},
+	{
+		name: "p-filter",
+		downloads: 12403603
+	},
+	{
+		name: "@types/shimmer",
+		downloads: 12402944
+	},
+	{
+		name: "@gar/promise-retry",
+		downloads: 12398959
+	},
+	{
+		name: "abitype",
+		downloads: 12398743
+	},
+	{
+		name: "@graphql-codegen/typescript-operations",
+		downloads: 12396580
+	},
+	{
+		name: "md5.js",
+		downloads: 12391149
+	},
+	{
+		name: "expo-secure-store",
+		downloads: 12384755
+	},
+	{
+		name: "workbox-expiration",
+		downloads: 12383010
+	},
+	{
+		name: "@simplewebauthn/browser",
+		downloads: 12371416
+	},
+	{
+		name: "libbase64",
+		downloads: 12350150
+	},
+	{
+		name: "tty-browserify",
+		downloads: 12341290
+	},
+	{
+		name: "@graphql-codegen/add",
+		downloads: 12326295
+	},
+	{
+		name: "expo-router",
+		downloads: 12323406
+	},
+	{
+		name: "@babel/helper-hoist-variables",
+		downloads: 12315735
+	},
+	{
+		name: "@babel/plugin-transform-react-constant-elements",
+		downloads: 12300489
+	},
+	{
+		name: "flattie",
+		downloads: 12297468
+	},
+	{
+		name: "docker-compose",
+		downloads: 12288461
+	},
+	{
+		name: "sandbox-cli-detector",
+		downloads: 12286259
+	},
+	{
+		name: "apache-arrow",
+		downloads: 12283262
+	},
+	{
+		name: "buffer-xor",
+		downloads: 12279654
+	},
+	{
+		name: "@sinonjs/samsam",
+		downloads: 12274503
+	},
+	{
+		name: "@livekit/protocol",
+		downloads: 12266830
+	},
+	{
+		name: "@peculiar/webcrypto",
+		downloads: 12264308
+	},
+	{
+		name: "querystring-es3",
+		downloads: 12263759
+	},
+	{
+		name: "stack-generator",
+		downloads: 12249445
+	},
+	{
+		name: "extglob",
+		downloads: 12248110
+	},
+	{
+		name: "@opentelemetry/instrumentation-oracledb",
+		downloads: 12247954
+	},
+	{
+		name: "zen-observable",
+		downloads: 12229302
+	},
+	{
+		name: "browserify-aes",
+		downloads: 12217375
+	},
+	{
+		name: "@visx/group",
+		downloads: 12205000
+	},
+	{
+		name: "@svgr/webpack",
+		downloads: 12193718
+	},
+	{
+		name: "console-browserify",
+		downloads: 12186095
+	},
+	{
+		name: "meros",
+		downloads: 12183904
+	},
+	{
+		name: "@nestjs/config",
+		downloads: 12161525
+	},
+	{
+		name: "@rollup/plugin-json",
+		downloads: 12160591
+	},
+	{
+		name: "create-hmac",
+		downloads: 12152929
+	},
+	{
+		name: "grammex",
+		downloads: 12150033
+	},
+	{
+		name: "@peculiar/json-schema",
+		downloads: 12129277
+	},
+	{
+		name: "file-loader",
+		downloads: 12128169
+	},
+	{
+		name: "png-js",
+		downloads: 12123355
+	},
+	{
+		name: "react-lifecycles-compat",
+		downloads: 12122813
+	},
+	{
+		name: "shelljs",
+		downloads: 12084318
+	},
+	{
+		name: "streamdown",
+		downloads: 12081328
+	},
+	{
+		name: "rollup-plugin-visualizer",
+		downloads: 12067381
+	},
+	{
+		name: "@astrojs/telemetry",
+		downloads: 12064447
+	},
+	{
+		name: "topojson-client",
+		downloads: 12057791
+	},
+	{
+		name: "@aws-sdk/util-utf8-browser",
+		downloads: 12046615
+	},
+	{
+		name: "@peculiar/asn1-android",
+		downloads: 12039661
+	},
+	{
+		name: "meriyah",
+		downloads: 12036056
+	},
+	{
+		name: "prosemirror-markdown",
+		downloads: 12027903
+	},
+	{
+		name: "@visx/shape",
+		downloads: 12019771
+	},
+	{
+		name: "mathml-tag-names",
+		downloads: 12016575
+	},
+	{
+		name: "archy",
+		downloads: 12002631
+	},
+	{
+		name: "@visx/scale",
+		downloads: 12002161
+	},
+	{
+		name: "expo-application",
+		downloads: 11999442
+	},
+	{
+		name: "standard-as-callback",
+		downloads: 11993824
+	},
+	{
+		name: "workbox-streams",
+		downloads: 11989056
+	},
+	{
+		name: "@babel/register",
+		downloads: 11980450
+	},
+	{
+		name: "domain-browser",
+		downloads: 11970382
+	},
+	{
+		name: "its-fine",
+		downloads: 11957439
+	},
+	{
+		name: "rehype-harden",
+		downloads: 11956894
+	},
+	{
+		name: "@graphql-tools/executor-legacy-ws",
+		downloads: 11945031
+	},
+	{
+		name: "unctx",
+		downloads: 11938689
+	},
+	{
+		name: "@prisma/query-plan-executor",
+		downloads: 11935949
+	},
+	{
+		name: "regenerator-transform",
+		downloads: 11931641
+	},
+	{
+		name: "react-use-measure",
+		downloads: 11926601
+	},
+	{
+		name: "workbox-recipes",
+		downloads: 11923861
+	},
+	{
+		name: "@rspack/core",
+		downloads: 11917774
+	},
+	{
+		name: "@esbuild/linux-arm",
+		downloads: 11914449
+	},
+	{
+		name: "@esbuild/linux-ia32",
+		downloads: 11910144
+	},
+	{
+		name: "jest-watch-typeahead",
+		downloads: 11908384
+	},
+	{
+		name: "better-result",
+		downloads: 11902153
+	},
+	{
+		name: "ast-kit",
+		downloads: 11888451
+	},
+	{
+		name: "@esbuild/android-arm",
+		downloads: 11884885
+	},
+	{
+		name: "@esbuild/linux-ppc64",
+		downloads: 11880606
+	},
+	{
+		name: "@esbuild/freebsd-arm64",
+		downloads: 11872496
+	},
+	{
+		name: "canvas",
+		downloads: 11870651
+	},
+	{
+		name: "@esbuild/win32-ia32",
+		downloads: 11858966
+	},
+	{
+		name: "@cloudflare/workers-utils",
+		downloads: 11857752
+	},
+	{
+		name: "@visx/curve",
+		downloads: 11848716
+	},
+	{
+		name: "use-composed-ref",
+		downloads: 11840468
+	},
+	{
+		name: "@esbuild/android-x64",
+		downloads: 11835816
+	},
+	{
+		name: "@esbuild/openbsd-x64",
+		downloads: 11830005
+	},
+	{
+		name: "leaflet",
+		downloads: 11828285
+	},
+	{
+		name: "builder-util-runtime",
+		downloads: 11827819
+	},
+	{
+		name: "@types/docker-modem",
+		downloads: 11827714
+	},
+	{
+		name: "axios-retry",
+		downloads: 11821568
+	},
+	{
+		name: "@esbuild/linux-riscv64",
+		downloads: 11814830
+	},
+	{
+		name: "@esbuild/linux-mips64el",
+		downloads: 11813907
+	},
+	{
+		name: "@hapi/pinpoint",
+		downloads: 11808876
+	},
+	{
+		name: "@scalar/json-magic",
+		downloads: 11803212
+	},
+	{
+		name: "@visx/vendor",
+		downloads: 11799723
+	},
+	{
+		name: "sumchecker",
+		downloads: 11798903
+	},
+	{
+		name: "@envelop/core",
+		downloads: 11779068
+	},
+	{
+		name: "rehype-parse",
+		downloads: 11778994
+	},
+	{
+		name: "@esbuild/netbsd-x64",
+		downloads: 11771741
+	},
+	{
+		name: "strip-dirs",
+		downloads: 11759431
+	},
+	{
+		name: "read-cmd-shim",
+		downloads: 11756885
+	},
+	{
+		name: "@esbuild/android-arm64",
+		downloads: 11740578
+	},
+	{
+		name: "@envelop/types",
+		downloads: 11735206
+	},
+	{
+		name: "get-func-name",
+		downloads: 11730932
+	},
+	{
+		name: "diffie-hellman",
+		downloads: 11727930
+	},
+	{
+		name: "@scalar/openapi-types",
+		downloads: 11723080
+	},
+	{
+		name: "@opentelemetry/instrumentation-openai",
+		downloads: 11719485
+	},
+	{
+		name: "@panva/hkdf",
+		downloads: 11705825
+	},
+	{
+		name: "@esbuild/freebsd-x64",
+		downloads: 11702657
+	},
+	{
+		name: "@prisma/dev",
+		downloads: 11696559
+	},
+	{
+		name: "expo-splash-screen",
+		downloads: 11695404
+	},
+	{
+		name: "properties-reader",
+		downloads: 11682217
+	},
+	{
+		name: "@esbuild/linux-s390x",
+		downloads: 11677724
+	},
+	{
+		name: "@apideck/better-ajv-errors",
+		downloads: 11677439
+	},
+	{
+		name: "@babel/plugin-proposal-optional-chaining",
+		downloads: 11667641
+	},
+	{
+		name: "@solana/codecs-core",
+		downloads: 11662810
+	},
+	{
+		name: "@lovable.dev/vite-plugin-dev-server-bridge",
+		downloads: 11653812
+	},
+	{
+		name: "@angular-devkit/architect",
+		downloads: 11649835
+	},
+	{
+		name: "css-functions-list",
+		downloads: 11649213
+	},
+	{
+		name: "sass-embedded",
+		downloads: 11630944
+	},
+	{
+		name: "is-upper-case",
+		downloads: 11626891
+	},
+	{
+		name: "chromatic",
+		downloads: 11616752
+	},
+	{
+		name: "@isaacs/brace-expansion",
+		downloads: 11610884
+	},
+	{
+		name: "@yuku-toolchain/types",
+		downloads: 11608371
+	},
+	{
+		name: "@types/pdfkit",
+		downloads: 11608006
+	},
+	{
+		name: "@zone-eu/mailsplit",
+		downloads: 11599907
+	},
+	{
+		name: "@apm-js-collab/code-transformer",
+		downloads: 11597351
+	},
+	{
+		name: "@aws-sdk/util-dynamodb",
+		downloads: 11596498
+	},
+	{
+		name: "svg-arc-to-cubic-bezier",
+		downloads: 11571133
+	},
+	{
+		name: "browser-stdout",
+		downloads: 11569475
+	},
+	{
+		name: "@npmcli/name-from-folder",
+		downloads: 11559259
+	},
+	{
+		name: "maplibre-gl",
+		downloads: 11556865
+	},
+	{
+		name: "vm-browserify",
+		downloads: 11555345
+	},
+	{
+		name: "text-extensions",
+		downloads: 11538091
+	},
+	{
+		name: "@react-email/text",
+		downloads: 11534161
+	},
+	{
+		name: "kolorist",
+		downloads: 11521999
+	},
+	{
+		name: "is-in-ci",
+		downloads: 11518538
+	},
+	{
+		name: "react-draggable",
+		downloads: 11514977
+	},
+	{
+		name: "piccolore",
+		downloads: 11510282
+	},
+	{
+		name: "@visx/point",
+		downloads: 11500313
+	},
+	{
+		name: "@react-email/button",
+		downloads: 11499255
+	},
+	{
+		name: "@isaacs/balanced-match",
+		downloads: 11496406
+	},
+	{
+		name: "@types/readable-stream",
+		downloads: 11495733
+	},
+	{
+		name: "@react-email/container",
+		downloads: 11491444
+	},
+	{
+		name: "tiny-async-pool",
+		downloads: 11489267
+	},
+	{
+		name: "@types/lodash-es",
+		downloads: 11489155
+	},
+	{
+		name: "@datadog/browser-core",
+		downloads: 11473985
+	},
+	{
+		name: "@react-email/preview",
+		downloads: 11471293
+	},
+	{
+		name: "react-native-web",
+		downloads: 11464082
+	},
+	{
+		name: "@esbuild/linux-loong64",
+		downloads: 11449940
+	},
+	{
+		name: "@react-email/body",
+		downloads: 11449630
+	},
+	{
+		name: "@electron/asar",
+		downloads: 11446272
+	},
+	{
+		name: "@react-email/head",
+		downloads: 11441154
+	},
+	{
+		name: "@babel/eslint-parser",
+		downloads: 11440751
+	},
+	{
+		name: "lower-case-first",
+		downloads: 11435274
+	},
+	{
+		name: "@module-federation/webpack-bundler-runtime",
+		downloads: 11429684
+	},
+	{
+		name: "normalize-svg-path",
+		downloads: 11429327
+	},
+	{
+		name: "hast-util-to-string",
+		downloads: 11426098
+	},
+	{
+		name: "@react-email/img",
+		downloads: 11422932
+	},
+	{
+		name: "fontace",
+		downloads: 11420920
+	},
+	{
+		name: "os-homedir",
+		downloads: 11419159
+	},
+	{
+		name: "@react-email/link",
+		downloads: 11398568
+	},
+	{
+		name: "lightningcss-darwin-arm64",
+		downloads: 11392294
+	},
+	{
+		name: "@module-federation/runtime-tools",
+		downloads: 11382225
+	},
+	{
+		name: "echarts",
+		downloads: 11377855
+	},
+	{
+		name: "@types/emscripten",
+		downloads: 11367746
+	},
+	{
+		name: "zeptomatch",
+		downloads: 11366627
+	},
+	{
+		name: "public-encrypt",
+		downloads: 11365082
+	},
+	{
+		name: "browserify-des",
+		downloads: 11363163
+	},
+	{
+		name: "graphmatch",
+		downloads: 11356668
+	},
+	{
+		name: "@clerk/shared",
+		downloads: 11352023
+	},
+	{
+		name: "react-select",
+		downloads: 11340276
+	},
+	{
+		name: "browserify-cipher",
+		downloads: 11333265
+	},
+	{
+		name: "@esbuild/sunos-x64",
+		downloads: 11332118
+	},
+	{
+		name: "is-lower-case",
+		downloads: 11322058
+	},
+	{
+		name: "@react-email/tailwind",
+		downloads: 11320970
+	},
+	{
+		name: "@azure/storage-common",
+		downloads: 11310677
+	},
+	{
+		name: "@xstate/fsm",
+		downloads: 11304890
+	},
+	{
+		name: "zrender",
+		downloads: 11298953
+	},
+	{
+		name: "@react-email/row",
+		downloads: 11296859
+	},
+	{
+		name: "tarn",
+		downloads: 11295755
+	},
+	{
+		name: "create-ecdh",
+		downloads: 11294276
+	},
+	{
+		name: "@octokit/plugin-retry",
+		downloads: 11292365
+	},
+	{
+		name: "@react-email/hr",
+		downloads: 11289731
+	},
+	{
+		name: "@types/js-cookie",
+		downloads: 11282334
+	},
+	{
+		name: "vue-eslint-parser",
+		downloads: 11276257
+	},
+	{
+		name: "has-yarn",
+		downloads: 11271762
+	},
+	{
+		name: "postcss-scss",
+		downloads: 11271647
+	},
+	{
+		name: "@react-email/components",
+		downloads: 11244564
+	},
+	{
+		name: "@babel/plugin-proposal-nullish-coalescing-operator",
+		downloads: 11213381
+	},
+	{
+		name: "@react-native-async-storage/async-storage",
+		downloads: 11210991
+	},
+	{
+		name: "@hapi/tlds",
+		downloads: 11187794
+	},
+	{
+		name: "abs-svg-path",
+		downloads: 11179144
+	},
+	{
+		name: "postcss-nesting",
+		downloads: 11173319
+	},
+	{
+		name: "expo-json-utils",
+		downloads: 11173287
+	},
+	{
+		name: "@prisma/studio-core",
+		downloads: 11167533
+	},
+	{
+		name: "@react-email/html",
+		downloads: 11167176
+	},
+	{
+		name: "uqr",
+		downloads: 11164421
+	},
+	{
+		name: "@prisma/client-runtime-utils",
+		downloads: 11160867
+	},
+	{
+		name: "@google-cloud/pubsub",
+		downloads: 11159547
+	},
+	{
+		name: "@types/offscreencanvas",
+		downloads: 11149082
+	},
+	{
+		name: "@npmcli/map-workspaces",
+		downloads: 11147275
+	},
+	{
+		name: "react-icons",
+		downloads: 11146668
+	},
+	{
+		name: "cmd-shim",
+		downloads: 11127843
+	},
+	{
+		name: "@graphql-tools/github-loader",
+		downloads: 11097801
+	},
+	{
+		name: "@simple-git/argv-parser",
+		downloads: 11081396
+	},
+	{
+		name: "ext-list",
+		downloads: 11079865
+	},
+	{
+		name: "@react-email/code-block",
+		downloads: 11066785
+	},
+	{
+		name: "es-array-method-boxes-properly",
+		downloads: 11055898
+	},
+	{
+		name: "bin-links",
+		downloads: 11054571
+	},
+	{
+		name: "expo-manifests",
+		downloads: 11052445
+	},
+	{
+		name: "merge-options",
+		downloads: 11042024
+	},
+	{
+		name: "@react-email/markdown",
+		downloads: 11037871
+	},
+	{
+		name: "remark",
+		downloads: 11021433
+	},
+	{
+		name: "mixin-deep",
+		downloads: 11019988
+	},
+	{
+		name: "supercluster",
+		downloads: 11018360
+	},
+	{
+		name: "detect-file",
+		downloads: 11014312
+	},
+	{
+		name: "@hapi/formula",
+		downloads: 11010817
+	},
+	{
+		name: "semifies",
+		downloads: 10999265
+	},
+	{
+		name: "@react-email/heading",
+		downloads: 10994379
+	},
+	{
+		name: "is-stream-ended",
+		downloads: 10983157
+	},
+	{
+		name: "acorn-import-assertions",
+		downloads: 10970187
+	},
+	{
+		name: "@react-email/section",
+		downloads: 10966802
+	},
+	{
+		name: "regex-parser",
+		downloads: 10958757
+	},
+	{
+		name: "@octokit/oauth-methods",
+		downloads: 10953595
+	},
+	{
+		name: "source-map-url",
+		downloads: 10944389
+	},
+	{
+		name: "eta",
+		downloads: 10944153
+	},
+	{
+		name: "conventional-commits-filter",
+		downloads: 10943628
+	},
+	{
+		name: "stylelint-config-recommended",
+		downloads: 10941206
+	},
+	{
+		name: "jotai",
+		downloads: 10938613
+	},
+	{
+		name: "make-asynchronous",
+		downloads: 10935384
+	},
+	{
+		name: "expo-glass-effect",
+		downloads: 10931689
+	},
+	{
+		name: "@graphql-tools/git-loader",
+		downloads: 10925941
+	},
+	{
+		name: "@rspack/binding-linux-x64-gnu",
+		downloads: 10921223
+	},
+	{
+		name: "@mui/icons-material",
+		downloads: 10918414
+	},
+	{
+		name: "tiny-emitter",
+		downloads: 10918377
+	},
+	{
+		name: "@electron/rebuild",
+		downloads: 10911745
+	},
+	{
+		name: "merge-refs",
+		downloads: 10910086
+	},
+	{
+		name: "lottie-web",
+		downloads: 10909695
+	},
+	{
+		name: "stable",
+		downloads: 10904015
+	},
+	{
+		name: "@levischuck/tiny-cbor",
+		downloads: 10899223
+	},
+	{
+		name: "lodash.kebabcase",
+		downloads: 10891358
+	},
+	{
+		name: "eslint-plugin-testing-library",
+		downloads: 10885994
+	},
+	{
+		name: "@eslint/compat",
+		downloads: 10882760
+	},
+	{
+		name: "passport",
+		downloads: 10880432
+	},
+	{
+		name: "aws-sdk",
+		downloads: 10876042
+	},
+	{
+		name: "stacktrace-js",
+		downloads: 10873734
+	},
+	{
+		name: "@codemirror/commands",
+		downloads: 10868661
+	},
+	{
+		name: "@react-pdf/fns",
+		downloads: 10868368
+	},
+	{
+		name: "@octokit/auth-oauth-device",
+		downloads: 10864395
+	},
+	{
+		name: "stubborn-utils",
+		downloads: 10863408
+	},
+	{
+		name: "@aws-sdk/client-sesv2",
+		downloads: 10857804
+	},
+	{
+		name: "@fastify/cors",
+		downloads: 10852545
+	},
+	{
+		name: "sync-child-process",
+		downloads: 10849761
+	},
+	{
+		name: "stacktrace-gps",
+		downloads: 10845223
+	},
+	{
+		name: "eslint-compat-utils",
+		downloads: 10830838
+	},
+	{
+		name: "resolve-url-loader",
+		downloads: 10829730
+	},
+	{
+		name: "@visx/event",
+		downloads: 10824974
+	},
+	{
+		name: "@vercel/blob",
+		downloads: 10824413
+	},
+	{
+		name: "@react-email/column",
+		downloads: 10802557
+	},
+	{
+		name: "is-lambda",
+		downloads: 10795817
+	},
+	{
+		name: "moo",
+		downloads: 10790757
+	},
+	{
+		name: "@octokit/oauth-authorization-url",
+		downloads: 10788010
+	},
+	{
+		name: "@flmngr/flmngr-react",
+		downloads: 10786652
+	},
+	{
+		name: "localforage",
+		downloads: 10775942
+	},
+	{
+		name: "@lezer/css",
+		downloads: 10766698
+	},
+	{
+		name: "@earendil-works/pi-telemetry",
+		downloads: 10763112
+	},
+	{
+		name: "@vscode/l10n",
+		downloads: 10762849
+	},
+	{
+		name: "state-local",
+		downloads: 10759783
+	},
+	{
+		name: "update-notifier",
+		downloads: 10755680
+	},
+	{
+		name: "@graphql-codegen/core",
+		downloads: 10751726
+	},
+	{
+		name: "@storybook/addon-vitest",
+		downloads: 10747160
+	},
+	{
+		name: "@algolia/client-common",
+		downloads: 10744293
+	},
+	{
+		name: "adjust-sourcemap-loader",
+		downloads: 10724494
+	},
+	{
+		name: "dargs",
+		downloads: 10723741
+	},
+	{
+		name: "browserify-rsa",
+		downloads: 10711585
+	},
+	{
+		name: "ext-name",
+		downloads: 10705609
+	},
+	{
+		name: "@pnpm/exe.linux-x64-musl",
+		downloads: 10703603
+	},
+	{
+		name: "@graphql-codegen/cli",
+		downloads: 10700347
+	},
+	{
+		name: "@solana/codecs-numbers",
+		downloads: 10675229
+	},
+	{
+		name: "@simple-git/args-pathspec",
+		downloads: 10669564
+	},
+	{
+		name: "number-is-nan",
+		downloads: 10657357
+	},
+	{
+		name: "expo-web-browser",
+		downloads: 10651858
+	},
+	{
+		name: "@prisma/streams-local",
+		downloads: 10647071
+	},
+	{
+		name: "lit-html",
+		downloads: 10642309
+	},
+	{
+		name: "sync-message-port",
+		downloads: 10632406
+	},
+	{
+		name: "svelte",
+		downloads: 10625504
+	},
+	{
+		name: "@conventional-changelog/git-client",
+		downloads: 10619656
+	},
+	{
+		name: "@graphql-tools/apollo-engine-loader",
+		downloads: 10615670
+	},
+	{
+		name: "@vitejs/plugin-react-swc",
+		downloads: 10597748
+	},
+	{
+		name: "use-intl",
+		downloads: 10595989
+	},
+	{
+		name: "base-64",
+		downloads: 10592491
+	},
+	{
+		name: "@tiptap/extension-text-align",
+		downloads: 10588372
+	},
+	{
+		name: "lit",
+		downloads: 10587867
+	},
+	{
+		name: "eslint-plugin-import-x",
+		downloads: 10584608
+	},
+	{
+		name: "@react-pdf/font",
+		downloads: 10581499
+	},
+	{
+		name: "@modelcontextprotocol/ext-apps",
+		downloads: 10572939
+	},
+	{
+		name: "@algolia/requester-browser-xhr",
+		downloads: 10572394
+	},
+	{
+		name: "@electron/notarize",
+		downloads: 10571983
+	},
+	{
+		name: "@prisma/adapter-pg",
+		downloads: 10562061
+	},
+	{
+		name: "@react-pdf/stylesheet",
+		downloads: 10560777
+	},
+	{
+		name: "@playwright/mcp",
+		downloads: 10559214
+	},
+	{
+		name: "@graphql-codegen/typed-document-node",
+		downloads: 10554909
+	},
+	{
+		name: "@xterm/xterm",
+		downloads: 10547006
+	},
+	{
+		name: "jsonc-eslint-parser",
+		downloads: 10545015
+	},
+	{
+		name: "@astrojs/markdown-satteri",
+		downloads: 10536229
+	},
+	{
+		name: "@visx/grid",
+		downloads: 10526671
+	},
+	{
+		name: "@rolldown/plugin-babel",
+		downloads: 10518144
+	},
+	{
+		name: "ts-log",
+		downloads: 10498077
+	},
+	{
+		name: "resolve-url",
+		downloads: 10497783
+	},
+	{
+		name: "hyphen",
+		downloads: 10494003
+	},
+	{
+		name: "@algolia/requester-node-http",
+		downloads: 10491208
+	},
+	{
+		name: "css-minimizer-webpack-plugin",
+		downloads: 10489512
+	},
+	{
+		name: "nostics",
+		downloads: 10483564
+	},
+	{
+		name: "@scalar/types",
+		downloads: 10477060
+	},
+	{
+		name: "@react-pdf/primitives",
+		downloads: 10476578
+	},
+	{
+		name: "expo-updates-interface",
+		downloads: 10474917
+	},
+	{
+		name: "linkedom",
+		downloads: 10472352
+	},
+	{
+		name: "is-yarn-global",
+		downloads: 10469611
+	},
+	{
+		name: "@react-pdf/textkit",
+		downloads: 10466077
+	},
+	{
+		name: "async-listen",
+		downloads: 10463212
+	},
+	{
+		name: "@ai-sdk/mcp",
+		downloads: 10462245
+	},
+	{
+		name: "@types/sax",
+		downloads: 10459663
+	},
+	{
+		name: "@octokit/auth-app",
+		downloads: 10456292
+	},
+	{
+		name: "cookies",
+		downloads: 10455640
+	},
+	{
+		name: "hast-util-has-property",
+		downloads: 10450571
+	},
+	{
+		name: "make-event-props",
+		downloads: 10443587
+	},
+	{
+		name: "langsmith",
+		downloads: 10441671
+	},
+	{
+		name: "sort-keys-length",
+		downloads: 10439195
+	},
+	{
+		name: "zimmerframe",
+		downloads: 10437226
+	},
+	{
+		name: "@lezer/highlight",
+		downloads: 10418991
+	},
+	{
+		name: "@tanstack/match-sorter-utils",
+		downloads: 10414735
+	},
+	{
+		name: "urix",
+		downloads: 10397515
+	},
+	{
+		name: "@octokit/auth-oauth-app",
+		downloads: 10394722
+	},
+	{
+		name: "@tailwindcss/oxide-linux-arm64-gnu",
+		downloads: 10370245
+	},
+	{
+		name: "@types/cookie-parser",
+		downloads: 10360810
+	},
+	{
+		name: "columnify",
+		downloads: 10358367
+	},
+	{
+		name: "eslint-plugin-n",
+		downloads: 10354190
+	},
+	{
+		name: "keygrip",
+		downloads: 10349493
+	},
+	{
+		name: "@aws-sdk/lib-dynamodb",
+		downloads: 10343239
+	},
+	{
+		name: "y-protocols",
+		downloads: 10341698
+	},
+	{
+		name: "@monaco-editor/loader",
+		downloads: 10333783
+	},
+	{
+		name: "react-native-drawer-layout",
+		downloads: 10332057
+	},
+	{
+		name: "@rushstack/node-core-library",
+		downloads: 10325263
+	},
+	{
+		name: "tlds",
+		downloads: 10322065
+	},
+	{
+		name: "react-pdf",
+		downloads: 10313038
+	},
+	{
+		name: "sqlstring",
+		downloads: 10306362
+	},
+	{
+		name: "swc-loader",
+		downloads: 10299682
+	},
+	{
+		name: "focus-trap",
+		downloads: 10297948
+	},
+	{
+		name: "ky",
+		downloads: 10296673
+	},
+	{
+		name: "@pnpm/exe.linux-arm64",
+		downloads: 10287850
+	},
+	{
+		name: "@types/ssh2-streams",
+		downloads: 10286544
+	},
+	{
+		name: "@dagrejs/graphlib",
+		downloads: 10285227
+	},
+	{
+		name: "viem",
+		downloads: 10279838
+	},
+	{
+		name: "tsrs",
+		downloads: 10279424
+	},
+	{
+		name: "expo-notifications",
+		downloads: 10275961
+	},
+	{
+		name: "@electron-internal/extract-zip",
+		downloads: 10267569
+	},
+	{
+		name: "@esbuild/aix-ppc64",
+		downloads: 10260107
+	},
+	{
+		name: "use-debounce",
+		downloads: 10259942
+	},
+	{
+		name: "lit-element",
+		downloads: 10247310
+	},
+	{
+		name: "spark-md5",
+		downloads: 10245573
+	},
+	{
+		name: "@swc/jest",
+		downloads: 10240300
+	},
+	{
+		name: "fastdom",
+		downloads: 10239948
+	},
+	{
+		name: "tiny-case",
+		downloads: 10233089
+	},
+	{
+		name: "cachedir",
+		downloads: 10230609
+	},
+	{
+		name: "@volar/language-service",
+		downloads: 10228698
+	},
+	{
+		name: "esrap",
+		downloads: 10228117
+	},
+	{
+		name: "@maplibre/geojson-vt",
+		downloads: 10223553
+	},
+	{
+		name: "typed-rest-client",
+		downloads: 10222217
+	},
+	{
+		name: "@astrojs/compiler-binding",
+		downloads: 10219535
+	},
+	{
+		name: "@hexagon/base64",
+		downloads: 10217014
+	},
+	{
+		name: "@rollup/rollup-linux-arm64-musl",
+		downloads: 10210847
+	},
+	{
+		name: "is-absolute-url",
+		downloads: 10202286
+	},
+	{
+		name: "infer-owner",
+		downloads: 10201114
+	},
+	{
+		name: "yargs-unparser",
+		downloads: 10197947
+	},
+	{
+		name: "@octokit/auth-oauth-user",
+		downloads: 10197028
+	},
+	{
+		name: "@electron/universal",
+		downloads: 10188243
+	},
+	{
+		name: "to-object-path",
+		downloads: 10184287
+	},
+	{
+		name: "@simple-libs/child-process-utils",
+		downloads: 10182981
+	},
+	{
+		name: "@sideway/pinpoint",
+		downloads: 10181153
+	},
+	{
+		name: "@manypkg/get-packages",
+		downloads: 10176454
+	},
+	{
+		name: "@react-pdf/types",
+		downloads: 10175885
+	},
+	{
+		name: "@react-pdf/layout",
+		downloads: 10171031
+	},
+	{
+		name: "web-tree-sitter",
+		downloads: 10169736
+	},
+	{
+		name: "@react-pdf/render",
+		downloads: 10153920
+	},
+	{
+		name: "@headlessui/react",
+		downloads: 10152030
+	},
+	{
+		name: "@algolia/client-search",
+		downloads: 10146597
+	},
+	{
+		name: "base64url",
+		downloads: 10145564
+	},
+	{
+		name: "@webpack-cli/serve",
+		downloads: 10140582
+	},
+	{
+		name: "code-excerpt",
+		downloads: 10135067
+	},
+	{
+		name: "conventional-changelog-writer",
+		downloads: 10122015
+	},
+	{
+		name: "@react-pdf/image",
+		downloads: 10121950
+	},
+	{
+		name: "passport-strategy",
+		downloads: 10121578
+	},
+	{
+		name: "pe-library",
+		downloads: 10117132
+	},
+	{
+		name: "next-intl",
+		downloads: 10111712
+	},
+	{
+		name: "@webpack-cli/info",
+		downloads: 10109159
+	},
+	{
+		name: "resedit",
+		downloads: 10105580
+	},
+	{
+		name: "@agentclientprotocol/sdk",
+		downloads: 10089992
+	},
+	{
+		name: "google-protobuf",
+		downloads: 10082095
+	},
+	{
+		name: "@use-gesture/core",
+		downloads: 10081632
+	},
+	{
+		name: "@alcalzone/ansi-tokenize",
+		downloads: 10078714
+	},
+	{
+		name: "object.getownpropertydescriptors",
+		downloads: 10075160
+	},
+	{
+		name: "human-id",
+		downloads: 10074404
+	},
+	{
+		name: "fromentries",
+		downloads: 10073390
+	},
+	{
+		name: "memory-fs",
+		downloads: 10068507
+	},
+	{
+		name: "ssh-remote-port-forward",
+		downloads: 10066991
+	},
+	{
+		name: "@types/prettier",
+		downloads: 10063927
+	},
+	{
+		name: "lodash.uniqby",
+		downloads: 10059425
+	},
+	{
+		name: "app-builder-lib",
+		downloads: 10056903
+	},
+	{
+		name: "@types/webidl-conversions",
+		downloads: 10054737
+	},
+	{
+		name: "direction",
+		downloads: 10042881
+	},
+	{
+		name: "vue-tsc",
+		downloads: 10038565
+	},
+	{
+		name: "source-list-map",
+		downloads: 10035211
+	},
+	{
+		name: "v8-compile-cache",
+		downloads: 10032718
+	},
+	{
+		name: "@apm-js-collab/tracing-hooks",
+		downloads: 10024602
+	},
+	{
+		name: "koa",
+		downloads: 10021717
+	},
+	{
+		name: "@visx/responsive",
+		downloads: 10008078
+	},
+	{
+		name: "@use-gesture/react",
+		downloads: 10005079
+	},
+	{
+		name: "file-saver",
+		downloads: 10001875
+	},
+	{
+		name: "code-point-at",
+		downloads: 10000620
+	},
+	{
+		name: "hsl-to-rgb-for-reals",
+		downloads: 9998086
+	},
+	{
+		name: "onnxruntime-node",
+		downloads: 9997737
+	},
+	{
+		name: "@octokit/webhooks-types",
+		downloads: 9996522
+	},
+	{
+		name: "randomfill",
+		downloads: 9995467
+	},
+	{
+		name: "@aws-sdk/client-cloudwatch-logs",
+		downloads: 9994601
+	},
+	{
+		name: "satteri",
+		downloads: 9993971
+	},
+	{
+		name: "prepend-http",
+		downloads: 9993777
+	},
+	{
+		name: "strictdom",
+		downloads: 9993228
+	},
+	{
+		name: "media-engine",
+		downloads: 9992841
+	},
+	{
+		name: "for-own",
+		downloads: 9979025
+	},
+	{
+		name: "@vercel/analytics",
+		downloads: 9977522
+	},
+	{
+		name: "string.prototype.codepointat",
+		downloads: 9976868
+	},
+	{
+		name: "@storybook/addon-links",
+		downloads: 9974726
+	},
+	{
+		name: "http-status-codes",
+		downloads: 9973255
+	},
+	{
+		name: "third-party-web",
+		downloads: 9970800
+	},
+	{
+		name: "make-cancellable-promise",
+		downloads: 9958405
+	},
+	{
+		name: "esm",
+		downloads: 9949778
+	},
+	{
+		name: "@lit/reactive-element",
+		downloads: 9949140
+	},
+	{
+		name: "@valibot/to-json-schema",
+		downloads: 9947097
+	},
+	{
+		name: "@fastify/accept-negotiator",
+		downloads: 9944551
+	},
+	{
+		name: "@webpack-cli/configtest",
+		downloads: 9941975
+	},
+	{
+		name: "@solid-primitives/utils",
+		downloads: 9930406
+	},
+	{
+		name: "from2",
+		downloads: 9924852
+	},
+	{
+		name: "pino-http",
+		downloads: 9914366
+	},
+	{
+		name: "browser-process-hrtime",
+		downloads: 9901796
+	},
+	{
+		name: "mdast-util-newline-to-break",
+		downloads: 9899936
+	},
+	{
+		name: "append-transform",
+		downloads: 9898603
+	},
+	{
+		name: "nyc",
+		downloads: 9898366
+	},
+	{
+		name: "corepack",
+		downloads: 9887790
+	},
+	{
+		name: "@manypkg/find-root",
+		downloads: 9886183
+	},
+	{
+		name: "arr-flatten",
+		downloads: 9884122
+	},
+	{
+		name: "@monaco-editor/react",
+		downloads: 9874539
+	},
+	{
+		name: "pause",
+		downloads: 9871816
+	},
+	{
+		name: "algoliasearch",
+		downloads: 9868610
+	},
+	{
+		name: "@types/leaflet",
+		downloads: 9868258
+	},
+	{
+		name: "natural-orderby",
+		downloads: 9847785
+	},
+	{
+		name: "@schummar/icu-type-parser",
+		downloads: 9845871
+	},
+	{
+		name: "electron-publish",
+		downloads: 9845093
+	},
+	{
+		name: "fontfaceobserver",
+		downloads: 9844724
+	},
+	{
+		name: "raf-schd",
+		downloads: 9843905
+	},
+	{
+		name: "react-syntax-highlighter",
+		downloads: 9841405
+	},
+	{
+		name: "eslint-plugin-unicorn",
+		downloads: 9841047
+	},
+	{
+		name: "remark-breaks",
+		downloads: 9840189
+	},
+	{
+		name: "eslint-plugin-vue",
+		downloads: 9838536
+	},
+	{
+		name: "rbush",
+		downloads: 9837939
+	},
+	{
+		name: "ocache",
+		downloads: 9836978
+	},
+	{
+		name: "posix-character-classes",
+		downloads: 9827523
+	},
+	{
+		name: "nitro",
+		downloads: 9823620
+	},
+	{
+		name: "case-sensitive-paths-webpack-plugin",
+		downloads: 9811674
+	},
+	{
+		name: "@azure/keyvault-common",
+		downloads: 9809489
+	},
+	{
+		name: "babel-runtime",
+		downloads: 9808209
+	},
+	{
+		name: "@algolia/client-analytics",
+		downloads: 9801662
+	},
+	{
+		name: "@sentry-internal/tracing",
+		downloads: 9797781
+	},
+	{
+		name: "mdast-util-directive",
+		downloads: 9792022
+	},
+	{
+		name: "safe-json-stringify",
+		downloads: 9789894
+	},
+	{
+		name: "@unrs/resolver-binding-linux-arm64-gnu",
+		downloads: 9787839
+	},
+	{
+		name: "webrtc-adapter",
+		downloads: 9780330
+	},
+	{
+		name: "universal-github-app-jwt",
+		downloads: 9769362
+	},
+	{
+		name: "convert-to-spaces",
+		downloads: 9767391
+	},
+	{
+		name: "natural-compare-lite",
+		downloads: 9767205
+	},
+	{
+		name: "istanbul-lib-hook",
+		downloads: 9764478
+	},
+	{
+		name: "@opentelemetry/propagator-aws-xray",
+		downloads: 9764472
+	},
+	{
+		name: "nise",
+		downloads: 9759393
+	},
+	{
+		name: "bmp-js",
+		downloads: 9724369
+	},
+	{
+		name: "utf-8-validate",
+		downloads: 9722166
+	},
+	{
+		name: "@lit-labs/ssr-dom-shim",
+		downloads: 9719913
+	},
+	{
+		name: "locate-character",
+		downloads: 9711299
+	},
+	{
+		name: "pascalcase",
+		downloads: 9710823
+	},
+	{
+		name: "ink",
+		downloads: 9697009
+	},
+	{
+		name: "@lexical/utils",
+		downloads: 9692164
+	},
+	{
+		name: "@babel/plugin-proposal-private-methods",
+		downloads: 9689750
+	},
+	{
+		name: "object-visit",
+		downloads: 9684026
+	},
+	{
+		name: "icu-minify",
+		downloads: 9681781
+	},
+	{
+		name: "@dagrejs/dagre",
+		downloads: 9679919
+	},
+	{
+		name: "map-visit",
+		downloads: 9677641
+	},
+	{
+		name: "regex-not",
+		downloads: 9676447
+	},
+	{
+		name: "requireindex",
+		downloads: 9674812
+	},
+	{
+		name: "@datadog/browser-rum-core",
+		downloads: 9670035
+	},
+	{
+		name: "ts-pattern",
+		downloads: 9668270
+	},
+	{
+		name: "is-text-path",
+		downloads: 9667280
+	},
+	{
+		name: "@codemirror/theme-one-dark",
+		downloads: 9665870
+	},
+	{
+		name: "@babel/plugin-syntax-export-namespace-from",
+		downloads: 9655702
+	},
+	{
+		name: "hsl-to-hex",
+		downloads: 9654927
+	},
+	{
+		name: "read-yaml-file",
+		downloads: 9653090
+	},
+	{
+		name: "@expo/sdk-runtime-versions",
+		downloads: 9649518
+	},
+	{
+		name: "@algolia/client-personalization",
+		downloads: 9644841
+	},
+	{
+		name: "@solid-primitives/resize-observer",
+		downloads: 9642967
+	},
+	{
+		name: "just-extend",
+		downloads: 9642782
+	},
+	{
+		name: "@types/sizzle",
+		downloads: 9642044
+	},
+	{
+		name: "lazy-val",
+		downloads: 9641363
+	},
+	{
+		name: "semver-truncate",
+		downloads: 9640785
+	},
+	{
+		name: "lexical",
+		downloads: 9640740
+	},
+	{
+		name: "lefthook",
+		downloads: 9639978
+	},
+	{
+		name: "@react-aria/utils",
+		downloads: 9639462
+	},
+	{
+		name: "postcss-resolve-nested-selector",
+		downloads: 9637260
+	},
+	{
+		name: "to-regex",
+		downloads: 9634993
+	},
+	{
+		name: "serve-handler",
+		downloads: 9632062
+	},
+	{
+		name: "patch-console",
+		downloads: 9630208
+	},
+	{
+		name: "@types/scheduler",
+		downloads: 9627100
+	},
+	{
+		name: "@react-pdf/renderer",
+		downloads: 9620804
+	},
+	{
+		name: "structured-headers",
+		downloads: 9617536
+	},
+	{
+		name: "@astrojs/compiler-rs",
+		downloads: 9616914
+	},
+	{
+		name: "usehooks-ts",
+		downloads: 9616725
+	},
+	{
+		name: "dependency-cruiser",
+		downloads: 9616470
+	},
+	{
+		name: "@rolldown/binding-linux-arm64-musl",
+		downloads: 9599845
+	},
+	{
+		name: "@earendil-works/pi-agent-core",
+		downloads: 9598861
+	},
+	{
+		name: "errx",
+		downloads: 9593046
+	},
+	{
+		name: "@juggle/resize-observer",
+		downloads: 9592980
+	},
+	{
+		name: "@lezer/yaml",
+		downloads: 9581674
+	},
+	{
+		name: "@lexical/dragon",
+		downloads: 9579395
+	},
+	{
+		name: "@lexical/html",
+		downloads: 9578775
+	},
+	{
+		name: "lunr",
+		downloads: 9578640
+	},
+	{
+		name: "cron",
+		downloads: 9577086
+	},
+	{
+		name: "@lexical/selection",
+		downloads: 9559750
+	},
+	{
+		name: "postcss-custom-media",
+		downloads: 9558797
+	},
+	{
+		name: "superstruct",
+		downloads: 9553618
+	},
+	{
+		name: "@maplibre/mlt",
+		downloads: 9550505
+	},
+	{
+		name: "@earendil-works/pi-tui",
+		downloads: 9545733
+	},
+	{
+		name: "@marijn/find-cluster-break",
+		downloads: 9544917
+	},
+	{
+		name: "@types/har-format",
+		downloads: 9544877
+	},
+	{
+		name: "@datadog/browser-rum",
+		downloads: 9543775
+	},
+	{
+		name: "remark-frontmatter",
+		downloads: 9543177
+	},
+	{
+		name: "find-yarn-workspace-root",
+		downloads: 9537667
+	},
+	{
+		name: "expo-crypto",
+		downloads: 9537024
+	},
+	{
+		name: "compare-version",
+		downloads: 9531803
+	},
+	{
+		name: "@wry/trie",
+		downloads: 9531452
+	},
+	{
+		name: "@algolia/recommend",
+		downloads: 9514348
+	},
+	{
+		name: "@types/css-font-loading-module",
+		downloads: 9510210
+	},
+	{
+		name: "qrcode-generator",
+		downloads: 9491321
+	},
+	{
+		name: "json-to-pretty-yaml",
+		downloads: 9477186
+	},
+	{
+		name: "cache-base",
+		downloads: 9468442
+	},
+	{
+		name: "@silvia-odwyer/photon-node",
+		downloads: 9463764
+	},
+	{
+		name: "mini-svg-data-uri",
+		downloads: 9461739
+	},
+	{
+		name: "ts-essentials",
+		downloads: 9458081
+	},
+	{
+		name: "repeat-element",
+		downloads: 9445110
+	},
+	{
+		name: "timers-browserify",
+		downloads: 9436813
+	},
+	{
+		name: "@lexical/history",
+		downloads: 9432788
+	},
+	{
+		name: "@maplibre/vt-pbf",
+		downloads: 9427756
+	},
+	{
+		name: "builder-util",
+		downloads: 9427604
+	},
+	{
+		name: "@modelcontextprotocol/node",
+		downloads: 9427051
+	},
+	{
+		name: "@types/compression",
+		downloads: 9423414
+	},
+	{
+		name: "unset-value",
+		downloads: 9418392
+	},
+	{
+		name: "remove-trailing-spaces",
+		downloads: 9417474
+	},
+	{
+		name: "outdent",
+		downloads: 9413114
+	},
+	{
+		name: "twilio",
+		downloads: 9412670
+	},
+	{
+		name: "collection-visit",
+		downloads: 9411289
+	},
+	{
+		name: "nanomatch",
+		downloads: 9410943
+	},
+	{
+		name: "opencollective-postinstall",
+		downloads: 9404680
+	},
+	{
+		name: "@changesets/git",
+		downloads: 9401600
+	},
+	{
+		name: "read-package-json-fast",
+		downloads: 9400579
+	},
+	{
+		name: "@bruits/satteri-linux-x64-gnu",
+		downloads: 9397376
+	},
+	{
+		name: "stream-parser",
+		downloads: 9396416
+	},
+	{
+		name: "es6-weak-map",
+		downloads: 9394676
+	},
+	{
+		name: "expo-image-picker",
+		downloads: 9392599
+	},
+	{
+		name: "class-utils",
+		downloads: 9391095
+	},
+	{
+		name: "@react-email/font",
+		downloads: 9384049
+	},
+	{
+		name: "@npmcli/arborist",
+		downloads: 9383532
+	},
+	{
+		name: "lightningcss-win32-x64-msvc",
+		downloads: 9382619
+	},
+	{
+		name: "@cucumber/messages",
+		downloads: 9376100
+	},
+	{
+		name: "mailparser",
+		downloads: 9375845
+	},
+	{
+		name: "parse-conflict-json",
+		downloads: 9371952
+	},
+	{
+		name: "just-diff",
+		downloads: 9366973
+	},
+	{
+		name: "@types/dom-webcodecs",
+		downloads: 9361524
+	},
+	{
+		name: "@changesets/parse",
+		downloads: 9357516
+	},
+	{
+		name: "@shadcn/registry",
+		downloads: 9356764
+	},
+	{
+		name: "unimport",
+		downloads: 9355083
+	},
+	{
+		name: "refa",
+		downloads: 9354807
+	},
+	{
+		name: "spawn-wrap",
+		downloads: 9348540
+	},
+	{
+		name: "farmhash-modern",
+		downloads: 9344867
+	},
+	{
+		name: "env-runner",
+		downloads: 9342883
+	},
+	{
+		name: "expo-dev-client",
+		downloads: 9340243
+	},
+	{
+		name: "static-extend",
+		downloads: 9340129
+	},
+	{
+		name: "memorystream",
+		downloads: 9339706
+	},
+	{
+		name: "@repeaterjs/repeater",
+		downloads: 9339319
+	},
+	{
+		name: "@oxc-project/runtime",
+		downloads: 9338281
+	},
+	{
+		name: "@tsrs/linux-x64-gnu",
+		downloads: 9336119
+	},
+	{
+		name: "@changesets/read",
+		downloads: 9335336
+	},
+	{
+		name: "@solid-primitives/rootless",
+		downloads: 9329996
+	},
+	{
+		name: "@changesets/config",
+		downloads: 9326886
+	},
+	{
+		name: "mongoose",
+		downloads: 9324600
+	},
+	{
+		name: "canvas-confetti",
+		downloads: 9321119
+	},
+	{
+		name: "expo-image-loader",
+		downloads: 9316282
+	},
+	{
+		name: "js-md5",
+		downloads: 9315939
+	},
+	{
+		name: "promise-limit",
+		downloads: 9315862
+	},
+	{
+		name: "@changesets/assemble-release-plan",
+		downloads: 9309067
+	},
+	{
+		name: "@changesets/get-dependents-graph",
+		downloads: 9295740
+	},
+	{
+		name: "is-utf8",
+		downloads: 9292597
+	},
+	{
+		name: "lodash.isobject",
+		downloads: 9292576
+	},
+	{
+		name: "@oclif/plugin-help",
+		downloads: 9289067
+	},
+	{
+		name: "@codemirror/lang-yaml",
+		downloads: 9287582
+	},
+	{
+		name: "@react-three/fiber",
+		downloads: 9286972
+	},
+	{
+		name: "xml-crypto",
+		downloads: 9285021
+	},
+	{
+		name: "@lexical/text",
+		downloads: 9284576
+	},
+	{
+		name: "@graphql-codegen/client-preset",
+		downloads: 9280684
+	},
+	{
+		name: "@sveltejs/acorn-typescript",
+		downloads: 9278624
+	},
+	{
+		name: "scslre",
+		downloads: 9271771
+	},
+	{
+		name: "i18next-browser-languagedetector",
+		downloads: 9268347
+	},
+	{
+		name: "yuku-parser",
+		downloads: 9267880
+	},
+	{
+		name: "@npmcli/move-file",
+		downloads: 9265322
+	},
+	{
+		name: "fragment-cache",
+		downloads: 9264322
+	},
+	{
+		name: "@pnpm/exe",
+		downloads: 9263089
+	},
+	{
+		name: "@lexical/list",
+		downloads: 9260970
+	},
+	{
+		name: "@changesets/cli",
+		downloads: 9252804
+	},
+	{
+		name: "@zip.js/zip.js",
+		downloads: 9252802
+	},
+	{
+		name: "sift",
+		downloads: 9251860
+	},
+	{
+		name: "regexp-ast-analysis",
+		downloads: 9243634
+	},
+	{
+		name: "@react-email/code-inline",
+		downloads: 9242658
+	},
+	{
+		name: "@typescript/typescript-linux-arm64",
+		downloads: 9236676
+	},
+	{
+		name: "sass-embedded-linux-x64",
+		downloads: 9231143
+	},
+	{
+		name: "array-uniq",
+		downloads: 9230853
+	},
+	{
+		name: "use",
+		downloads: 9230748
+	},
+	{
+		name: "@connectrpc/connect",
+		downloads: 9229928
+	},
+	{
+		name: "caching-transform",
+		downloads: 9227325
+	},
+	{
+		name: "suspend-react",
+		downloads: 9223632
+	},
+	{
+		name: "p-throttle",
+		downloads: 9223200
+	},
+	{
+		name: "http-assert",
+		downloads: 9220710
+	},
+	{
+		name: "@changesets/write",
+		downloads: 9212567
+	},
+	{
+		name: "am-i-vibing",
+		downloads: 9210322
+	},
+	{
+		name: "@storybook/theming",
+		downloads: 9205606
+	},
+	{
+		name: "array-differ",
+		downloads: 9202890
+	},
+	{
+		name: "next-auth",
+		downloads: 9201836
+	},
+	{
+		name: "@changesets/changelog-git",
+		downloads: 9198869
+	},
+	{
+		name: "@lexical/link",
+		downloads: 9198584
+	},
+	{
+		name: "@solid-primitives/static-store",
+		downloads: 9197580
+	},
+	{
+		name: "better-opn",
+		downloads: 9189374
+	},
+	{
+		name: "dmg-builder",
+		downloads: 9184566
+	},
+	{
+		name: "@react-native/asset-utils",
+		downloads: 9183254
+	},
+	{
+		name: "@rspack/lite-tapable",
+		downloads: 9180518
+	},
+	{
+		name: "koa-compose",
+		downloads: 9176494
+	},
+	{
+		name: "@react-aria/ssr",
+		downloads: 9170774
+	},
+	{
+		name: "oidc-token-hash",
+		downloads: 9169939
+	},
+	{
+		name: "release-zalgo",
+		downloads: 9165431
+	},
+	{
+		name: "secure-compare",
+		downloads: 9161867
+	},
+	{
+		name: "@schematics/angular",
+		downloads: 9151308
+	},
+	{
+		name: "@pmmmwh/react-refresh-webpack-plugin",
+		downloads: 9149601
+	},
+	{
+		name: "@mui/x-internals",
+		downloads: 9143578
+	},
+	{
+		name: "snapdragon",
+		downloads: 9128405
+	},
+	{
+		name: "@lukeed/uuid",
+		downloads: 9123872
+	},
+	{
+		name: "expo-dev-launcher",
+		downloads: 9118583
+	},
+	{
+		name: "istanbul-lib-processinfo",
+		downloads: 9113628
+	},
+	{
+		name: "badgin",
+		downloads: 9107777
+	},
+	{
+		name: "electron-builder",
+		downloads: 9107444
+	},
+	{
+		name: "@lexical/clipboard",
+		downloads: 9106326
+	},
+	{
+		name: "rolldown-plugin-dts",
+		downloads: 9104036
+	},
+	{
+		name: "klaw-sync",
+		downloads: 9100486
+	},
+	{
+		name: "stream-combiner",
+		downloads: 9097394
+	},
+	{
+		name: "copy-descriptor",
+		downloads: 9095860
+	},
+	{
+		name: "@babel/preset-flow",
+		downloads: 9092525
+	},
+	{
+		name: "@octokit/plugin-throttling",
+		downloads: 9090963
+	},
+	{
+		name: "object-copy",
+		downloads: 9090805
+	},
+	{
+		name: "fuzzy",
+		downloads: 9090068
+	},
+	{
+		name: "robots-parser",
+		downloads: 9081472
+	},
+	{
+		name: "just-diff-apply",
+		downloads: 9080140
+	},
+	{
+		name: "react-aria-components",
+		downloads: 9076494
+	},
+	{
+		name: "expo-dev-menu-interface",
+		downloads: 9072753
+	},
+	{
+		name: "@wry/equality",
+		downloads: 9071686
+	},
+	{
+		name: "@rushstack/ts-command-line",
+		downloads: 9065758
+	},
+	{
+		name: "process-on-spawn",
+		downloads: 9062743
+	},
+	{
+		name: "w3c-hr-time",
+		downloads: 9055519
+	},
+	{
+		name: "@opentelemetry/instrumentation-host-metrics",
+		downloads: 9050627
+	},
+	{
+		name: "@datadog/libdatadog-extras",
+		downloads: 9034260
+	},
+	{
+		name: "http-server",
+		downloads: 9032423
+	},
+	{
+		name: "node-stream-zip",
+		downloads: 9032156
+	},
+	{
+		name: "po-parser",
+		downloads: 9028936
+	},
+	{
+		name: "@pnpm/types",
+		downloads: 9021905
+	},
+	{
+		name: "react-colorful",
+		downloads: 9021597
+	},
+	{
+		name: "@astrojs/compiler",
+		downloads: 9015535
+	},
+	{
+		name: "@lexical/plain-text",
+		downloads: 9015308
+	},
+	{
+		name: "@graphql-codegen/gql-tag-operations",
+		downloads: 9014811
+	},
+	{
+		name: "@es-joy/jsdoccomment",
+		downloads: 9012707
+	},
+	{
+		name: "@datadog/libdatadog-wasm",
+		downloads: 8995671
+	},
+	{
+		name: "@types/archiver",
+		downloads: 8990363
+	},
+	{
+		name: "typed-emitter",
+		downloads: 8990271
+	},
+	{
+		name: "@react-pdf/reconciler",
+		downloads: 8990156
+	},
+	{
+		name: "log4js",
+		downloads: 8989059
+	},
+	{
+		name: "@edge-runtime/primitives",
+		downloads: 8986579
+	},
+	{
+		name: "byte-counter",
+		downloads: 8980003
+	},
+	{
+		name: "@mediapipe/tasks-vision",
+		downloads: 8973363
+	},
+	{
+		name: "@lexical/markdown",
+		downloads: 8967913
+	},
+	{
+		name: "next-intl-swc-plugin-extractor",
+		downloads: 8966477
+	},
+	{
+		name: "oxc-transform",
+		downloads: 8958128
+	},
+	{
+		name: "command-line-args",
+		downloads: 8954670
+	},
+	{
+		name: "@parcel/watcher-linux-arm64-glibc",
+		downloads: 8950277
+	},
+	{
+		name: "postcss-selector-not",
+		downloads: 8939569
+	},
+	{
+		name: "streamroller",
+		downloads: 8939365
+	},
+	{
+		name: "union",
+		downloads: 8934827
+	},
+	{
+		name: "supabase",
+		downloads: 8934128
+	},
+	{
+		name: "@rushstack/terminal",
+		downloads: 8930860
+	},
+	{
+		name: "@tiptap/extension-mention",
+		downloads: 8929781
+	},
+	{
+		name: "@xhmikosr/decompress-tar",
+		downloads: 8928873
+	},
+	{
+		name: "@changesets/errors",
+		downloads: 8927381
+	},
+	{
+		name: "postcss-custom-properties",
+		downloads: 8926293
+	},
+	{
+		name: "parse-cache-control",
+		downloads: 8918566
+	},
+	{
+		name: "postcss-preset-env",
+		downloads: 8918438
+	},
+	{
+		name: "@changesets/pre",
+		downloads: 8918229
+	},
+	{
+		name: "postcss-color-functional-notation",
+		downloads: 8904829
+	},
+	{
+		name: "peek-readable",
+		downloads: 8898906
+	},
+	{
+		name: "@isaacs/string-locale-compare",
+		downloads: 8894602
+	},
+	{
+		name: "postcss-attribute-case-insensitive",
+		downloads: 8892240
+	},
+	{
+		name: "postcss-color-hex-alpha",
+		downloads: 8890672
+	},
+	{
+		name: "react-native-webview",
+		downloads: 8888626
+	},
+	{
+		name: "@lexical/rich-text",
+		downloads: 8888174
+	},
+	{
+		name: "@asteasolutions/zod-to-openapi",
+		downloads: 8875762
+	},
+	{
+		name: "node-preload",
+		downloads: 8874302
+	},
+	{
+		name: "urijs",
+		downloads: 8869498
+	},
+	{
+		name: "@vitejs/plugin-basic-ssl",
+		downloads: 8869091
+	},
+	{
+		name: "multimatch",
+		downloads: 8867613
+	},
+	{
+		name: "vite-plugin-svgr",
+		downloads: 8864142
+	},
+	{
+		name: "ansicolors",
+		downloads: 8860359
+	},
+	{
+		name: "ts-invariant",
+		downloads: 8855775
+	},
+	{
+		name: "postcss-focus-visible",
+		downloads: 8844621
+	},
+	{
+		name: "argue-cli",
+		downloads: 8844568
+	},
+	{
+		name: "@slack/socket-mode",
+		downloads: 8840234
+	},
+	{
+		name: "@lexical/table",
+		downloads: 8834922
+	},
+	{
+		name: "date-format",
+		downloads: 8832790
+	},
+	{
+		name: "@fastify/static",
+		downloads: 8820655
+	},
+	{
+		name: "@nx/js",
+		downloads: 8819904
+	},
+	{
+		name: "lmdb",
+		downloads: 8810358
+	},
+	{
+		name: "nf3",
+		downloads: 8810177
+	},
+	{
+		name: "find-replace",
+		downloads: 8808316
+	},
+	{
+		name: "@changesets/apply-release-plan",
+		downloads: 8808017
+	},
+	{
+		name: "@types/hammerjs",
+		downloads: 8807640
+	},
+	{
+		name: "tippy.js",
+		downloads: 8804039
+	},
+	{
+		name: "@fastify/send",
+		downloads: 8792321
+	},
+	{
+		name: "@graphql-tools/documents",
+		downloads: 8789652
+	},
+	{
+		name: "uhyphen",
+		downloads: 8789480
+	},
+	{
+		name: "postcss-image-set-function",
+		downloads: 8788674
+	},
+	{
+		name: "postcss-pseudo-class-any-link",
+		downloads: 8786369
+	},
+	{
+		name: "postcss-overflow-shorthand",
+		downloads: 8784970
+	},
+	{
+		name: "@nx/workspace",
+		downloads: 8780081
+	},
+	{
+		name: "@babel/plugin-proposal-numeric-separator",
+		downloads: 8780070
+	},
+	{
+		name: "@langchain/core",
+		downloads: 8776993
+	},
+	{
+		name: "snapdragon-util",
+		downloads: 8773307
+	},
+	{
+		name: "mquery",
+		downloads: 8772892
+	},
+	{
+		name: "@esbuild/netbsd-arm64",
+		downloads: 8772169
+	},
+	{
+		name: "postcss-place",
+		downloads: 8771386
+	},
+	{
+		name: "css-has-pseudo",
+		downloads: 8770328
+	},
+	{
+		name: "snapdragon-node",
+		downloads: 8768859
+	},
+	{
+		name: "identity-obj-proxy",
+		downloads: 8768457
+	},
+	{
+		name: "postcss-focus-within",
+		downloads: 8765672
+	},
+	{
+		name: "package-hash",
+		downloads: 8763182
+	},
+	{
+		name: "@ionic/utils-terminal",
+		downloads: 8760946
+	},
+	{
+		name: "@aws-sdk/client-cloudwatch",
+		downloads: 8755749
+	},
+	{
+		name: "ncp",
+		downloads: 8753627
+	},
+	{
+		name: "react-window",
+		downloads: 8751621
+	},
+	{
+		name: "promise-call-limit",
+		downloads: 8751398
+	},
+	{
+		name: "@vercel/detect-agent",
+		downloads: 8750140
+	},
+	{
+		name: "optimism",
+		downloads: 8749712
+	},
+	{
+		name: "@types/web-push",
+		downloads: 8749653
+	},
+	{
+		name: "mpath",
+		downloads: 8743714
+	},
+	{
+		name: "hex-rgb",
+		downloads: 8741558
+	},
+	{
+		name: "zen-observable-ts",
+		downloads: 8741481
+	},
+	{
+		name: "postcss-lab-function",
+		downloads: 8740515
+	},
+	{
+		name: "@edge-runtime/vm",
+		downloads: 8735722
+	},
+	{
+		name: "ip",
+		downloads: 8733826
+	},
+	{
+		name: "@tanstack/pacer-lite",
+		downloads: 8733001
+	},
+	{
+		name: "temporal-polyfill",
+		downloads: 8727953
+	},
+	{
+		name: "postcss-font-variant",
+		downloads: 8727418
+	},
+	{
+		name: "@wry/context",
+		downloads: 8726827
+	},
+	{
+		name: "jsbi",
+		downloads: 8712424
+	},
+	{
+		name: "@solid-primitives/event-listener",
+		downloads: 8707935
+	},
+	{
+		name: "@colordx/core",
+		downloads: 8704864
+	},
+	{
+		name: "clipboardy",
+		downloads: 8703016
+	},
+	{
+		name: "@adraffy/ens-normalize",
+		downloads: 8700871
+	},
+	{
+		name: "p-is-promise",
+		downloads: 8698526
+	},
+	{
+		name: "postcss-replace-overflow-wrap",
+		downloads: 8692549
+	},
+	{
+		name: "p-reduce",
+		downloads: 8691528
+	},
+	{
+		name: "pause-stream",
+		downloads: 8690309
+	},
+	{
+		name: "postcss-dir-pseudo-class",
+		downloads: 8688042
+	},
+	{
+		name: "@cucumber/gherkin",
+		downloads: 8685152
+	},
+	{
+		name: "stylelint-config-standard",
+		downloads: 8685085
+	},
+	{
+		name: "@conventional-changelog/template",
+		downloads: 8681606
+	},
+	{
+		name: "css-blank-pseudo",
+		downloads: 8678433
+	},
+	{
+		name: "kareem",
+		downloads: 8672505
+	},
+	{
+		name: "default-gateway",
+		downloads: 8666882
+	},
+	{
+		name: "postcss-double-position-gradients",
+		downloads: 8662116
+	},
+	{
+		name: "react-number-format",
+		downloads: 8660648
+	},
+	{
+		name: "@angular/core",
+		downloads: 8660404
+	},
+	{
+		name: "zone.js",
+		downloads: 8659917
+	},
+	{
+		name: "@lexical/yjs",
+		downloads: 8657646
+	},
+	{
+		name: "wasm-feature-detect",
+		downloads: 8650971
+	},
+	{
+		name: "grapheme-splitter",
+		downloads: 8643425
+	},
+	{
+		name: "@esbuild/openbsd-arm64",
+		downloads: 8640448
+	},
+	{
+		name: "lefthook-linux-x64",
+		downloads: 8633658
+	},
+	{
+		name: "@trpc/server",
+		downloads: 8627244
+	},
+	{
+		name: "postcss-custom-selectors",
+		downloads: 8625395
+	},
+	{
+		name: "json-stringify-nice",
+		downloads: 8625322
+	},
+	{
+		name: "@lexical/react",
+		downloads: 8621892
+	},
+	{
+		name: "expo-haptics",
+		downloads: 8612292
+	},
+	{
+		name: "promise-all-reject-late",
+		downloads: 8611512
+	},
+	{
+		name: "@types/dompurify",
+		downloads: 8610933
+	},
+	{
+		name: "@lexical/mark",
+		downloads: 8595866
+	},
+	{
+		name: "less-loader",
+		downloads: 8593175
+	},
+	{
+		name: "oauth",
+		downloads: 8583082
+	},
+	{
+		name: "@babel/helper-builder-binary-assignment-operator-visitor",
+		downloads: 8579779
+	},
+	{
+		name: "@lezer/markdown",
+		downloads: 8575839
+	},
+	{
+		name: "@angular/compiler",
+		downloads: 8574038
+	},
+	{
+		name: "gsap",
+		downloads: 8565045
+	},
+	{
+		name: "@codemirror/lint",
+		downloads: 8557356
+	},
+	{
+		name: "unifont",
+		downloads: 8549762
+	},
+	{
+		name: "unconfig-core",
+		downloads: 8544702
+	},
+	{
+		name: "lru_map",
+		downloads: 8542891
+	},
+	{
+		name: "@msgpack/msgpack",
+		downloads: 8541365
+	},
+	{
+		name: "cssdb",
+		downloads: 8530247
+	},
+	{
+		name: "@googlemaps/js-api-loader",
+		downloads: 8526737
+	},
+	{
+		name: "@apollo/client",
+		downloads: 8525702
+	},
+	{
+		name: "array-find-index",
+		downloads: 8523925
+	},
+	{
+		name: "javascript-natural-sort",
+		downloads: 8523795
+	},
+	{
+		name: "bcrypt",
+		downloads: 8522682
+	},
+	{
+		name: "sitemap",
+		downloads: 8515223
+	},
+	{
+		name: "patch-package",
+		downloads: 8514426
+	},
+	{
+		name: "@img/sharp-libvips-linuxmusl-arm64",
+		downloads: 8511998
+	},
+	{
+		name: "@lexical/overflow",
+		downloads: 8511089
+	},
+	{
+		name: "@aws-sdk/client-sns",
+		downloads: 8507098
+	},
+	{
+		name: "constructs",
+		downloads: 8504375
+	},
+	{
+		name: "@fontsource/inter",
+		downloads: 8498893
+	},
+	{
+		name: "eslint-plugin-jsdoc",
+		downloads: 8487593
+	},
+	{
+		name: "@xhmikosr/decompress",
+		downloads: 8479747
+	},
+	{
+		name: "@img/sharp-linuxmusl-arm64",
+		downloads: 8476863
+	},
+	{
+		name: "satori",
+		downloads: 8474331
+	},
+	{
+		name: "@xhmikosr/decompress-unzip",
+		downloads: 8474295
+	},
+	{
+		name: "postcss-gap-properties",
+		downloads: 8466257
+	},
+	{
+		name: "expo-system-ui",
+		downloads: 8463407
+	},
+	{
+		name: "@types/bcryptjs",
+		downloads: 8460991
+	},
+	{
+		name: "@next/swc-linux-arm64-gnu",
+		downloads: 8457985
+	},
+	{
+		name: "esbuild-wasm",
+		downloads: 8453232
+	},
+	{
+		name: "@ag-ui/core",
+		downloads: 8453031
+	},
+	{
+		name: "jsonschema",
+		downloads: 8452688
+	},
+	{
+		name: "@angular/common",
+		downloads: 8441282
+	},
+	{
+		name: "isomorphic-dompurify",
+		downloads: 8438178
+	},
+	{
+		name: "@0no-co/graphql.web",
+		downloads: 8429930
+	},
+	{
+		name: "css-prefers-color-scheme",
+		downloads: 8425542
+	},
+	{
+		name: "@types/argparse",
+		downloads: 8420670
+	},
+	{
+		name: "corser",
+		downloads: 8419044
+	},
+	{
+		name: "@xhmikosr/decompress-tarbz2",
+		downloads: 8418639
+	},
+	{
+		name: "@capacitor/core",
+		downloads: 8417200
+	},
+	{
+		name: "ajv-errors",
+		downloads: 8401232
+	},
+	{
+		name: "@npmcli/metavuln-calculator",
+		downloads: 8398447
+	},
+	{
+		name: "@react-stately/utils",
+		downloads: 8395478
+	},
+	{
+		name: "acorn-jsx-walk",
+		downloads: 8384338
+	},
+	{
+		name: "@aws-sdk/client-cloudfront",
+		downloads: 8381478
+	},
+	{
+		name: "@astrojs/compiler-binding-linux-x64-gnu",
+		downloads: 8380463
+	},
+	{
+		name: "@upstash/redis",
+		downloads: 8376692
+	},
+	{
+		name: "bootstrap",
+		downloads: 8375415
+	},
+	{
+		name: "inspect-with-kind",
+		downloads: 8372448
+	},
+	{
+		name: "@typescript-eslint/experimental-utils",
+		downloads: 8364006
+	},
+	{
+		name: "@xhmikosr/decompress-targz",
+		downloads: 8361628
+	},
+	{
+		name: "eslint-plugin-playwright",
+		downloads: 8358553
+	},
+	{
+		name: "@xterm/addon-fit",
+		downloads: 8358083
+	},
+	{
+		name: "replace-ext",
+		downloads: 8357930
+	},
+	{
+		name: "onnxruntime-web",
+		downloads: 8353895
+	},
+	{
+		name: "postcss-color-rebeccapurple",
+		downloads: 8348318
+	},
+	{
+		name: "xstate",
+		downloads: 8344330
+	},
+	{
+		name: "@hono/zod-validator",
+		downloads: 8343177
+	},
+	{
+		name: "quill",
+		downloads: 8341370
+	},
+	{
+		name: "table-layout",
+		downloads: 8328446
+	},
+	{
+		name: "rc-util",
+		downloads: 8322344
+	},
+	{
+		name: "postcss-logical",
+		downloads: 8322150
+	},
+	{
+		name: "util.promisify",
+		downloads: 8321268
+	},
+	{
+		name: "livekit-client",
+		downloads: 8320000
+	},
+	{
+		name: "base",
+		downloads: 8316471
+	},
+	{
+		name: "parse-css-color",
+		downloads: 8315381
+	},
+	{
+		name: "@swc/cli",
+		downloads: 8314860
+	},
+	{
+		name: "@oxc-resolver/binding-linux-arm64-gnu",
+		downloads: 8303135
+	},
+	{
+		name: "expo-dev-menu",
+		downloads: 8301730
+	},
+	{
+		name: "sql-formatter",
+		downloads: 8301468
+	},
+	{
+		name: "electron-winstaller",
+		downloads: 8298614
+	},
+	{
+		name: "@semantic-release/error",
+		downloads: 8298599
+	},
+	{
+		name: "postcss-page-break",
+		downloads: 8293406
+	},
+	{
+		name: "process-ancestry",
+		downloads: 8292365
+	},
+	{
+		name: "@lexical/hashtag",
+		downloads: 8291962
+	},
+	{
+		name: "event-stream",
+		downloads: 8289174
+	},
+	{
+		name: "@types/pngjs",
+		downloads: 8282782
+	},
+	{
+		name: "svix",
+		downloads: 8282693
+	},
+	{
+		name: "redeyed",
+		downloads: 8276757
+	},
+	{
+		name: "hast-util-embedded",
+		downloads: 8273034
+	},
+	{
+		name: "wordwrapjs",
+		downloads: 8272387
+	},
+	{
+		name: "react-easy-router",
+		downloads: 8255268
+	},
+	{
+		name: "@ionic/utils-process",
+		downloads: 8253152
+	},
+	{
+		name: "@codemirror/lang-markdown",
+		downloads: 8248912
+	},
+	{
+		name: "@csstools/postcss-progressive-custom-properties",
+		downloads: 8248286
+	},
+	{
+		name: "map-stream",
+		downloads: 8243983
+	},
+	{
+		name: "@apidevtools/swagger-parser",
+		downloads: 8243421
+	},
+	{
+		name: "highlightjs-vue",
+		downloads: 8242987
+	},
+	{
+		name: "@algolia/requester-fetch",
+		downloads: 8240336
+	},
+	{
+		name: "@rollup/rollup-darwin-arm64",
+		downloads: 8240246
+	},
+	{
+		name: "mem",
+		downloads: 8239286
+	},
+	{
+		name: "jscodeshift",
+		downloads: 8233149
+	},
+	{
+		name: "prom-client",
+		downloads: 8232602
+	},
+	{
+		name: "default-require-extensions",
+		downloads: 8231594
+	},
+	{
+		name: "@types/history",
+		downloads: 8230050
+	},
+	{
+		name: "@aws-sdk/client-ecs",
+		downloads: 8223967
+	},
+	{
+		name: "mediabunny",
+		downloads: 8219482
+	},
+	{
+		name: "lighthouse",
+		downloads: 8219132
+	},
+	{
+		name: "@cypress/request",
+		downloads: 8218459
+	},
+	{
+		name: "@swc/core-linux-arm64-gnu",
+		downloads: 8212498
+	},
+	{
+		name: "@types/mocha",
+		downloads: 8207436
+	},
+	{
+		name: "postcss-values-parser",
+		downloads: 8203568
+	},
+	{
+		name: "@typescript/vfs",
+		downloads: 8203497
+	},
+	{
+		name: "@types/better-sqlite3",
+		downloads: 8187966
+	},
+	{
+		name: "csp_evaluator",
+		downloads: 8186233
+	},
+	{
+		name: "@hey-api/openapi-ts",
+		downloads: 8181652
+	},
+	{
+		name: "@xmldom/is-dom-node",
+		downloads: 8181410
+	},
+	{
+		name: "@clerk/backend",
+		downloads: 8181300
+	},
+	{
+		name: "eslint-plugin-simple-import-sort",
+		downloads: 8177762
+	},
+	{
+		name: "@ionic/utils-subprocess",
+		downloads: 8172785
+	},
+	{
+		name: "expo-updates",
+		downloads: 8170741
+	},
+	{
+		name: "vscode-nls",
+		downloads: 8160322
+	},
+	{
+		name: "@shuding/opentype.js",
+		downloads: 8157176
+	},
+	{
+		name: "@stoplight/yaml-ast-parser",
+		downloads: 8155724
+	},
+	{
+		name: "@apidevtools/swagger-methods",
+		downloads: 8152872
+	},
+	{
+		name: "@stryker-mutator/util",
+		downloads: 8150687
+	},
+	{
+		name: "qrcode-terminal",
+		downloads: 8136417
+	},
+	{
+		name: "es6-promisify",
+		downloads: 8132467
+	},
+	{
+		name: "react-email",
+		downloads: 8124081
+	},
+	{
+		name: "@napi-rs/keyring",
+		downloads: 8120854
+	},
+	{
+		name: "@algolia/client-insights",
+		downloads: 8115096
+	},
+	{
+		name: "nuqs",
+		downloads: 8106874
+	},
+	{
+		name: "http-link-header",
+		downloads: 8106669
+	},
+	{
+		name: "random-bytes",
+		downloads: 8098237
+	},
+	{
+		name: "@capacitor/cli",
+		downloads: 8096349
+	},
+	{
+		name: "@rollup/rollup-win32-x64-msvc",
+		downloads: 8095162
+	},
+	{
+		name: "@codemirror/lang-sql",
+		downloads: 8094178
+	},
+	{
+		name: "@npmcli/query",
+		downloads: 8091200
+	},
+	{
+		name: "@types/tmp",
+		downloads: 8086548
+	},
+	{
+		name: "prosemirror-collab",
+		downloads: 8085045
+	},
+	{
+		name: "global",
+		downloads: 8082799
+	},
+	{
+		name: "ordered-binary",
+		downloads: 8074740
+	},
+	{
+		name: "expo-symbols",
+		downloads: 8065314
+	},
+	{
+		name: "@algolia/client-abtesting",
+		downloads: 8063375
+	},
+	{
+		name: "@ionic/utils-stream",
+		downloads: 8062208
+	},
+	{
+		name: "@stoplight/yaml",
+		downloads: 8057518
+	},
+	{
+		name: "css-background-parser",
+		downloads: 8057423
+	},
+	{
+		name: "eslint-plugin-promise",
+		downloads: 8056613
+	},
+	{
+		name: "jest-serializer",
+		downloads: 8054425
+	},
+	{
+		name: "react-leaflet",
+		downloads: 8052188
+	},
+	{
+		name: "@angular/platform-browser",
+		downloads: 8047221
+	},
+	{
+		name: "native-duplexpair",
+		downloads: 8039268
+	},
+	{
+		name: "@scalar/openapi-upgrader",
+		downloads: 8024310
+	},
+	{
+		name: "tinyps",
+		downloads: 8023592
+	},
+	{
+		name: "tedious",
+		downloads: 8018931
+	},
+	{
+		name: "eslint-plugin-es-x",
+		downloads: 8015351
+	},
+	{
+		name: "@stylistic/eslint-plugin",
+		downloads: 8012331
+	},
+	{
+		name: "nock",
+		downloads: 8003233
+	},
+	{
+		name: "fetch-retry",
+		downloads: 7995238
+	},
+	{
+		name: "fnv1a-64",
+		downloads: 7994371
+	},
+	{
+		name: "css-box-shadow",
+		downloads: 7984728
+	},
+	{
+		name: "@algolia/client-query-suggestions",
+		downloads: 7981626
+	},
+	{
+		name: "@algolia/ingestion",
+		downloads: 7981512
+	},
+	{
+		name: "uid-safe",
+		downloads: 7981250
+	},
+	{
+		name: "mutation-testing-elements",
+		downloads: 7975000
+	},
+	{
+		name: "@oxfmt/binding-linux-x64-musl",
+		downloads: 7969111
+	},
+	{
+		name: "hast-util-minify-whitespace",
+		downloads: 7969025
+	},
+	{
+		name: "weapon-regex",
+		downloads: 7967226
+	},
+	{
+		name: "@aws-cdk/cloud-assembly-schema",
+		downloads: 7967166
+	},
+	{
+		name: "electron-builder-squirrel-windows",
+		downloads: 7966929
+	},
+	{
+		name: "pinia",
+		downloads: 7966855
+	},
+	{
+		name: "@algolia/monitoring",
+		downloads: 7964781
+	},
+	{
+		name: "pony-cause",
+		downloads: 7958627
+	},
+	{
+		name: "@changesets/should-skip-package",
+		downloads: 7956392
+	},
+	{
+		name: "@sentry/cloudflare",
+		downloads: 7951618
+	},
+	{
+		name: "@smithy/middleware-compression",
+		downloads: 7950771
+	},
+	{
+		name: "@apm-js-collab/code-transformer-bundler-plugins",
+		downloads: 7950351
+	},
+	{
+		name: "prosemirror-dropcursor",
+		downloads: 7942862
+	},
+	{
+		name: "@floating-ui/vue",
+		downloads: 7941827
+	},
+	{
+		name: "expo-eas-client",
+		downloads: 7940109
+	},
+	{
+		name: "@trysound/sax",
+		downloads: 7938265
+	},
+	{
+		name: "@commander-js/extra-typings",
+		downloads: 7937438
+	},
+	{
+		name: "@esbuild/openharmony-arm64",
+		downloads: 7936827
+	},
+	{
+		name: "@codemirror/lang-xml",
+		downloads: 7933961
+	},
+	{
+		name: "@shikijs/transformers",
+		downloads: 7933577
+	},
+	{
+		name: "@apidevtools/openapi-schemas",
+		downloads: 7931585
+	},
+	{
+		name: "lodash.upperfirst",
+		downloads: 7930692
+	},
+	{
+		name: "@oxc-transform/binding-linux-x64-gnu",
+		downloads: 7929290
+	},
+	{
+		name: "jsqr",
+		downloads: 7924620
+	},
+	{
+		name: "@tiptap/markdown",
+		downloads: 7924265
+	},
+	{
+		name: "proggy",
+		downloads: 7922469
+	},
+	{
+		name: "vinyl",
+		downloads: 7918218
+	},
+	{
+		name: "vscode-json-languageservice",
+		downloads: 7913594
+	},
+	{
+		name: "@types/mime-types",
+		downloads: 7907728
+	},
+	{
+		name: "@react-spring/shared",
+		downloads: 7899942
+	},
+	{
+		name: "@react-leaflet/core",
+		downloads: 7894928
+	},
+	{
+		name: "reserved-identifiers",
+		downloads: 7893824
+	},
+	{
+		name: "@angular/cli",
+		downloads: 7889144
+	},
+	{
+		name: "cardinal",
+		downloads: 7886920
+	},
+	{
+		name: "weak-lru-cache",
+		downloads: 7884197
+	},
+	{
+		name: "@urql/core",
+		downloads: 7877279
+	},
+	{
+		name: "sdp-transform",
+		downloads: 7866589
+	},
+	{
+		name: "@react-spring/animated",
+		downloads: 7859765
+	},
+	{
+		name: "unhead",
+		downloads: 7859181
+	},
+	{
+		name: "@react-spring/core",
+		downloads: 7857664
+	},
+	{
+		name: "command-line-usage",
+		downloads: 7857058
+	},
+	{
+		name: "@types/canvas-confetti",
+		downloads: 7850032
+	},
+	{
+		name: "lazy-cache",
+		downloads: 7844061
+	},
+	{
+		name: "@edsdk/flmngr-ckeditor5",
+		downloads: 7841597
+	},
+	{
+		name: "lighthouse-stack-packs",
+		downloads: 7840971
+	},
+	{
+		name: "@supabase/node-fetch",
+		downloads: 7836236
+	},
+	{
+		name: "scmp",
+		downloads: 7832442
+	},
+	{
+		name: "@react-spring/types",
+		downloads: 7831931
+	},
+	{
+		name: "memoizerific",
+		downloads: 7831267
+	},
+	{
+		name: "map-or-similar",
+		downloads: 7829501
+	},
+	{
+		name: "expo-structured-headers",
+		downloads: 7823618
+	},
+	{
+		name: "draco3d",
+		downloads: 7821343
+	},
+	{
+		name: "executable",
+		downloads: 7819182
+	},
+	{
+		name: "@sideway/address",
+		downloads: 7815391
+	},
+	{
+		name: "@neondatabase/serverless",
+		downloads: 7811374
+	},
+	{
+		name: "radix3",
+		downloads: 7807001
+	},
+	{
+		name: "xss",
+		downloads: 7801835
+	},
+	{
+		name: "@phosphor-icons/react",
+		downloads: 7797133
+	},
+	{
+		name: "expo-image",
+		downloads: 7790278
+	},
+	{
+		name: "libsodium",
+		downloads: 7786082
+	},
+	{
+		name: "aws-cdk",
+		downloads: 7785598
+	},
+	{
+		name: "@gar/promisify",
+		downloads: 7785271
+	},
+	{
+		name: "url-parse-lax",
+		downloads: 7784001
+	},
+	{
+		name: "parse5-sax-parser",
+		downloads: 7780214
+	},
+	{
+		name: "@expo/vector-icons",
+		downloads: 7777492
+	},
+	{
+		name: "libsodium-wrappers",
+		downloads: 7776110
+	},
+	{
+		name: "@lexical/devtools-core",
+		downloads: 7773583
+	},
+	{
+		name: "@js-joda/core",
+		downloads: 7760802
+	},
+	{
+		name: "min-document",
+		downloads: 7760341
+	},
+	{
+		name: "read",
+		downloads: 7760150
+	},
+	{
+		name: "@phenomnomnominal/tsquery",
+		downloads: 7756508
+	},
+	{
+		name: "estree-util-value-to-estree",
+		downloads: 7753183
+	},
+	{
+		name: "https",
+		downloads: 7738191
+	},
+	{
+		name: "@mui/x-date-pickers",
+		downloads: 7734024
+	},
+	{
+		name: "term-size",
+		downloads: 7731609
+	},
+	{
+		name: "tcp-port-used",
+		downloads: 7729238
+	},
+	{
+		name: "@stryker-mutator/api",
+		downloads: 7724598
+	},
+	{
+		name: "chat",
+		downloads: 7720344
+	},
+	{
+		name: "module-alias",
+		downloads: 7717282
+	},
+	{
+		name: "tldts-icann",
+		downloads: 7715175
+	},
+	{
+		name: "@egjs/hammerjs",
+		downloads: 7715126
+	},
+	{
+		name: "de-indent",
+		downloads: 7713534
+	},
+	{
+		name: "vite-plugin-pwa",
+		downloads: 7708431
+	},
+	{
+		name: "system-architecture",
+		downloads: 7707891
+	},
+	{
+		name: "expo-build-properties",
+		downloads: 7704181
+	},
+	{
+		name: "generic-names",
+		downloads: 7696531
+	},
+	{
+		name: "@angular/forms",
+		downloads: 7695649
+	},
+	{
+		name: "mutation-testing-metrics",
+		downloads: 7690979
+	},
+	{
+		name: "array.prototype.reduce",
+		downloads: 7690833
+	},
+	{
+		name: "mutation-testing-report-schema",
+		downloads: 7690770
+	},
+	{
+		name: "@opentelemetry/instrumentation-fetch",
+		downloads: 7689692
+	},
+	{
+		name: "command-exists",
+		downloads: 7689564
+	},
+	{
+		name: "tunnel-rat",
+		downloads: 7687367
+	},
+	{
+		name: "@radix-ui/react-icons",
+		downloads: 7684942
+	},
+	{
+		name: "@tanstack/form-core",
+		downloads: 7682969
+	},
+	{
+		name: "@types/chrome",
+		downloads: 7681927
+	},
+	{
+		name: "@stryker-mutator/core",
+		downloads: 7679486
+	},
+	{
+		name: "@lezer/xml",
+		downloads: 7678774
+	},
+	{
+		name: "@csstools/postcss-oklab-function",
+		downloads: 7676127
+	},
+	{
+		name: "resolve-pathname",
+		downloads: 7672813
+	},
+	{
+		name: "@angular/compiler-cli",
+		downloads: 7669998
+	},
+	{
+		name: "@angular/router",
+		downloads: 7669953
+	},
+	{
+		name: "@stryker-mutator/instrumenter",
+		downloads: 7650617
+	},
+	{
+		name: "@oven/bun-linux-x64",
+		downloads: 7636716
+	},
+	{
+		name: "js-sha256",
+		downloads: 7636273
+	},
+	{
+		name: "microdiff",
+		downloads: 7629921
+	},
+	{
+		name: "ansi-html",
+		downloads: 7620732
+	},
+	{
+		name: "@csstools/postcss-font-format-keywords",
+		downloads: 7618787
+	},
+	{
+		name: "prosemirror-menu",
+		downloads: 7607657
+	},
+	{
+		name: "webpack-hot-middleware",
+		downloads: 7604736
+	},
+	{
+		name: "@csstools/postcss-color-function",
+		downloads: 7601928
+	},
+	{
+		name: "parse5-html-rewriting-stream",
+		downloads: 7601123
+	},
+	{
+		name: "btoa",
+		downloads: 7599971
+	},
+	{
+		name: "expo-clipboard",
+		downloads: 7593089
+	},
+	{
+		name: "@vue/test-utils",
+		downloads: 7590487
+	},
+	{
+		name: "@earendil-works/pi-coding-agent",
+		downloads: 7586850
+	},
+	{
+		name: "postcss-opacity-percentage",
+		downloads: 7585571
+	},
+	{
+		name: "@csstools/postcss-ic-unit",
+		downloads: 7583273
+	},
+	{
+		name: "@lmdb/lmdb-linux-x64",
+		downloads: 7582267
+	},
+	{
+		name: "notifications-node-client",
+		downloads: 7580088
+	},
+	{
+		name: "hast-util-is-body-ok-link",
+		downloads: 7579060
+	},
+	{
+		name: "@remirror/core-constants",
+		downloads: 7572224
+	},
+	{
+		name: "delay",
+		downloads: 7569181
+	},
+	{
+		name: "@rolldown/binding-darwin-arm64",
+		downloads: 7554823
+	},
+	{
+		name: "@paulirish/trace_engine",
+		downloads: 7552175
+	},
+	{
+		name: "@azure/keyvault-keys",
+		downloads: 7551533
+	},
+	{
+		name: "path",
+		downloads: 7551460
+	},
+	{
+		name: "@pnpm/linux-x64",
+		downloads: 7549651
+	},
+	{
+		name: "which-command",
+		downloads: 7545652
+	},
+	{
+		name: "@csstools/postcss-stepped-value-functions",
+		downloads: 7545053
+	},
+	{
+		name: "@csstools/postcss-hwb-function",
+		downloads: 7539994
+	},
+	{
+		name: "protocols",
+		downloads: 7537519
+	},
+	{
+		name: "babel-plugin-const-enum",
+		downloads: 7534615
+	},
+	{
+		name: "foreach",
+		downloads: 7533379
+	},
+	{
+		name: "typeorm",
+		downloads: 7531243
+	},
+	{
+		name: "@remix-run/route-pattern",
+		downloads: 7529554
+	},
+	{
+		name: "@csstools/postcss-is-pseudo-class",
+		downloads: 7527150
+	},
+	{
+		name: "prosemirror-trailing-node",
+		downloads: 7525233
+	},
+	{
+		name: "three-mesh-bvh",
+		downloads: 7522004
+	},
+	{
+		name: "@react-pdf/svg",
+		downloads: 7517158
+	},
+	{
+		name: "@csstools/postcss-normalize-display-values",
+		downloads: 7514390
+	},
+	{
+		name: "@uiw/react-codemirror",
+		downloads: 7514124
+	},
+	{
+		name: "@react-spring/rafz",
+		downloads: 7500817
+	},
+	{
+		name: "@expo-google-fonts/material-symbols",
+		downloads: 7495620
+	},
+	{
+		name: "prism-react-renderer",
+		downloads: 7494925
+	},
+	{
+		name: "@algolia/abtesting",
+		downloads: 7493660
+	},
+	{
+		name: "speedline-core",
+		downloads: 7492095
+	},
+	{
+		name: "@csstools/postcss-unset-value",
+		downloads: 7488389
+	}
+];
+var npm = {
+	schema: schema$1,
+	ecosystem: ecosystem$1,
+	source: source$1,
+	retrieved: retrieved$1,
+	period: period$1,
+	packages: packages$1
+};
+
+var schema = 1;
+var ecosystem = "PyPI";
+var source = "https://hugovk.dev/top-pypi-packages/top-pypi-packages.min.json";
+var retrieved = "2026-12-13";
+var period = "last-month";
+var packages = [
+	{
+		name: "boto3",
+		downloads: 2441414355
+	},
+	{
+		name: "packaging",
+		downloads: 1960895939
+	},
+	{
+		name: "typing-extensions",
+		downloads: 1796281977
+	},
+	{
+		name: "certifi",
+		downloads: 1718791262
+	},
+	{
+		name: "idna",
+		downloads: 1693170010
+	},
+	{
+		name: "urllib3",
+		downloads: 1580136593
+	},
+	{
+		name: "charset-normalizer",
+		downloads: 1527784869
+	},
+	{
+		name: "requests",
+		downloads: 1475670244
+	},
+	{
+		name: "cryptography",
+		downloads: 1361212430
+	},
+	{
+		name: "pyyaml",
+		downloads: 1324717329
+	},
+	{
+		name: "pluggy",
+		downloads: 1322867461
+	},
+	{
+		name: "cffi",
+		downloads: 1273720277
+	},
+	{
+		name: "python-dateutil",
+		downloads: 1225542934
+	},
+	{
+		name: "pycparser",
+		downloads: 1209975803
+	},
+	{
+		name: "pygments",
+		downloads: 1205463114
+	},
+	{
+		name: "pydantic",
+		downloads: 1203961519
+	},
+	{
+		name: "pydantic-core",
+		downloads: 1182786342
+	},
+	{
+		name: "numpy",
+		downloads: 1152163457
+	},
+	{
+		name: "click",
+		downloads: 1135332681
+	},
+	{
+		name: "setuptools",
+		downloads: 1098034254
+	},
+	{
+		name: "anyio",
+		downloads: 1093549692
+	},
+	{
+		name: "typing-inspection",
+		downloads: 1051475552
+	},
+	{
+		name: "annotated-types",
+		downloads: 1044575753
+	},
+	{
+		name: "pytest",
+		downloads: 1007568887
+	},
+	{
+		name: "h11",
+		downloads: 1001503910
+	},
+	{
+		name: "iniconfig",
+		downloads: 981149321
+	},
+	{
+		name: "botocore",
+		downloads: 973554306
+	},
+	{
+		name: "six",
+		downloads: 969905103
+	},
+	{
+		name: "attrs",
+		downloads: 928806237
+	},
+	{
+		name: "markupsafe",
+		downloads: 844835786
+	},
+	{
+		name: "httpx",
+		downloads: 836336898
+	},
+	{
+		name: "httpcore",
+		downloads: 823069265
+	},
+	{
+		name: "protobuf",
+		downloads: 787934693
+	},
+	{
+		name: "python-dotenv",
+		downloads: 768887110
+	},
+	{
+		name: "pyjwt",
+		downloads: 752328611
+	},
+	{
+		name: "s3transfer",
+		downloads: 747685283
+	},
+	{
+		name: "opentelemetry-api",
+		downloads: 735312907
+	},
+	{
+		name: "tzdata",
+		downloads: 733952532
+	},
+	{
+		name: "starlette",
+		downloads: 721341273
+	},
+	{
+		name: "pandas",
+		downloads: 714859920
+	},
+	{
+		name: "pillow",
+		downloads: 714619152
+	},
+	{
+		name: "jinja2",
+		downloads: 702414073
+	},
+	{
+		name: "uvicorn",
+		downloads: 698214538
+	},
+	{
+		name: "rpds-py",
+		downloads: 689485580
+	},
+	{
+		name: "jsonschema",
+		downloads: 678388946
+	},
+	{
+		name: "platformdirs",
+		downloads: 670447798
+	},
+	{
+		name: "referencing",
+		downloads: 649095064
+	},
+	{
+		name: "jsonschema-specifications",
+		downloads: 645716738
+	},
+	{
+		name: "pathspec",
+		downloads: 634532780
+	},
+	{
+		name: "filelock",
+		downloads: 628533301
+	},
+	{
+		name: "jmespath",
+		downloads: 623778879
+	},
+	{
+		name: "markdown-it-py",
+		downloads: 613819926
+	},
+	{
+		name: "pip",
+		downloads: 607360230
+	},
+	{
+		name: "tomlkit",
+		downloads: 603687589
+	},
+	{
+		name: "rich",
+		downloads: 588377806
+	},
+	{
+		name: "fsspec",
+		downloads: 584531966
+	},
+	{
+		name: "mdurl",
+		downloads: 578333381
+	},
+	{
+		name: "annotated-doc",
+		downloads: 575954238
+	},
+	{
+		name: "multidict",
+		downloads: 574869389
+	},
+	{
+		name: "aiobotocore",
+		downloads: 564155414
+	},
+	{
+		name: "yarl",
+		downloads: 562947119
+	},
+	{
+		name: "aiohttp",
+		downloads: 560918969
+	},
+	{
+		name: "fastapi",
+		downloads: 556012846
+	},
+	{
+		name: "websockets",
+		downloads: 550779062
+	},
+	{
+		name: "propcache",
+		downloads: 548635556
+	},
+	{
+		name: "python-multipart",
+		downloads: 525885524
+	},
+	{
+		name: "frozenlist",
+		downloads: 522254263
+	},
+	{
+		name: "sniffio",
+		downloads: 519182005
+	},
+	{
+		name: "pydantic-settings",
+		downloads: 514223013
+	},
+	{
+		name: "aiosignal",
+		downloads: 510744863
+	},
+	{
+		name: "aiohappyeyeballs",
+		downloads: 507843736
+	},
+	{
+		name: "googleapis-common-protos",
+		downloads: 507816098
+	},
+	{
+		name: "tqdm",
+		downloads: 502089808
+	},
+	{
+		name: "pyasn1",
+		downloads: 487017553
+	},
+	{
+		name: "pytz",
+		downloads: 478481339
+	},
+	{
+		name: "httpx2",
+		downloads: 478149676
+	},
+	{
+		name: "truststore",
+		downloads: 478129387
+	},
+	{
+		name: "httpcore2",
+		downloads: 477373346
+	},
+	{
+		name: "wrapt",
+		downloads: 470999393
+	},
+	{
+		name: "ruff",
+		downloads: 439391056
+	},
+	{
+		name: "google-auth",
+		downloads: 438178965
+	},
+	{
+		name: "lxml",
+		downloads: 437957203
+	},
+	{
+		name: "trove-classifiers",
+		downloads: 437865540
+	},
+	{
+		name: "jiter",
+		downloads: 437225292
+	},
+	{
+		name: "sqlalchemy",
+		downloads: 429137760
+	},
+	{
+		name: "scipy",
+		downloads: 427814466
+	},
+	{
+		name: "tenacity",
+		downloads: 423650343
+	},
+	{
+		name: "hatchling",
+		downloads: 415966957
+	},
+	{
+		name: "pyarrow",
+		downloads: 415344057
+	},
+	{
+		name: "greenlet",
+		downloads: 412634806
+	},
+	{
+		name: "regex",
+		downloads: 409671632
+	},
+	{
+		name: "pyparsing",
+		downloads: 406902657
+	},
+	{
+		name: "psutil",
+		downloads: 404620242
+	},
+	{
+		name: "pyasn1-modules",
+		downloads: 403218717
+	},
+	{
+		name: "zipp",
+		downloads: 393877414
+	},
+	{
+		name: "openai",
+		downloads: 388245457
+	},
+	{
+		name: "watchfiles",
+		downloads: 387353775
+	},
+	{
+		name: "grpcio-status",
+		downloads: 386097778
+	},
+	{
+		name: "importlib-metadata",
+		downloads: 382466548
+	},
+	{
+		name: "grpcio",
+		downloads: 379956884
+	},
+	{
+		name: "openpyxl",
+		downloads: 374304656
+	},
+	{
+		name: "et-xmlfile",
+		downloads: 369263433
+	},
+	{
+		name: "wheel",
+		downloads: 365995204
+	},
+	{
+		name: "soupsieve",
+		downloads: 359923305
+	},
+	{
+		name: "sse-starlette",
+		downloads: 359869833
+	},
+	{
+		name: "opentelemetry-semantic-conventions",
+		downloads: 352589678
+	},
+	{
+		name: "coverage",
+		downloads: 348426204
+	},
+	{
+		name: "opentelemetry-sdk",
+		downloads: 345323337
+	},
+	{
+		name: "google-api-core",
+		downloads: 343159096
+	},
+	{
+		name: "mcp",
+		downloads: 343133208
+	},
+	{
+		name: "distro",
+		downloads: 335838404
+	},
+	{
+		name: "beautifulsoup4",
+		downloads: 323350250
+	},
+	{
+		name: "shellingham",
+		downloads: 319860344
+	},
+	{
+		name: "mypy-extensions",
+		downloads: 313373005
+	},
+	{
+		name: "typer",
+		downloads: 310502266
+	},
+	{
+		name: "docstring-parser",
+		downloads: 309230066
+	},
+	{
+		name: "dnspython",
+		downloads: 305454786
+	},
+	{
+		name: "huggingface-hub",
+		downloads: 300113619
+	},
+	{
+		name: "wcwidth",
+		downloads: 298042273
+	},
+	{
+		name: "defusedxml",
+		downloads: 296092837
+	},
+	{
+		name: "editables",
+		downloads: 295369637
+	},
+	{
+		name: "networkx",
+		downloads: 294195813
+	},
+	{
+		name: "colorama",
+		downloads: 293063818
+	},
+	{
+		name: "uvloop",
+		downloads: 292668995
+	},
+	{
+		name: "cachetools",
+		downloads: 292297968
+	},
+	{
+		name: "opentelemetry-proto",
+		downloads: 288041098
+	},
+	{
+		name: "pytest-asyncio",
+		downloads: 287567215
+	},
+	{
+		name: "proto-plus",
+		downloads: 284027257
+	},
+	{
+		name: "httptools",
+		downloads: 282252082
+	},
+	{
+		name: "fonttools",
+		downloads: 276851112
+	},
+	{
+		name: "requests-oauthlib",
+		downloads: 266299456
+	},
+	{
+		name: "oauthlib",
+		downloads: 263276049
+	},
+	{
+		name: "opentelemetry-exporter-otlp-proto-common",
+		downloads: 262241832
+	},
+	{
+		name: "more-itertools",
+		downloads: 257969509
+	},
+	{
+		name: "pytest-cov",
+		downloads: 257244383
+	},
+	{
+		name: "tomli",
+		downloads: 256037660
+	},
+	{
+		name: "werkzeug",
+		downloads: 254319644
+	},
+	{
+		name: "redis",
+		downloads: 252908664
+	},
+	{
+		name: "hf-xet",
+		downloads: 252498019
+	},
+	{
+		name: "virtualenv",
+		downloads: 251777125
+	},
+	{
+		name: "sortedcontainers",
+		downloads: 250314938
+	},
+	{
+		name: "s3fs",
+		downloads: 248304292
+	},
+	{
+		name: "exceptiongroup",
+		downloads: 242305465
+	},
+	{
+		name: "mako",
+		downloads: 240518767
+	},
+	{
+		name: "alembic",
+		downloads: 238325124
+	},
+	{
+		name: "msgpack",
+		downloads: 234833285
+	},
+	{
+		name: "opentelemetry-exporter-otlp-proto-http",
+		downloads: 234245259
+	},
+	{
+		name: "psycopg2-binary",
+		downloads: 234117762
+	},
+	{
+		name: "cloudpickle",
+		downloads: 233520225
+	},
+	{
+		name: "distlib",
+		downloads: 233358530
+	},
+	{
+		name: "psycopg",
+		downloads: 230248498
+	},
+	{
+		name: "tiktoken",
+		downloads: 230045351
+	},
+	{
+		name: "threadpoolctl",
+		downloads: 229482833
+	},
+	{
+		name: "tabulate",
+		downloads: 226642063
+	},
+	{
+		name: "orjson",
+		downloads: 226405124
+	},
+	{
+		name: "tokenizers",
+		downloads: 226031914
+	},
+	{
+		name: "psycopg-binary",
+		downloads: 225801099
+	},
+	{
+		name: "scikit-learn",
+		downloads: 225320105
+	},
+	{
+		name: "execnet",
+		downloads: 224790932
+	},
+	{
+		name: "pytest-xdist",
+		downloads: 224112554
+	},
+	{
+		name: "prompt-toolkit",
+		downloads: 222445006
+	},
+	{
+		name: "pypdf",
+		downloads: 221012293
+	},
+	{
+		name: "itsdangerous",
+		downloads: 220995926
+	},
+	{
+		name: "email-validator",
+		downloads: 220545461
+	},
+	{
+		name: "requests-toolbelt",
+		downloads: 219693500
+	},
+	{
+		name: "anthropic",
+		downloads: 211979123
+	},
+	{
+		name: "joblib",
+		downloads: 208929635
+	},
+	{
+		name: "httpx-sse",
+		downloads: 208295878
+	},
+	{
+		name: "uv",
+		downloads: 208136387
+	},
+	{
+		name: "matplotlib",
+		downloads: 205245838
+	},
+	{
+		name: "mypy",
+		downloads: 203866367
+	},
+	{
+		name: "hpack",
+		downloads: 201146811
+	},
+	{
+		name: "h2",
+		downloads: 201138653
+	},
+	{
+		name: "isodate",
+		downloads: 201049159
+	},
+	{
+		name: "hyperframe",
+		downloads: 199768502
+	},
+	{
+		name: "python-discovery",
+		downloads: 196140521
+	},
+	{
+		name: "zstandard",
+		downloads: 193684489
+	},
+	{
+		name: "kiwisolver",
+		downloads: 193601025
+	},
+	{
+		name: "nodeenv",
+		downloads: 193339248
+	},
+	{
+		name: "tzlocal",
+		downloads: 189049471
+	},
+	{
+		name: "pymupdf",
+		downloads: 188113291
+	},
+	{
+		name: "xlsxwriter",
+		downloads: 187066437
+	},
+	{
+		name: "rsa",
+		downloads: 186401483
+	},
+	{
+		name: "contourpy",
+		downloads: 185766672
+	},
+	{
+		name: "azure-core",
+		downloads: 185553378
+	},
+	{
+		name: "flask",
+		downloads: 185312815
+	},
+	{
+		name: "opentelemetry-instrumentation",
+		downloads: 183385018
+	},
+	{
+		name: "google-cloud-core",
+		downloads: 181115131
+	},
+	{
+		name: "cycler",
+		downloads: 180364649
+	},
+	{
+		name: "ruamel-yaml",
+		downloads: 179636282
+	},
+	{
+		name: "pyopenssl",
+		downloads: 179413563
+	},
+	{
+		name: "blinker",
+		downloads: 179088915
+	},
+	{
+		name: "sympy",
+		downloads: 178228076
+	},
+	{
+		name: "websocket-client",
+		downloads: 176695438
+	},
+	{
+		name: "msal",
+		downloads: 175082431
+	},
+	{
+		name: "mpmath",
+		downloads: 174469210
+	},
+	{
+		name: "prometheus-client",
+		downloads: 174235745
+	},
+	{
+		name: "librt",
+		downloads: 171537491
+	},
+	{
+		name: "bcrypt",
+		downloads: 170939471
+	},
+	{
+		name: "google-crc32c",
+		downloads: 168449492
+	},
+	{
+		name: "pynacl",
+		downloads: 167453764
+	},
+	{
+		name: "jsonpointer",
+		downloads: 166278090
+	},
+	{
+		name: "google-genai",
+		downloads: 165621844
+	},
+	{
+		name: "google-cloud-storage",
+		downloads: 164242357
+	},
+	{
+		name: "narwhals",
+		downloads: 163531294
+	},
+	{
+		name: "chardet",
+		downloads: 162162142
+	},
+	{
+		name: "google-cloud-bigquery",
+		downloads: 161910343
+	},
+	{
+		name: "jaraco-functools",
+		downloads: 161401653
+	},
+	{
+		name: "google-resumable-media",
+		downloads: 159964680
+	},
+	{
+		name: "keyring",
+		downloads: 159712254
+	},
+	{
+		name: "onnxruntime",
+		downloads: 159097686
+	},
+	{
+		name: "xxhash",
+		downloads: 159059337
+	},
+	{
+		name: "flatbuffers",
+		downloads: 158679753
+	},
+	{
+		name: "langchain-core",
+		downloads: 158033718
+	},
+	{
+		name: "jaraco-classes",
+		downloads: 156361877
+	},
+	{
+		name: "langchain",
+		downloads: 155895844
+	},
+	{
+		name: "docker",
+		downloads: 155184148
+	},
+	{
+		name: "authlib",
+		downloads: 154510346
+	},
+	{
+		name: "jeepney",
+		downloads: 154470975
+	},
+	{
+		name: "asgiref",
+		downloads: 153704939
+	},
+	{
+		name: "dill",
+		downloads: 153513648
+	},
+	{
+		name: "identify",
+		downloads: 153020510
+	},
+	{
+		name: "decorator",
+		downloads: 152887383
+	},
+	{
+		name: "secretstorage",
+		downloads: 152022366
+	},
+	{
+		name: "jaraco-context",
+		downloads: 151940754
+	},
+	{
+		name: "pre-commit",
+		downloads: 151825088
+	},
+	{
+		name: "sentry-sdk",
+		downloads: 151807263
+	},
+	{
+		name: "asyncpg",
+		downloads: 149864487
+	},
+	{
+		name: "grpcio-tools",
+		downloads: 149766579
+	},
+	{
+		name: "cfgv",
+		downloads: 149628249
+	},
+	{
+		name: "mcp-types",
+		downloads: 148857144
+	},
+	{
+		name: "webencodings",
+		downloads: 146604070
+	},
+	{
+		name: "deprecated",
+		downloads: 146603305
+	},
+	{
+		name: "joserfc",
+		downloads: 146456163
+	},
+	{
+		name: "python-docx",
+		downloads: 145758460
+	},
+	{
+		name: "traitlets",
+		downloads: 145444073
+	},
+	{
+		name: "toml",
+		downloads: 143608887
+	},
+	{
+		name: "backoff",
+		downloads: 143544992
+	},
+	{
+		name: "opentelemetry-util-http",
+		downloads: 142676112
+	},
+	{
+		name: "gitpython",
+		downloads: 142481778
+	},
+	{
+		name: "azure-identity",
+		downloads: 141903263
+	},
+	{
+		name: "rapidfuzz",
+		downloads: 141832528
+	},
+	{
+		name: "ptyprocess",
+		downloads: 140447616
+	},
+	{
+		name: "playwright",
+		downloads: 140386176
+	},
+	{
+		name: "docutils",
+		downloads: 139367128
+	},
+	{
+		name: "uritemplate",
+		downloads: 138900503
+	},
+	{
+		name: "asn1crypto",
+		downloads: 138828313
+	},
+	{
+		name: "jsonpatch",
+		downloads: 138305984
+	},
+	{
+		name: "smmap",
+		downloads: 136262434
+	},
+	{
+		name: "msal-extensions",
+		downloads: 135632793
+	},
+	{
+		name: "aiofiles",
+		downloads: 135029999
+	},
+	{
+		name: "gitdb",
+		downloads: 134908724
+	},
+	{
+		name: "pexpect",
+		downloads: 134358576
+	},
+	{
+		name: "pypdfium2",
+		downloads: 134231773
+	},
+	{
+		name: "pytest-timeout",
+		downloads: 134221060
+	},
+	{
+		name: "opentelemetry-exporter-otlp-common",
+		downloads: 131973557
+	},
+	{
+		name: "python-pptx",
+		downloads: 131384227
+	},
+	{
+		name: "google-api-python-client",
+		downloads: 129594710
+	},
+	{
+		name: "structlog",
+		downloads: 129514259
+	},
+	{
+		name: "executing",
+		downloads: 128321949
+	},
+	{
+		name: "sqlparse",
+		downloads: 126930096
+	},
+	{
+		name: "httplib2",
+		downloads: 126866444
+	},
+	{
+		name: "fastjsonschema",
+		downloads: 126295350
+	},
+	{
+		name: "gunicorn",
+		downloads: 125018879
+	},
+	{
+		name: "google-auth-httplib2",
+		downloads: 124455461
+	},
+	{
+		name: "babel",
+		downloads: 124355485
+	},
+	{
+		name: "tornado",
+		downloads: 124047778
+	},
+	{
+		name: "markdown",
+		downloads: 123546233
+	},
+	{
+		name: "griffelib",
+		downloads: 122973382
+	},
+	{
+		name: "opentelemetry-exporter-otlp-proto-grpc",
+		downloads: 122457522
+	},
+	{
+		name: "brotli",
+		downloads: 122228063
+	},
+	{
+		name: "pytest-json-ctrf",
+		downloads: 122054118
+	},
+	{
+		name: "tinycss2",
+		downloads: 121045994
+	},
+	{
+		name: "pyzmq",
+		downloads: 120713701
+	},
+	{
+		name: "grpc-google-iam-v1",
+		downloads: 119640067
+	},
+	{
+		name: "transformers",
+		downloads: 119171867
+	},
+	{
+		name: "google-auth-oauthlib",
+		downloads: 117902492
+	},
+	{
+		name: "ipython",
+		downloads: 117710774
+	},
+	{
+		name: "jedi",
+		downloads: 117221897
+	},
+	{
+		name: "parso",
+		downloads: 116405319
+	},
+	{
+		name: "opentelemetry-exporter-http-transport",
+		downloads: 115639582
+	},
+	{
+		name: "xmltodict",
+		downloads: 115064134
+	},
+	{
+		name: "asttokens",
+		downloads: 114777429
+	},
+	{
+		name: "async-timeout",
+		downloads: 113518703
+	},
+	{
+		name: "ast-serialize",
+		downloads: 113330161
+	},
+	{
+		name: "matplotlib-inline",
+		downloads: 110561215
+	},
+	{
+		name: "paramiko",
+		downloads: 110115319
+	},
+	{
+		name: "black",
+		downloads: 109985700
+	},
+	{
+		name: "watchdog",
+		downloads: 109614266
+	},
+	{
+		name: "azure-storage-blob",
+		downloads: 109565015
+	},
+	{
+		name: "pure-eval",
+		downloads: 108967815
+	},
+	{
+		name: "reportlab",
+		downloads: 108285331
+	},
+	{
+		name: "snowflake-connector-python",
+		downloads: 107436544
+	},
+	{
+		name: "litellm",
+		downloads: 106681449
+	},
+	{
+		name: "cachecontrol",
+		downloads: 106410074
+	},
+	{
+		name: "stack-data",
+		downloads: 106036377
+	},
+	{
+		name: "beartype",
+		downloads: 106033598
+	},
+	{
+		name: "aioitertools",
+		downloads: 105439928
+	},
+	{
+		name: "pyee",
+		downloads: 104037714
+	},
+	{
+		name: "python-json-logger",
+		downloads: 103742214
+	},
+	{
+		name: "pyproject-hooks",
+		downloads: 103590774
+	},
+	{
+		name: "cyclopts",
+		downloads: 101402440
+	},
+	{
+		name: "build",
+		downloads: 101293499
+	},
+	{
+		name: "jupyter-core",
+		downloads: 100460653
+	},
+	{
+		name: "pathable",
+		downloads: 98536322
+	},
+	{
+		name: "jsonschema-path",
+		downloads: 98275409
+	},
+	{
+		name: "nbformat",
+		downloads: 98253611
+	},
+	{
+		name: "debugpy",
+		downloads: 97434161
+	},
+	{
+		name: "cython",
+		downloads: 96777392
+	},
+	{
+		name: "sqlglot",
+		downloads: 96749400
+	},
+	{
+		name: "jsonref",
+		downloads: 96687437
+	},
+	{
+		name: "croniter",
+		downloads: 96211916
+	},
+	{
+		name: "types-pyyaml",
+		downloads: 96118437
+	},
+	{
+		name: "lark",
+		downloads: 95725181
+	},
+	{
+		name: "langsmith",
+		downloads: 95449025
+	},
+	{
+		name: "pyperclip",
+		downloads: 93565079
+	},
+	{
+		name: "duckdb",
+		downloads: 93527878
+	},
+	{
+		name: "safetensors",
+		downloads: 93393478
+	},
+	{
+		name: "isort",
+		downloads: 93084734
+	},
+	{
+		name: "rich-rst",
+		downloads: 92783539
+	},
+	{
+		name: "fastuuid",
+		downloads: 92537713
+	},
+	{
+		name: "slack-sdk",
+		downloads: 92385112
+	},
+	{
+		name: "jupyter-client",
+		downloads: 92312374
+	},
+	{
+		name: "uuid-utils",
+		downloads: 92228580
+	},
+	{
+		name: "loguru",
+		downloads: 91449336
+	},
+	{
+		name: "marshmallow",
+		downloads: 91320793
+	},
+	{
+		name: "py-key-value-aio",
+		downloads: 91190658
+	},
+	{
+		name: "pytest-mock",
+		downloads: 89763020
+	},
+	{
+		name: "opentelemetry-instrumentation-asgi",
+		downloads: 89400856
+	},
+	{
+		name: "databricks-sdk",
+		downloads: 89101128
+	},
+	{
+		name: "xlrd",
+		downloads: 88014339
+	},
+	{
+		name: "nest-asyncio",
+		downloads: 87820587
+	},
+	{
+		name: "uncalled-for",
+		downloads: 87494633
+	},
+	{
+		name: "google-cloud-aiplatform",
+		downloads: 87293723
+	},
+	{
+		name: "pycryptodome",
+		downloads: 85710441
+	},
+	{
+		name: "argon2-cffi-bindings",
+		downloads: 85655094
+	},
+	{
+		name: "awscli",
+		downloads: 85509597
+	},
+	{
+		name: "opentelemetry-instrumentation-fastapi",
+		downloads: 85400326
+	},
+	{
+		name: "fastmcp",
+		downloads: 85355760
+	},
+	{
+		name: "lz4",
+		downloads: 85170750
+	},
+	{
+		name: "awswrangler",
+		downloads: 84583718
+	},
+	{
+		name: "tomli-w",
+		downloads: 84325410
+	},
+	{
+		name: "pdfminer-six",
+		downloads: 84059434
+	},
+	{
+		name: "multiprocess",
+		downloads: 83500800
+	},
+	{
+		name: "pymysql",
+		downloads: 83407679
+	},
+	{
+		name: "argon2-cffi",
+		downloads: 83141250
+	},
+	{
+		name: "setuptools-scm",
+		downloads: 82877458
+	},
+	{
+		name: "caio",
+		downloads: 82686397
+	},
+	{
+		name: "poetry-core",
+		downloads: 82586157
+	},
+	{
+		name: "rfc3339-validator",
+		downloads: 82528496
+	},
+	{
+		name: "fastmcp-slim",
+		downloads: 82523527
+	},
+	{
+		name: "kubernetes",
+		downloads: 82500275
+	},
+	{
+		name: "text-unidecode",
+		downloads: 81524795
+	},
+	{
+		name: "openapi-pydantic",
+		downloads: 80589517
+	},
+	{
+		name: "graphql-core",
+		downloads: 80358430
+	},
+	{
+		name: "python-slugify",
+		downloads: 79944646
+	},
+	{
+		name: "aiofile",
+		downloads: 79832349
+	},
+	{
+		name: "pytokens",
+		downloads: 79740600
+	},
+	{
+		name: "types-requests",
+		downloads: 79647199
+	},
+	{
+		name: "typedload",
+		downloads: 79550207
+	},
+	{
+		name: "aiosqlite",
+		downloads: 79128034
+	},
+	{
+		name: "semver",
+		downloads: 79053765
+	},
+	{
+		name: "pymupdf4llm",
+		downloads: 78404114
+	},
+	{
+		name: "deprecation",
+		downloads: 78007437
+	},
+	{
+		name: "ipython-pygments-lexers",
+		downloads: 77890623
+	},
+	{
+		name: "shapely",
+		downloads: 77880291
+	},
+	{
+		name: "termcolor",
+		downloads: 77620458
+	},
+	{
+		name: "opentelemetry-instrumentation-requests",
+		downloads: 76443058
+	},
+	{
+		name: "cbor2",
+		downloads: 76428344
+	},
+	{
+		name: "vcs-versioning",
+		downloads: 75777808
+	},
+	{
+		name: "faker",
+		downloads: 75749467
+	},
+	{
+		name: "hypothesis",
+		downloads: 75732434
+	},
+	{
+		name: "pymupdf-layout",
+		downloads: 75625894
+	},
+	{
+		name: "mdit-py-plugins",
+		downloads: 75616441
+	},
+	{
+		name: "pymongo",
+		downloads: 75298587
+	},
+	{
+		name: "pdfplumber",
+		downloads: 73799699
+	},
+	{
+		name: "bleach",
+		downloads: 73730722
+	},
+	{
+		name: "invoke",
+		downloads: 73682184
+	},
+	{
+		name: "typing-inspect",
+		downloads: 73532426
+	},
+	{
+		name: "numba",
+		downloads: 73484162
+	},
+	{
+		name: "llvmlite",
+		downloads: 73450924
+	},
+	{
+		name: "mistune",
+		downloads: 73405025
+	},
+	{
+		name: "polars",
+		downloads: 73289850
+	},
+	{
+		name: "opencv-python-headless",
+		downloads: 73164824
+	},
+	{
+		name: "wsproto",
+		downloads: 72776882
+	},
+	{
+		name: "types-protobuf",
+		downloads: 72431798
+	},
+	{
+		name: "requests-file",
+		downloads: 71695190
+	},
+	{
+		name: "responses",
+		downloads: 71631411
+	},
+	{
+		name: "comm",
+		downloads: 71134684
+	},
+	{
+		name: "arrow",
+		downloads: 70495010
+	},
+	{
+		name: "mccabe",
+		downloads: 70044422
+	},
+	{
+		name: "langchain-protocol",
+		downloads: 69924621
+	},
+	{
+		name: "opentelemetry-instrumentation-httpx",
+		downloads: 69591514
+	},
+	{
+		name: "antlr4-python3-runtime",
+		downloads: 69164648
+	},
+	{
+		name: "ruamel-yaml-clib",
+		downloads: 69117714
+	},
+	{
+		name: "toolz",
+		downloads: 68596091
+	},
+	{
+		name: "mmh3",
+		downloads: 68309091
+	},
+	{
+		name: "ipykernel",
+		downloads: 68305946
+	},
+	{
+		name: "typeguard",
+		downloads: 68113975
+	},
+	{
+		name: "linkify-it-py",
+		downloads: 67965795
+	},
+	{
+		name: "polars-runtime-32",
+		downloads: 67532626
+	},
+	{
+		name: "psycopg-pool",
+		downloads: 65779703
+	},
+	{
+		name: "durationpy",
+		downloads: 65739981
+	},
+	{
+		name: "scramp",
+		downloads: 65529619
+	},
+	{
+		name: "argcomplete",
+		downloads: 64213950
+	},
+	{
+		name: "importlib-resources",
+		downloads: 64140444
+	},
+	{
+		name: "opentelemetry-exporter-otlp",
+		downloads: 63957523
+	},
+	{
+		name: "datasets",
+		downloads: 63733479
+	},
+	{
+		name: "markdownify",
+		downloads: 63123040
+	},
+	{
+		name: "botocore-stubs",
+		downloads: 63069268
+	},
+	{
+		name: "py4j",
+		downloads: 62929355
+	},
+	{
+		name: "nbclient",
+		downloads: 62912839
+	},
+	{
+		name: "bracex",
+		downloads: 62198474
+	},
+	{
+		name: "cssselect2",
+		downloads: 62038885
+	},
+	{
+		name: "pydantic-extra-types",
+		downloads: 61614110
+	},
+	{
+		name: "plotly",
+		downloads: 61471133
+	},
+	{
+		name: "nbconvert",
+		downloads: 61272675
+	},
+	{
+		name: "psycopg2",
+		downloads: 60946663
+	},
+	{
+		name: "langgraph",
+		downloads: 60636255
+	},
+	{
+		name: "deepdiff",
+		downloads: 60401977
+	},
+	{
+		name: "smart-open",
+		downloads: 60291630
+	},
+	{
+		name: "wcmatch",
+		downloads: 59978889
+	},
+	{
+		name: "jsonpath-ng",
+		downloads: 59951546
+	},
+	{
+		name: "types-s3transfer",
+		downloads: 59920990
+	},
+	{
+		name: "pandocfilters",
+		downloads: 59449428
+	},
+	{
+		name: "pycodestyle",
+		downloads: 59440901
+	},
+	{
+		name: "jupyterlab-pygments",
+		downloads: 59203074
+	},
+	{
+		name: "google-cloud-secret-manager",
+		downloads: 58689300
+	},
+	{
+		name: "ormsgpack",
+		downloads: 58514131
+	},
+	{
+		name: "langgraph-sdk",
+		downloads: 58477262
+	},
+	{
+		name: "pyright",
+		downloads: 58143576
+	},
+	{
+		name: "torch",
+		downloads: 58132162
+	},
+	{
+		name: "pendulum",
+		downloads: 57967878
+	},
+	{
+		name: "backports-zstd",
+		downloads: 57966071
+	},
+	{
+		name: "textual",
+		downloads: 57957952
+	},
+	{
+		name: "langgraph-checkpoint",
+		downloads: 57711719
+	},
+	{
+		name: "av",
+		downloads: 57118761
+	},
+	{
+		name: "click-plugins",
+		downloads: 57082882
+	},
+	{
+		name: "redshift-connector",
+		downloads: 56900368
+	},
+	{
+		name: "langgraph-prebuilt",
+		downloads: 56755959
+	},
+	{
+		name: "aiohttp-retry",
+		downloads: 56633309
+	},
+	{
+		name: "kombu",
+		downloads: 56485562
+	},
+	{
+		name: "installer",
+		downloads: 56461285
+	},
+	{
+		name: "pg8000",
+		downloads: 56071161
+	},
+	{
+		name: "pycryptodomex",
+		downloads: 55728932
+	},
+	{
+		name: "amqp",
+		downloads: 55626829
+	},
+	{
+		name: "billiard",
+		downloads: 55184782
+	},
+	{
+		name: "datadog",
+		downloads: 55169195
+	},
+	{
+		name: "requests-aws4auth",
+		downloads: 54611755
+	},
+	{
+		name: "msrest",
+		downloads: 54143035
+	},
+	{
+		name: "boolean-py",
+		downloads: 54002215
+	},
+	{
+		name: "dulwich",
+		downloads: 53933173
+	},
+	{
+		name: "license-expression",
+		downloads: 53902687
+	},
+	{
+		name: "celery",
+		downloads: 53778121
+	},
+	{
+		name: "click-repl",
+		downloads: 53628802
+	},
+	{
+		name: "moto",
+		downloads: 53503433
+	},
+	{
+		name: "ty",
+		downloads: 52962534
+	},
+	{
+		name: "vine",
+		downloads: 52726244
+	},
+	{
+		name: "click-didyoumean",
+		downloads: 52584376
+	},
+	{
+		name: "flask-cors",
+		downloads: 52297335
+	},
+	{
+		name: "semantic-version",
+		downloads: 52265780
+	},
+	{
+		name: "django",
+		downloads: 52103766
+	},
+	{
+		name: "humanize",
+		downloads: 51743800
+	},
+	{
+		name: "absl-py",
+		downloads: 51679339
+	},
+	{
+		name: "stripe",
+		downloads: 51593688
+	},
+	{
+		name: "zope-interface",
+		downloads: 51533281
+	},
+	{
+		name: "pyflakes",
+		downloads: 51238646
+	},
+	{
+		name: "types-toml",
+		downloads: 51015581
+	},
+	{
+		name: "simplejson",
+		downloads: 50988368
+	},
+	{
+		name: "phonenumbers",
+		downloads: 50887621
+	},
+	{
+		name: "py-serializable",
+		downloads: 50727014
+	},
+	{
+		name: "dataclasses-json",
+		downloads: 50670158
+	},
+	{
+		name: "packageurl-python",
+		downloads: 50407965
+	},
+	{
+		name: "cyclonedx-python-lib",
+		downloads: 50388441
+	},
+	{
+		name: "prettytable",
+		downloads: 49891137
+	},
+	{
+		name: "pkginfo",
+		downloads: 49749959
+	},
+	{
+		name: "imageio",
+		downloads: 49732132
+	},
+	{
+		name: "webcolors",
+		downloads: 49315443
+	},
+	{
+		name: "grpclib",
+		downloads: 49307916
+	},
+	{
+		name: "humanfriendly",
+		downloads: 49303713
+	},
+	{
+		name: "boto3-stubs",
+		downloads: 49196121
+	},
+	{
+		name: "posthog",
+		downloads: 49185812
+	},
+	{
+		name: "json-repair",
+		downloads: 49185064
+	},
+	{
+		name: "ijson",
+		downloads: 49150125
+	},
+	{
+		name: "json5",
+		downloads: 49125464
+	},
+	{
+		name: "tree-sitter",
+		downloads: 48767060
+	},
+	{
+		name: "nltk",
+		downloads: 48691221
+	},
+	{
+		name: "pyspark",
+		downloads: 47911489
+	},
+	{
+		name: "future",
+		downloads: 47751820
+	},
+	{
+		name: "filetype",
+		downloads: 47723661
+	},
+	{
+		name: "colorlog",
+		downloads: 47545543
+	},
+	{
+		name: "google-cloud-resource-manager",
+		downloads: 47511340
+	},
+	{
+		name: "types-certifi",
+		downloads: 47383554
+	},
+	{
+		name: "pytest-rerunfailures",
+		downloads: 47354250
+	},
+	{
+		name: "modal",
+		downloads: 47258899
+	},
+	{
+		name: "olefile",
+		downloads: 47257974
+	},
+	{
+		name: "portalocker",
+		downloads: 47163604
+	},
+	{
+		name: "langchain-openai",
+		downloads: 47095781
+	},
+	{
+		name: "orderly-set",
+		downloads: 47075264
+	},
+	{
+		name: "fastapi-cli",
+		downloads: 47051552
+	},
+	{
+		name: "ddtrace",
+		downloads: 46892256
+	},
+	{
+		name: "py",
+		downloads: 46854809
+	},
+	{
+		name: "temporalio",
+		downloads: 46753488
+	},
+	{
+		name: "synchronicity",
+		downloads: 46752502
+	},
+	{
+		name: "confluent-kafka",
+		downloads: 46697660
+	},
+	{
+		name: "opentelemetry-instrumentation-threading",
+		downloads: 46556828
+	},
+	{
+		name: "isoduration",
+		downloads: 46410468
+	},
+	{
+		name: "triton",
+		downloads: 46320865
+	},
+	{
+		name: "rich-toolkit",
+		downloads: 46081521
+	},
+	{
+		name: "fqdn",
+		downloads: 45851581
+	},
+	{
+		name: "fakeredis",
+		downloads: 45331898
+	},
+	{
+		name: "pyphen",
+		downloads: 45228899
+	},
+	{
+		name: "pip-requirements-parser",
+		downloads: 45120895
+	},
+	{
+		name: "uri-template",
+		downloads: 44982382
+	},
+	{
+		name: "nh3",
+		downloads: 44796111
+	},
+	{
+		name: "thrift",
+		downloads: 44766908
+	},
+	{
+		name: "pysocks",
+		downloads: 44656825
+	},
+	{
+		name: "nexus-rpc",
+		downloads: 44600751
+	},
+	{
+		name: "dateparser",
+		downloads: 44540238
+	},
+	{
+		name: "zopfli",
+		downloads: 44461909
+	},
+	{
+		name: "weasyprint",
+		downloads: 44259054
+	},
+	{
+		name: "pyotp",
+		downloads: 44009770
+	},
+	{
+		name: "bytecode",
+		downloads: 43884821
+	},
+	{
+		name: "azure-keyvault-secrets",
+		downloads: 43750264
+	},
+	{
+		name: "pygithub",
+		downloads: 43577523
+	},
+	{
+		name: "google-cloud-pubsub",
+		downloads: 43307280
+	},
+	{
+		name: "poetry",
+		downloads: 43295830
+	},
+	{
+		name: "statsmodels",
+		downloads: 43019509
+	},
+	{
+		name: "pgvector",
+		downloads: 42967214
+	},
+	{
+		name: "crashtest",
+		downloads: 42864860
+	},
+	{
+		name: "pydyf",
+		downloads: 42727967
+	},
+	{
+		name: "apscheduler",
+		downloads: 42664043
+	},
+	{
+		name: "limits",
+		downloads: 42613042
+	},
+	{
+		name: "nvidia-nccl-cu13",
+		downloads: 42510273
+	},
+	{
+		name: "qrcode",
+		downloads: 42357173
+	},
+	{
+		name: "grimp",
+		downloads: 42266563
+	},
+	{
+		name: "cleo",
+		downloads: 42243067
+	},
+	{
+		name: "lazy-loader",
+		downloads: 42234630
+	},
+	{
+		name: "async-lru",
+		downloads: 42213190
+	},
+	{
+		name: "omegaconf",
+		downloads: 42183765
+	},
+	{
+		name: "nest-asyncio2",
+		downloads: 42168368
+	},
+	{
+		name: "pip-api",
+		downloads: 41984925
+	},
+	{
+		name: "pip-audit",
+		downloads: 41805936
+	},
+	{
+		name: "inflection",
+		downloads: 41583768
+	},
+	{
+		name: "rfc3986-validator",
+		downloads: 41581385
+	},
+	{
+		name: "testcontainers",
+		downloads: 41577743
+	},
+	{
+		name: "altair",
+		downloads: 41573699
+	},
+	{
+		name: "ecdsa",
+		downloads: 41387006
+	},
+	{
+		name: "envier",
+		downloads: 41292776
+	},
+	{
+		name: "langchain-text-splitters",
+		downloads: 41218420
+	},
+	{
+		name: "tldextract",
+		downloads: 41120221
+	},
+	{
+		name: "flake8",
+		downloads: 40755346
+	},
+	{
+		name: "msgspec",
+		downloads: 40635906
+	},
+	{
+		name: "types-python-dateutil",
+		downloads: 40572703
+	},
+	{
+		name: "patsy",
+		downloads: 40390657
+	},
+	{
+		name: "peewee",
+		downloads: 40316663
+	},
+	{
+		name: "claude-agent-sdk",
+		downloads: 40090372
+	},
+	{
+		name: "astroid",
+		downloads: 39862321
+	},
+	{
+		name: "freezegun",
+		downloads: 39697140
+	},
+	{
+		name: "coloredlogs",
+		downloads: 39333357
+	},
+	{
+		name: "import-linter",
+		downloads: 39262675
+	},
+	{
+		name: "opentelemetry-instrumentation-logging",
+		downloads: 39068506
+	},
+	{
+		name: "tinyhtml5",
+		downloads: 39031663
+	},
+	{
+		name: "trio",
+		downloads: 38899916
+	},
+	{
+		name: "pytest-split",
+		downloads: 38899829
+	},
+	{
+		name: "opentelemetry-instrumentation-sqlalchemy",
+		downloads: 38804086
+	},
+	{
+		name: "pylint",
+		downloads: 38741526
+	},
+	{
+		name: "graphviz",
+		downloads: 38437304
+	},
+	{
+		name: "mypy-boto3-s3",
+		downloads: 38369774
+	},
+	{
+		name: "hiredis",
+		downloads: 38222248
+	},
+	{
+		name: "strands-agents",
+		downloads: 38188560
+	},
+	{
+		name: "stevedore",
+		downloads: 38111338
+	},
+	{
+		name: "genai-prices",
+		downloads: 37985338
+	},
+	{
+		name: "pymssql",
+		downloads: 37939396
+	},
+	{
+		name: "logfire-api",
+		downloads: 37804197
+	},
+	{
+		name: "ml-dtypes",
+		downloads: 37769008
+	},
+	{
+		name: "pycountry",
+		downloads: 37653338
+	},
+	{
+		name: "widgetsnbextension",
+		downloads: 37539472
+	},
+	{
+		name: "databricks-sql-connector",
+		downloads: 37458687
+	},
+	{
+		name: "pydantic-ai-slim",
+		downloads: 37129803
+	},
+	{
+		name: "entrypoints",
+		downloads: 37011216
+	},
+	{
+		name: "lazy-object-proxy",
+		downloads: 36957541
+	},
+	{
+		name: "fastapi-cloud-cli",
+		downloads: 36827414
+	},
+	{
+		name: "opentelemetry-instrumentation-dbapi",
+		downloads: 36805395
+	},
+	{
+		name: "pydantic-graph",
+		downloads: 36728478
+	},
+	{
+		name: "setproctitle",
+		downloads: 36726120
+	},
+	{
+		name: "jupyterlab-widgets",
+		downloads: 36705169
+	},
+	{
+		name: "azure-common",
+		downloads: 36677544
+	},
+	{
+		name: "send2trash",
+		downloads: 36610846
+	},
+	{
+		name: "ipywidgets",
+		downloads: 36377584
+	},
+	{
+		name: "cattrs",
+		downloads: 36310390
+	},
+	{
+		name: "rignore",
+		downloads: 36241984
+	},
+	{
+		name: "jupyter-server",
+		downloads: 36113213
+	},
+	{
+		name: "google-cloud-firestore",
+		downloads: 36074838
+	},
+	{
+		name: "pytest-runner",
+		downloads: 35821114
+	},
+	{
+		name: "h5py",
+		downloads: 35817968
+	},
+	{
+		name: "elasticsearch",
+		downloads: 35727264
+	},
+	{
+		name: "libcst",
+		downloads: 35694486
+	},
+	{
+		name: "amazon-ion",
+		downloads: 35373157
+	},
+	{
+		name: "opensearch-py",
+		downloads: 35343948
+	},
+	{
+		name: "pbs-installer",
+		downloads: 35285845
+	},
+	{
+		name: "cuda-bindings",
+		downloads: 35285730
+	},
+	{
+		name: "soundfile",
+		downloads: 35253749
+	},
+	{
+		name: "rfc3987-syntax",
+		downloads: 35136402
+	},
+	{
+		name: "postgrest",
+		downloads: 35133206
+	},
+	{
+		name: "realtime",
+		downloads: 35018163
+	},
+	{
+		name: "storage3",
+		downloads: 34951889
+	},
+	{
+		name: "google-cloud-appengine-logging",
+		downloads: 34853435
+	},
+	{
+		name: "supabase",
+		downloads: 34820427
+	},
+	{
+		name: "findpython",
+		downloads: 34759035
+	},
+	{
+		name: "pillow-heif",
+		downloads: 34740434
+	},
+	{
+		name: "fastar",
+		downloads: 34727338
+	},
+	{
+		name: "backports-tarfile",
+		downloads: 34713338
+	},
+	{
+		name: "curl-cffi",
+		downloads: 34330574
+	},
+	{
+		name: "types-awscrt",
+		downloads: 34328174
+	},
+	{
+		name: "scikit-image",
+		downloads: 34241237
+	},
+	{
+		name: "dask",
+		downloads: 34227885
+	},
+	{
+		name: "snowballstemmer",
+		downloads: 34014454
+	},
+	{
+		name: "cuda-pathfinder",
+		downloads: 33986693
+	},
+	{
+		name: "agent-client-protocol",
+		downloads: 33931074
+	},
+	{
+		name: "opencv-python",
+		downloads: 33887264
+	},
+	{
+		name: "terminado",
+		downloads: 33836655
+	},
+	{
+		name: "passlib",
+		downloads: 33689924
+	},
+	{
+		name: "tifffile",
+		downloads: 33573056
+	},
+	{
+		name: "graphene",
+		downloads: 33556852
+	},
+	{
+		name: "graphql-relay",
+		downloads: 33372106
+	},
+	{
+		name: "google-cloud-audit-log",
+		downloads: 33318438
+	},
+	{
+		name: "langchain-google-vertexai",
+		downloads: 33287834
+	},
+	{
+		name: "google-cloud-logging",
+		downloads: 33282368
+	},
+	{
+		name: "click-option-group",
+		downloads: 33261612
+	},
+	{
+		name: "clickhouse-connect",
+		downloads: 33247595
+	},
+	{
+		name: "py-partiql-parser",
+		downloads: 33181144
+	},
+	{
+		name: "respx",
+		downloads: 33066644
+	},
+	{
+		name: "fpdf2",
+		downloads: 33060954
+	},
+	{
+		name: "cedarpy",
+		downloads: 32976207
+	},
+	{
+		name: "jupyter-events",
+		downloads: 32959550
+	},
+	{
+		name: "opentelemetry-instrumentation-wsgi",
+		downloads: 32934059
+	},
+	{
+		name: "jupyterlab",
+		downloads: 32655474
+	},
+	{
+		name: "jupyter-server-terminals",
+		downloads: 32567675
+	},
+	{
+		name: "outcome",
+		downloads: 32565477
+	},
+	{
+		name: "aioboto3",
+		downloads: 32306853
+	},
+	{
+		name: "gspread",
+		downloads: 32179857
+	},
+	{
+		name: "zeep",
+		downloads: 32073808
+	},
+	{
+		name: "supabase-auth",
+		downloads: 32016965
+	},
+	{
+		name: "partd",
+		downloads: 31997027
+	},
+	{
+		name: "fastavro",
+		downloads: 31932167
+	},
+	{
+		name: "locket",
+		downloads: 31904420
+	},
+	{
+		name: "supabase-functions",
+		downloads: 31864780
+	},
+	{
+		name: "xgboost",
+		downloads: 31810075
+	},
+	{
+		name: "nodejs-wheel-binaries",
+		downloads: 31628299
+	},
+	{
+		name: "holidays",
+		downloads: 31474682
+	},
+	{
+		name: "pyroaring",
+		downloads: 31455338
+	},
+	{
+		name: "langfuse",
+		downloads: 31429609
+	},
+	{
+		name: "seaborn",
+		downloads: 30850253
+	},
+	{
+		name: "inflect",
+		downloads: 30826202
+	},
+	{
+		name: "jupyterlab-server",
+		downloads: 30799548
+	},
+	{
+		name: "strenum",
+		downloads: 30779338
+	},
+	{
+		name: "bandit",
+		downloads: 30697901
+	},
+	{
+		name: "questionary",
+		downloads: 30563486
+	},
+	{
+		name: "pyodbc",
+		downloads: 30452853
+	},
+	{
+		name: "lupa",
+		downloads: 30308331
+	},
+	{
+		name: "notebook-shim",
+		downloads: 30214178
+	},
+	{
+		name: "python-jose",
+		downloads: 30166918
+	},
+	{
+		name: "nvidia-cudnn-cu13",
+		downloads: 30048100
+	},
+	{
+		name: "notebook",
+		downloads: 30035015
+	},
+	{
+		name: "unidiff",
+		downloads: 29990247
+	},
+	{
+		name: "imageio-ffmpeg",
+		downloads: 29863888
+	},
+	{
+		name: "opentelemetry-instrumentation-urllib3",
+		downloads: 29756956
+	},
+	{
+		name: "nvidia-cublas",
+		downloads: 29730605
+	},
+	{
+		name: "sentencepiece",
+		downloads: 29676904
+	},
+	{
+		name: "overrides",
+		downloads: 29639225
+	},
+	{
+		name: "strictyaml",
+		downloads: 29637325
+	},
+	{
+		name: "bidict",
+		downloads: 29586280
+	},
+	{
+		name: "pytesseract",
+		downloads: 29541240
+	},
+	{
+		name: "cramjam",
+		downloads: 29533643
+	},
+	{
+		name: "mlflow-skinny",
+		downloads: 29525105
+	},
+	{
+		name: "boltons",
+		downloads: 29487665
+	},
+	{
+		name: "djangorestframework",
+		downloads: 29441036
+	},
+	{
+		name: "pybreaker",
+		downloads: 29282668
+	},
+	{
+		name: "jupyter-lsp",
+		downloads: 29275995
+	},
+	{
+		name: "gcsfs",
+		downloads: 29207787
+	},
+	{
+		name: "lazy-importer",
+		downloads: 29134673
+	},
+	{
+		name: "langchain-community",
+		downloads: 29058850
+	},
+	{
+		name: "mashumaro",
+		downloads: 28892862
+	},
+	{
+		name: "opentelemetry-instrumentation-django",
+		downloads: 28866499
+	},
+	{
+		name: "html5lib",
+		downloads: 28727370
+	},
+	{
+		name: "ujson",
+		downloads: 28575397
+	},
+	{
+		name: "awscrt",
+		downloads: 28398591
+	},
+	{
+		name: "ply",
+		downloads: 28371630
+	},
+	{
+		name: "sqlmodel",
+		downloads: 28279074
+	},
+	{
+		name: "simple-websocket",
+		downloads: 28263119
+	},
+	{
+		name: "nvidia-cufft",
+		downloads: 28221057
+	},
+	{
+		name: "unidecode",
+		downloads: 28198768
+	},
+	{
+		name: "nvidia-cusolver",
+		downloads: 28118856
+	},
+	{
+		name: "ninja",
+		downloads: 28107012
+	},
+	{
+		name: "dacite",
+		downloads: 28101150
+	},
+	{
+		name: "nvidia-nvjitlink",
+		downloads: 28073079
+	},
+	{
+		name: "opentelemetry-instrumentation-psycopg2",
+		downloads: 27945573
+	},
+	{
+		name: "nvidia-cusparse",
+		downloads: 27933593
+	},
+	{
+		name: "nvidia-cuda-nvrtc",
+		downloads: 27896205
+	},
+	{
+		name: "selenium",
+		downloads: 27891490
+	},
+	{
+		name: "nvidia-nvshmem-cu13",
+		downloads: 27860844
+	},
+	{
+		name: "python-socketio",
+		downloads: 27806408
+	},
+	{
+		name: "python-engineio",
+		downloads: 27623512
+	},
+	{
+		name: "diff-cover",
+		downloads: 27573927
+	},
+	{
+		name: "glom",
+		downloads: 27548838
+	},
+	{
+		name: "cloudpathlib",
+		downloads: 27504243
+	},
+	{
+		name: "retry",
+		downloads: 27498984
+	},
+	{
+		name: "face",
+		downloads: 27498760
+	},
+	{
+		name: "db-dtypes",
+		downloads: 27464353
+	},
+	{
+		name: "diskcache",
+		downloads: 27441806
+	},
+	{
+		name: "gevent",
+		downloads: 27386313
+	},
+	{
+		name: "ctranslate2",
+		downloads: 27346182
+	},
+	{
+		name: "pytest-django",
+		downloads: 27318992
+	},
+	{
+		name: "yamllint",
+		downloads: 27278421
+	},
+	{
+		name: "einops",
+		downloads: 27273378
+	},
+	{
+		name: "oauth2client",
+		downloads: 27250649
+	},
+	{
+		name: "nvidia-cuda-runtime",
+		downloads: 27175159
+	},
+	{
+		name: "openapi-schema-validator",
+		downloads: 27167277
+	},
+	{
+		name: "opentelemetry-instrumentation-redis",
+		downloads: 27003858
+	},
+	{
+		name: "cuda-toolkit",
+		downloads: 26903677
+	},
+	{
+		name: "appdirs",
+		downloads: 26816454
+	},
+	{
+		name: "nvidia-cuda-cupti",
+		downloads: 26807309
+	},
+	{
+		name: "aenum",
+		downloads: 26803679
+	},
+	{
+		name: "pytimeparse",
+		downloads: 26795449
+	},
+	{
+		name: "catalogue",
+		downloads: 26733436
+	},
+	{
+		name: "ddtrace-internal",
+		downloads: 26718320
+	},
+	{
+		name: "openapi-spec-validator",
+		downloads: 26700847
+	},
+	{
+		name: "shortuuid",
+		downloads: 26554779
+	},
+	{
+		name: "opentelemetry-instrumentation-aiohttp-client",
+		downloads: 26515097
+	},
+	{
+		name: "uc-micro-py",
+		downloads: 26499397
+	},
+	{
+		name: "tblib",
+		downloads: 26494592
+	},
+	{
+		name: "zope-event",
+		downloads: 26387189
+	},
+	{
+		name: "socksio",
+		downloads: 26373414
+	},
+	{
+		name: "dbt-adapters",
+		downloads: 26236443
+	},
+	{
+		name: "events",
+		downloads: 26211715
+	},
+	{
+		name: "google-re2",
+		downloads: 26179729
+	},
+	{
+		name: "langchain-anthropic",
+		downloads: 26161104
+	},
+	{
+		name: "opentelemetry-instrumentation-flask",
+		downloads: 26148331
+	},
+	{
+		name: "pyproj",
+		downloads: 26141075
+	},
+	{
+		name: "requirements-parser",
+		downloads: 26018431
+	},
+	{
+		name: "opentelemetry-instrumentation-urllib",
+		downloads: 26007209
+	},
+	{
+		name: "griffe",
+		downloads: 25946661
+	},
+	{
+		name: "dbt-common",
+		downloads: 25745251
+	},
+	{
+		name: "pymdown-extensions",
+		downloads: 25676579
+	},
+	{
+		name: "nvidia-cusparselt-cu13",
+		downloads: 25649688
+	},
+	{
+		name: "types-pytz",
+		downloads: 25509824
+	},
+	{
+		name: "ordered-set",
+		downloads: 25471545
+	},
+	{
+		name: "mergedeep",
+		downloads: 25293395
+	},
+	{
+		name: "trio-websocket",
+		downloads: 25225302
+	},
+	{
+		name: "jsonconversion",
+		downloads: 25216900
+	},
+	{
+		name: "retrying",
+		downloads: 25191123
+	},
+	{
+		name: "accelerate",
+		downloads: 25169611
+	},
+	{
+		name: "validators",
+		downloads: 25131763
+	},
+	{
+		name: "nvidia-cufile",
+		downloads: 25101133
+	},
+	{
+		name: "spacy",
+		downloads: 25063838
+	},
+	{
+		name: "python-magic",
+		downloads: 25015848
+	},
+	{
+		name: "parsedatetime",
+		downloads: 24995753
+	},
+	{
+		name: "srsly",
+		downloads: 24960667
+	},
+	{
+		name: "nvidia-nccl-cu12",
+		downloads: 24928498
+	},
+	{
+		name: "mysql-connector-python",
+		downloads: 24918959
+	},
+	{
+		name: "slowapi",
+		downloads: 24909654
+	},
+	{
+		name: "murmurhash",
+		downloads: 24887164
+	},
+	{
+		name: "nvidia-nvtx",
+		downloads: 24836019
+	},
+	{
+		name: "azure-mgmt-core",
+		downloads: 24762639
+	},
+	{
+		name: "thinc",
+		downloads: 24714066
+	},
+	{
+		name: "docopt",
+		downloads: 24693142
+	},
+	{
+		name: "blis",
+		downloads: 24651862
+	},
+	{
+		name: "magika",
+		downloads: 24611207
+	},
+	{
+		name: "factory-boy",
+		downloads: 24566274
+	},
+	{
+		name: "twilio",
+		downloads: 24504692
+	},
+	{
+		name: "cymem",
+		downloads: 24447583
+	},
+	{
+		name: "preshed",
+		downloads: 24362584
+	},
+	{
+		name: "delta-spark",
+		downloads: 24330076
+	},
+	{
+		name: "dbt-core",
+		downloads: 24306238
+	},
+	{
+		name: "azure-monitor-opentelemetry-exporter",
+		downloads: 24272871
+	},
+	{
+		name: "lightgbm",
+		downloads: 24169448
+	},
+	{
+		name: "pyiceberg",
+		downloads: 24152490
+	},
+	{
+		name: "wasabi",
+		downloads: 23971614
+	},
+	{
+		name: "mlflow",
+		downloads: 23858856
+	},
+	{
+		name: "semgrep",
+		downloads: 23756990
+	},
+	{
+		name: "sendgrid",
+		downloads: 23687959
+	},
+	{
+		name: "papermill",
+		downloads: 23540602
+	},
+	{
+		name: "pytest-metadata",
+		downloads: 23525017
+	},
+	{
+		name: "confection",
+		downloads: 23482184
+	},
+	{
+		name: "python-http-client",
+		downloads: 23402610
+	},
+	{
+		name: "agate",
+		downloads: 23371789
+	},
+	{
+		name: "weasel",
+		downloads: 23279696
+	},
+	{
+		name: "datadog-api-client",
+		downloads: 23188706
+	},
+	{
+		name: "spacy-legacy",
+		downloads: 23133638
+	},
+	{
+		name: "spacy-loggers",
+		downloads: 23106194
+	},
+	{
+		name: "cssselect",
+		downloads: 23052367
+	},
+	{
+		name: "grpcio-health-checking",
+		downloads: 23034814
+	},
+	{
+		name: "markitdown",
+		downloads: 22908882
+	},
+	{
+		name: "yt-dlp",
+		downloads: 22862465
+	},
+	{
+		name: "leather",
+		downloads: 22848272
+	},
+	{
+		name: "snowflake-sqlalchemy",
+		downloads: 22834055
+	},
+	{
+		name: "swifter",
+		downloads: 22786153
+	},
+	{
+		name: "django-cors-headers",
+		downloads: 22626301
+	},
+	{
+		name: "lxml-html-clean",
+		downloads: 22621796
+	},
+	{
+		name: "dbt-extractor",
+		downloads: 22587236
+	},
+	{
+		name: "elastic-transport",
+		downloads: 22531366
+	},
+	{
+		name: "hvac",
+		downloads: 22529467
+	},
+	{
+		name: "faster-whisper",
+		downloads: 22505101
+	},
+	{
+		name: "types-setuptools",
+		downloads: 22479739
+	},
+	{
+		name: "dask-expr",
+		downloads: 22470682
+	},
+	{
+		name: "adal",
+		downloads: 22343091
+	},
+	{
+		name: "streamlit",
+		downloads: 22336395
+	},
+	{
+		name: "pandas-stubs",
+		downloads: 22318301
+	},
+	{
+		name: "sentence-transformers",
+		downloads: 22288971
+	},
+	{
+		name: "gql",
+		downloads: 22265549
+	},
+	{
+		name: "pytest-env",
+		downloads: 22202579
+	},
+	{
+		name: "ansicolors",
+		downloads: 22198542
+	},
+	{
+		name: "cached-property",
+		downloads: 22093987
+	},
+	{
+		name: "fire",
+		downloads: 22069126
+	},
+	{
+		name: "maxminddb",
+		downloads: 22034478
+	},
+	{
+		name: "schema",
+		downloads: 21994378
+	},
+	{
+		name: "google-cloud-monitoring",
+		downloads: 21931658
+	},
+	{
+		name: "time-machine",
+		downloads: 21867119
+	},
+	{
+		name: "ua-parser",
+		downloads: 21836456
+	},
+	{
+		name: "jupyter-builder",
+		downloads: 21778843
+	},
+	{
+		name: "configargparse",
+		downloads: 21722349
+	},
+	{
+		name: "rfc3986",
+		downloads: 21691748
+	},
+	{
+		name: "emoji",
+		downloads: 21605858
+	},
+	{
+		name: "google-cloud-bigquery-storage",
+		downloads: 21601198
+	},
+	{
+		name: "universal-pathlib",
+		downloads: 21552565
+	},
+	{
+		name: "pybase64",
+		downloads: 21471796
+	},
+	{
+		name: "py-spy",
+		downloads: 21435972
+	},
+	{
+		name: "cchardet",
+		downloads: 21401311
+	},
+	{
+		name: "azure-storage-queue",
+		downloads: 21388336
+	},
+	{
+		name: "eval-type-backport",
+		downloads: 21364983
+	},
+	{
+		name: "types-jsonschema",
+		downloads: 21337321
+	},
+	{
+		name: "maturin",
+		downloads: 21291185
+	},
+	{
+		name: "basedpyright",
+		downloads: 21048092
+	},
+	{
+		name: "imagesize",
+		downloads: 21039760
+	},
+	{
+		name: "levenshtein",
+		downloads: 20954937
+	},
+	{
+		name: "blake3",
+		downloads: 20931526
+	},
+	{
+		name: "daff",
+		downloads: 20925324
+	},
+	{
+		name: "pydeck",
+		downloads: 20831896
+	},
+	{
+		name: "dbt-protos",
+		downloads: 20779197
+	},
+	{
+		name: "pdf2image",
+		downloads: 20659287
+	},
+	{
+		name: "oracledb",
+		downloads: 20653916
+	},
+	{
+		name: "oss2",
+		downloads: 20520948
+	},
+	{
+		name: "pyrsistent",
+		downloads: 20500323
+	},
+	{
+		name: "azure-keyvault-keys",
+		downloads: 20382955
+	},
+	{
+		name: "mock",
+		downloads: 20321698
+	},
+	{
+		name: "pyarrow-hotfix",
+		downloads: 20293073
+	},
+	{
+		name: "fastcore",
+		downloads: 20253590
+	},
+	{
+		name: "snowplow-tracker",
+		downloads: 20241630
+	},
+	{
+		name: "simple-salesforce",
+		downloads: 20161142
+	},
+	{
+		name: "sphinx",
+		downloads: 20055292
+	},
+	{
+		name: "uv-build",
+		downloads: 20053140
+	},
+	{
+		name: "msoffcrypto-tool",
+		downloads: 20013619
+	},
+	{
+		name: "pooch",
+		downloads: 19963770
+	},
+	{
+		name: "resolvelib",
+		downloads: 19852121
+	},
+	{
+		name: "openai-agents",
+		downloads: 19812182
+	},
+	{
+		name: "langchain-google-genai",
+		downloads: 19786436
+	},
+	{
+		name: "pywin32",
+		downloads: 19723680
+	},
+	{
+		name: "opentelemetry-exporter-prometheus",
+		downloads: 19720445
+	},
+	{
+		name: "ua-parser-builtins",
+		downloads: 19644350
+	},
+	{
+		name: "wandb",
+		downloads: 19590782
+	},
+	{
+		name: "cfn-lint",
+		downloads: 19584183
+	},
+	{
+		name: "opentelemetry-distro",
+		downloads: 19541436
+	},
+	{
+		name: "pydot",
+		downloads: 19535194
+	},
+	{
+		name: "tld",
+		downloads: 19514273
+	},
+	{
+		name: "opt-einsum",
+		downloads: 19491967
+	},
+	{
+		name: "texttable",
+		downloads: 19437586
+	},
+	{
+		name: "whitenoise",
+		downloads: 19342763
+	},
+	{
+		name: "azure-storage-file-datalake",
+		downloads: 19272415
+	},
+	{
+		name: "pybind11",
+		downloads: 19233209
+	},
+	{
+		name: "mlflow-tracing",
+		downloads: 19197158
+	},
+	{
+		name: "requests-mock",
+		downloads: 19158529
+	},
+	{
+		name: "mammoth",
+		downloads: 19099463
+	},
+	{
+		name: "great-expectations",
+		downloads: 19074193
+	},
+	{
+		name: "vulture",
+		downloads: 19052064
+	},
+	{
+		name: "slack-bolt",
+		downloads: 19011736
+	},
+	{
+		name: "hatch-vcs",
+		downloads: 18977125
+	},
+	{
+		name: "id",
+		downloads: 18943658
+	},
+	{
+		name: "genson",
+		downloads: 18910938
+	},
+	{
+		name: "torchvision",
+		downloads: 18889615
+	},
+	{
+		name: "aws-requests-auth",
+		downloads: 18865621
+	},
+	{
+		name: "ghapi",
+		downloads: 18808643
+	},
+	{
+		name: "ansible-core",
+		downloads: 18804052
+	},
+	{
+		name: "rdflib",
+		downloads: 18784850
+	},
+	{
+		name: "alabaster",
+		downloads: 18666082
+	},
+	{
+		name: "firebase-admin",
+		downloads: 18631093
+	},
+	{
+		name: "ftfy",
+		downloads: 18577685
+	},
+	{
+		name: "pycares",
+		downloads: 18534458
+	},
+	{
+		name: "google-pasta",
+		downloads: 18505493
+	},
+	{
+		name: "cobble",
+		downloads: 18483687
+	},
+	{
+		name: "service-identity",
+		downloads: 18431442
+	},
+	{
+		name: "jwcrypto",
+		downloads: 18394312
+	},
+	{
+		name: "flask-login",
+		downloads: 18363475
+	},
+	{
+		name: "cairosvg",
+		downloads: 18301014
+	},
+	{
+		name: "kafka-python",
+		downloads: 18268044
+	},
+	{
+		name: "cairocffi",
+		downloads: 18234370
+	},
+	{
+		name: "pathvalidate",
+		downloads: 18223414
+	},
+	{
+		name: "sphinxcontrib-jsmath",
+		downloads: 18186694
+	},
+	{
+		name: "oscrypto",
+		downloads: 18159524
+	},
+	{
+		name: "py-cpuinfo",
+		downloads: 18155810
+	},
+	{
+		name: "datamodel-code-generator",
+		downloads: 18135182
+	},
+	{
+		name: "langcodes",
+		downloads: 18115626
+	},
+	{
+		name: "sphinxcontrib-serializinghtml",
+		downloads: 18019027
+	},
+	{
+		name: "immutabledict",
+		downloads: 18012831
+	},
+	{
+		name: "mkdocs",
+		downloads: 17991786
+	},
+	{
+		name: "opentelemetry-instrumentation-botocore",
+		downloads: 17968350
+	},
+	{
+		name: "logfire",
+		downloads: 17917631
+	},
+	{
+		name: "courlan",
+		downloads: 17865238
+	},
+	{
+		name: "cmake",
+		downloads: 17857355
+	},
+	{
+		name: "sphinxcontrib-qthelp",
+		downloads: 17827001
+	},
+	{
+		name: "sphinxcontrib-devhelp",
+		downloads: 17824252
+	},
+	{
+		name: "tensorboard",
+		downloads: 17823981
+	},
+	{
+		name: "ghp-import",
+		downloads: 17822172
+	},
+	{
+		name: "aiodns",
+		downloads: 17820626
+	},
+	{
+		name: "pbr",
+		downloads: 17819823
+	},
+	{
+		name: "sphinxcontrib-htmlhelp",
+		downloads: 17815369
+	},
+	{
+		name: "sphinxcontrib-applehelp",
+		downloads: 17803694
+	},
+	{
+		name: "nvidia-cudnn-cu12",
+		downloads: 17772635
+	},
+	{
+		name: "pyyaml-env-tag",
+		downloads: 17676919
+	},
+	{
+		name: "hydra-core",
+		downloads: 17657692
+	},
+	{
+		name: "azure-servicebus",
+		downloads: 17648103
+	},
+	{
+		name: "onnx",
+		downloads: 17611394
+	},
+	{
+		name: "htmldate",
+		downloads: 17567029
+	},
+	{
+		name: "tox",
+		downloads: 17493433
+	},
+	{
+		name: "cron-descriptor",
+		downloads: 17474521
+	},
+	{
+		name: "skops",
+		downloads: 17388560
+	},
+	{
+		name: "tree-sitter-javascript",
+		downloads: 17353149
+	},
+	{
+		name: "flit-core",
+		downloads: 17345692
+	},
+	{
+		name: "natsort",
+		downloads: 17316483
+	},
+	{
+		name: "huey",
+		downloads: 17289717
+	},
+	{
+		name: "opentelemetry-propagator-aws-xray",
+		downloads: 17288197
+	},
+	{
+		name: "parse",
+		downloads: 17233414
+	},
+	{
+		name: "nvidia-cublas-cu12",
+		downloads: 17189236
+	},
+	{
+		name: "trafilatura",
+		downloads: 17178315
+	},
+	{
+		name: "mkdocs-get-deps",
+		downloads: 17156934
+	},
+	{
+		name: "pyserial",
+		downloads: 17151726
+	},
+	{
+		name: "bs4",
+		downloads: 17134854
+	},
+	{
+		name: "aws-xray-sdk",
+		downloads: 17134059
+	},
+	{
+		name: "django-filter",
+		downloads: 17104624
+	},
+	{
+		name: "formulaic",
+		downloads: 17057606
+	},
+	{
+		name: "progressbar2",
+		downloads: 17057123
+	},
+	{
+		name: "langchain-classic",
+		downloads: 17040421
+	},
+	{
+		name: "python-utils",
+		downloads: 16960573
+	},
+	{
+		name: "pathlib-abc",
+		downloads: 16918475
+	},
+	{
+		name: "opentelemetry-instrumentation-grpc",
+		downloads: 16916107
+	},
+	{
+		name: "jira",
+		downloads: 16908955
+	},
+	{
+		name: "asyncssh",
+		downloads: 16888608
+	},
+	{
+		name: "interface-meta",
+		downloads: 16829797
+	},
+	{
+		name: "deptry",
+		downloads: 16789040
+	},
+	{
+		name: "qdrant-client",
+		downloads: 16766662
+	},
+	{
+		name: "typer-slim",
+		downloads: 16766470
+	},
+	{
+		name: "pyclipper",
+		downloads: 16749993
+	},
+	{
+		name: "jsonpickle",
+		downloads: 16721403
+	},
+	{
+		name: "hyperlink",
+		downloads: 16681277
+	},
+	{
+		name: "python-hcl2",
+		downloads: 16661623
+	},
+	{
+		name: "youtube-transcript-api",
+		downloads: 16649971
+	},
+	{
+		name: "ray",
+		downloads: 16574818
+	},
+	{
+		name: "django-stubs-ext",
+		downloads: 16567113
+	},
+	{
+		name: "rfc8785",
+		downloads: 16534681
+	},
+	{
+		name: "drf-spectacular",
+		downloads: 16510688
+	},
+	{
+		name: "sagemaker",
+		downloads: 16468987
+	},
+	{
+		name: "pytest-html",
+		downloads: 16399150
+	},
+	{
+		name: "bitarray",
+		downloads: 16378848
+	},
+	{
+		name: "mkdocs-material",
+		downloads: 16372698
+	},
+	{
+		name: "yfinance",
+		downloads: 16366342
+	},
+	{
+		name: "cronsim",
+		downloads: 16328045
+	},
+	{
+		name: "feedparser",
+		downloads: 16268314
+	},
+	{
+		name: "detect-installer",
+		downloads: 16248840
+	},
+	{
+		name: "trino",
+		downloads: 16233213
+	},
+	{
+		name: "nvidia-ml-py",
+		downloads: 16227811
+	},
+	{
+		name: "pydub",
+		downloads: 16227433
+	},
+	{
+		name: "sqlalchemy-utils",
+		downloads: 16199956
+	},
+	{
+		name: "pyspnego",
+		downloads: 16147511
+	},
+	{
+		name: "prometheus-fastapi-instrumentator",
+		downloads: 16112237
+	},
+	{
+		name: "pypdf2",
+		downloads: 16019611
+	},
+	{
+		name: "databricks-labs-blueprint",
+		downloads: 16008652
+	},
+	{
+		name: "ldap3",
+		downloads: 15944395
+	},
+	{
+		name: "pyathena",
+		downloads: 15821882
+	},
+	{
+		name: "nvidia-cuda-nvrtc-cu12",
+		downloads: 15802892
+	},
+	{
+		name: "groq",
+		downloads: 15793355
+	},
+	{
+		name: "justext",
+		downloads: 15701664
+	},
+	{
+		name: "pandas-gbq",
+		downloads: 15685994
+	},
+	{
+		name: "python-levenshtein",
+		downloads: 15643811
+	},
+	{
+		name: "mkdocs-material-extensions",
+		downloads: 15635194
+	},
+	{
+		name: "dockerfile-parse",
+		downloads: 15628891
+	},
+	{
+		name: "frozendict",
+		downloads: 15628787
+	},
+	{
+		name: "opentelemetry-resourcedetector-gcp",
+		downloads: 15585359
+	},
+	{
+		name: "tree-sitter-typescript",
+		downloads: 15580686
+	},
+	{
+		name: "backrefs",
+		downloads: 15571859
+	},
+	{
+		name: "readchar",
+		downloads: 15560814
+	},
+	{
+		name: "paginate",
+		downloads: 15535451
+	},
+	{
+		name: "nvidia-cufft-cu12",
+		downloads: 15444964
+	},
+	{
+		name: "opentelemetry-resource-detector-azure",
+		downloads: 15428577
+	},
+	{
+		name: "pyrfc3339",
+		downloads: 15407123
+	},
+	{
+		name: "tyro",
+		downloads: 15373912
+	},
+	{
+		name: "aiokafka",
+		downloads: 15358258
+	},
+	{
+		name: "google-cloud-kms",
+		downloads: 15350818
+	},
+	{
+		name: "nvidia-cusparse-cu12",
+		downloads: 15347672
+	},
+	{
+		name: "trimesh",
+		downloads: 15267425
+	},
+	{
+		name: "nvidia-cusolver-cu12",
+		downloads: 15264180
+	},
+	{
+		name: "sounddevice",
+		downloads: 15257245
+	},
+	{
+		name: "cachebox",
+		downloads: 15243437
+	},
+	{
+		name: "ratelimit",
+		downloads: 15242110
+	},
+	{
+		name: "tree-sitter-python",
+		downloads: 15220920
+	},
+	{
+		name: "types-cffi",
+		downloads: 15169576
+	},
+	{
+		name: "neo4j",
+		downloads: 15142605
+	},
+	{
+		name: "py-vapid",
+		downloads: 15073158
+	},
+	{
+		name: "python-gitlab",
+		downloads: 15064279
+	},
+	{
+		name: "azure-core-tracing-opentelemetry",
+		downloads: 15045182
+	},
+	{
+		name: "nvidia-nvjitlink-cu12",
+		downloads: 15034105
+	},
+	{
+		name: "readme-renderer",
+		downloads: 14999612
+	},
+	{
+		name: "types-pyopenssl",
+		downloads: 14981549
+	},
+	{
+		name: "django-extensions",
+		downloads: 14963130
+	},
+	{
+		name: "swebench",
+		downloads: 14943296
+	},
+	{
+		name: "types-urllib3",
+		downloads: 14941222
+	},
+	{
+		name: "types-cachetools",
+		downloads: 14923158
+	},
+	{
+		name: "opencensus-context",
+		downloads: 14908152
+	},
+	{
+		name: "nvidia-cuda-cccl",
+		downloads: 14896733
+	},
+	{
+		name: "twine",
+		downloads: 14881097
+	},
+	{
+		name: "resend",
+		downloads: 14874404
+	},
+	{
+		name: "icalendar",
+		downloads: 14868919
+	},
+	{
+		name: "nvidia-curand-cu12",
+		downloads: 14861721
+	},
+	{
+		name: "pydata-google-auth",
+		downloads: 14854541
+	},
+	{
+		name: "pyqwest",
+		downloads: 14839456
+	},
+	{
+		name: "pikepdf",
+		downloads: 14827941
+	},
+	{
+		name: "django-stubs",
+		downloads: 14823073
+	},
+	{
+		name: "django-storages",
+		downloads: 14819565
+	},
+	{
+		name: "opencensus",
+		downloads: 14808700
+	},
+	{
+		name: "aws-lambda-powertools",
+		downloads: 14794157
+	},
+	{
+		name: "mypy-boto3-sqs",
+		downloads: 14793443
+	},
+	{
+		name: "nvidia-cuda-runtime-cu12",
+		downloads: 14754626
+	},
+	{
+		name: "aiolimiter",
+		downloads: 14749428
+	},
+	{
+		name: "rich-argparse",
+		downloads: 14706491
+	},
+	{
+		name: "griffecli",
+		downloads: 14643742
+	},
+	{
+		name: "pika",
+		downloads: 14636434
+	},
+	{
+		name: "nvidia-cuda-cupti-cu12",
+		downloads: 14620302
+	},
+	{
+		name: "pyelftools",
+		downloads: 14617468
+	},
+	{
+		name: "pydocket",
+		downloads: 14576342
+	},
+	{
+		name: "a2a-sdk",
+		downloads: 14565338
+	},
+	{
+		name: "opentelemetry-instrumentation-asyncpg",
+		downloads: 14546177
+	},
+	{
+		name: "optuna",
+		downloads: 14539272
+	},
+	{
+		name: "types-redis",
+		downloads: 14480401
+	},
+	{
+		name: "pywebpush",
+		downloads: 14469911
+	},
+	{
+		name: "soxr",
+		downloads: 14469192
+	},
+	{
+		name: "jsonlines",
+		downloads: 14465163
+	},
+	{
+		name: "rich-click",
+		downloads: 14449513
+	},
+	{
+		name: "google-cloud-spanner",
+		downloads: 14401739
+	},
+	{
+		name: "crcmod",
+		downloads: 14384050
+	},
+	{
+		name: "opentelemetry-semantic-conventions-ai",
+		downloads: 14377862
+	},
+	{
+		name: "mini-swe-agent",
+		downloads: 14343850
+	},
+	{
+		name: "fasteners",
+		downloads: 14319844
+	},
+	{
+		name: "tensorboard-data-server",
+		downloads: 14271378
+	},
+	{
+		name: "pip-tools",
+		downloads: 14249149
+	},
+	{
+		name: "azure-monitor-opentelemetry",
+		downloads: 14173939
+	},
+	{
+		name: "numexpr",
+		downloads: 14093602
+	},
+	{
+		name: "cdp-use",
+		downloads: 14076572
+	},
+	{
+		name: "h3",
+		downloads: 14062418
+	},
+	{
+		name: "incremental",
+		downloads: 14060758
+	},
+	{
+		name: "grpc-interceptor",
+		downloads: 14024956
+	},
+	{
+		name: "nvidia-curand",
+		downloads: 14008525
+	},
+	{
+		name: "chevron",
+		downloads: 13962539
+	},
+	{
+		name: "langgraph-checkpoint-postgres",
+		downloads: 13944042
+	},
+	{
+		name: "poetry-plugin-export",
+		downloads: 13936862
+	},
+	{
+		name: "google-cloud-storage-control",
+		downloads: 13936713
+	},
+	{
+		name: "geopandas",
+		downloads: 13912507
+	},
+	{
+		name: "avro",
+		downloads: 13904450
+	},
+	{
+		name: "pylatexenc",
+		downloads: 13903433
+	},
+	{
+		name: "twisted",
+		downloads: 13890994
+	},
+	{
+		name: "mistralai",
+		downloads: 13887620
+	},
+	{
+		name: "paho-mqtt",
+		downloads: 13878051
+	},
+	{
+		name: "watchtower",
+		downloads: 13859489
+	},
+	{
+		name: "makefun",
+		downloads: 13774125
+	},
+	{
+		name: "syrupy",
+		downloads: 13761301
+	},
+	{
+		name: "opentelemetry-instrumentation-celery",
+		downloads: 13751376
+	},
+	{
+		name: "mysqlclient",
+		downloads: 13746350
+	},
+	{
+		name: "keyrings-google-artifactregistry-auth",
+		downloads: 13668043
+	},
+	{
+		name: "pyogrio",
+		downloads: 13658725
+	},
+	{
+		name: "sshtunnel",
+		downloads: 13657581
+	},
+	{
+		name: "jaxlib",
+		downloads: 13621667
+	},
+	{
+		name: "parameterized",
+		downloads: 13620549
+	},
+	{
+		name: "jpype1",
+		downloads: 13572552
+	},
+	{
+		name: "pfzy",
+		downloads: 13540212
+	},
+	{
+		name: "segno",
+		downloads: 13528934
+	},
+	{
+		name: "jupyter-console",
+		downloads: 13509939
+	},
+	{
+		name: "nvidia-nvtx-cu12",
+		downloads: 13508030
+	},
+	{
+		name: "jax",
+		downloads: 13481349
+	},
+	{
+		name: "pytest-playwright",
+		downloads: 13449886
+	},
+	{
+		name: "inquirerpy",
+		downloads: 13445201
+	},
+	{
+		name: "constantly",
+		downloads: 13444664
+	},
+	{
+		name: "pytest-randomly",
+		downloads: 13434163
+	},
+	{
+		name: "uritools",
+		downloads: 13423173
+	},
+	{
+		name: "msrestazure",
+		downloads: 13370837
+	},
+	{
+		name: "django-redis",
+		downloads: 13352265
+	},
+	{
+		name: "jupyter",
+		downloads: 13345018
+	},
+	{
+		name: "pytest-repeat",
+		downloads: 13324838
+	},
+	{
+		name: "toposort",
+		downloads: 13312167
+	},
+	{
+		name: "automat",
+		downloads: 13291232
+	},
+	{
+		name: "sseclient-py",
+		downloads: 13285364
+	},
+	{
+		name: "pydeequ",
+		downloads: 13255320
+	},
+	{
+		name: "ipdb",
+		downloads: 13252922
+	},
+	{
+		name: "torchmetrics",
+		downloads: 13210698
+	},
+	{
+		name: "granian",
+		downloads: 13191341
+	},
+	{
+		name: "vcrpy",
+		downloads: 13141091
+	},
+	{
+		name: "html2text",
+		downloads: 13126883
+	},
+	{
+		name: "python-ulid",
+		downloads: 13068489
+	},
+	{
+		name: "ezdxf",
+		downloads: 13060999
+	},
+	{
+		name: "webauthn",
+		downloads: 13053875
+	},
+	{
+		name: "polyfactory",
+		downloads: 13035014
+	},
+	{
+		name: "google-cloud-tasks",
+		downloads: 13025567
+	},
+	{
+		name: "asgi-lifespan",
+		downloads: 12975283
+	},
+	{
+		name: "pywavelets",
+		downloads: 12967574
+	},
+	{
+		name: "mypy-boto3-dynamodb",
+		downloads: 12936899
+	},
+	{
+		name: "launchdarkly-eventsource",
+		downloads: 12915040
+	},
+	{
+		name: "faiss-cpu",
+		downloads: 12914082
+	},
+	{
+		name: "lockfile",
+		downloads: 12901672
+	},
+	{
+		name: "meson",
+		downloads: 12874842
+	},
+	{
+		name: "python-gnupg",
+		downloads: 12853701
+	},
+	{
+		name: "flask-sqlalchemy",
+		downloads: 12844915
+	},
+	{
+		name: "obstore",
+		downloads: 12831579
+	},
+	{
+		name: "binaryornot",
+		downloads: 12818344
+	},
+	{
+		name: "dbt-semantic-interfaces",
+		downloads: 12800785
+	},
+	{
+		name: "geventhttpclient",
+		downloads: 12795263
+	},
+	{
+		name: "lightning-utilities",
+		downloads: 12776338
+	},
+	{
+		name: "langchain-google-community",
+		downloads: 12770704
+	},
+	{
+		name: "colorclass",
+		downloads: 12748061
+	},
+	{
+		name: "types-paramiko",
+		downloads: 12742499
+	},
+	{
+		name: "azure-cosmos",
+		downloads: 12734508
+	},
+	{
+		name: "xarray",
+		downloads: 12720921
+	},
+	{
+		name: "opensearch-protobufs",
+		downloads: 12703259
+	},
+	{
+		name: "prek",
+		downloads: 12672341
+	},
+	{
+		name: "resvg-py",
+		downloads: 12623019
+	},
+	{
+		name: "nvidia-cusparselt-cu12",
+		downloads: 12622271
+	},
+	{
+		name: "kubernetes-asyncio",
+		downloads: 12592129
+	},
+	{
+		name: "ollama",
+		downloads: 12519347
+	},
+	{
+		name: "jsonpath-python",
+		downloads: 12488992
+	},
+	{
+		name: "audioop-lts",
+		downloads: 12448248
+	},
+	{
+		name: "pathos",
+		downloads: 12430952
+	},
+	{
+		name: "aiohttp-cors",
+		downloads: 12428015
+	},
+	{
+		name: "aiosmtplib",
+		downloads: 12423299
+	},
+	{
+		name: "langdetect",
+		downloads: 12416132
+	},
+	{
+		name: "pox",
+		downloads: 12406146
+	},
+	{
+		name: "tree-sitter-bash",
+		downloads: 12397044
+	},
+	{
+		name: "ppft",
+		downloads: 12364736
+	},
+	{
+		name: "geoip2",
+		downloads: 12345040
+	},
+	{
+		name: "openinference-semantic-conventions",
+		downloads: 12294725
+	},
+	{
+		name: "mutagen",
+		downloads: 12259690
+	},
+	{
+		name: "mypy-boto3-lambda",
+		downloads: 12253900
+	},
+	{
+		name: "types-aiobotocore-s3",
+		downloads: 12209534
+	},
+	{
+		name: "mypy-boto3-secretsmanager",
+		downloads: 12199405
+	},
+	{
+		name: "rtree",
+		downloads: 12197048
+	},
+	{
+		name: "easygui",
+		downloads: 12180181
+	},
+	{
+		name: "clickhouse-driver",
+		downloads: 12154890
+	},
+	{
+		name: "smdebug-rulesconfig",
+		downloads: 12154562
+	},
+	{
+		name: "oletools",
+		downloads: 12149172
+	},
+	{
+		name: "google-cloud-bigtable",
+		downloads: 12119802
+	},
+	{
+		name: "pyrate-limiter",
+		downloads: 12102330
+	},
+	{
+		name: "google-ads",
+		downloads: 12091111
+	},
+	{
+		name: "types-aiobotocore",
+		downloads: 12061916
+	},
+	{
+		name: "rq",
+		downloads: 12030504
+	},
+	{
+		name: "pcodedmp",
+		downloads: 12021479
+	},
+	{
+		name: "burner-redis",
+		downloads: 11985105
+	},
+	{
+		name: "monotonic",
+		downloads: 11976605
+	},
+	{
+		name: "pglast",
+		downloads: 11964788
+	},
+	{
+		name: "inflate64",
+		downloads: 11957441
+	},
+	{
+		name: "cloudevents",
+		downloads: 11956477
+	},
+	{
+		name: "pytest-httpx",
+		downloads: 11950558
+	},
+	{
+		name: "python-calamine",
+		downloads: 11945301
+	},
+	{
+		name: "pyroscope-io",
+		downloads: 11923274
+	},
+	{
+		name: "pyrefly",
+		downloads: 11889003
+	},
+	{
+		name: "pytest-benchmark",
+		downloads: 11848365
+	},
+	{
+		name: "opentelemetry-instrumentation-system-metrics",
+		downloads: 11834886
+	},
+	{
+		name: "google-cloud-speech",
+		downloads: 11803157
+	},
+	{
+		name: "azure-mgmt-resource",
+		downloads: 11780560
+	},
+	{
+		name: "simpleeval",
+		downloads: 11765311
+	},
+	{
+		name: "gast",
+		downloads: 11755341
+	},
+	{
+		name: "http-ece",
+		downloads: 11753928
+	},
+	{
+		name: "scantree",
+		downloads: 11742360
+	},
+	{
+		name: "snowflake-snowpark-python",
+		downloads: 11740156
+	},
+	{
+		name: "launchdarkly-server-sdk",
+		downloads: 11736133
+	},
+	{
+		name: "dirhash",
+		downloads: 11735591
+	},
+	{
+		name: "librosa",
+		downloads: 11714696
+	},
+	{
+		name: "junitparser",
+		downloads: 11712573
+	},
+	{
+		name: "geographiclib",
+		downloads: 11703976
+	},
+	{
+		name: "altgraph",
+		downloads: 11702739
+	},
+	{
+		name: "types-boto3",
+		downloads: 11688738
+	},
+	{
+		name: "uuid7",
+		downloads: 11680894
+	},
+	{
+		name: "azure-batch",
+		downloads: 11661547
+	},
+	{
+		name: "openinference-instrumentation",
+		downloads: 11660664
+	},
+	{
+		name: "pytorch-lightning",
+		downloads: 11652435
+	},
+	{
+		name: "py7zr",
+		downloads: 11648085
+	},
+	{
+		name: "dunamai",
+		downloads: 11629306
+	},
+	{
+		name: "kfp",
+		downloads: 11623798
+	},
+	{
+		name: "ffmpeg-python",
+		downloads: 11618094
+	},
+	{
+		name: "asyncer",
+		downloads: 11583948
+	},
+	{
+		name: "pyppmd",
+		downloads: 11564877
+	},
+	{
+		name: "compressed-rtf",
+		downloads: 11529426
+	},
+	{
+		name: "num2words",
+		downloads: 11528590
+	},
+	{
+		name: "uvicorn-worker",
+		downloads: 11521821
+	},
+	{
+		name: "timm",
+		downloads: 11486830
+	},
+	{
+		name: "pybcj",
+		downloads: 11480297
+	},
+	{
+		name: "acryl-datahub",
+		downloads: 11477287
+	},
+	{
+		name: "pyinstaller-hooks-contrib",
+		downloads: 11456894
+	},
+	{
+		name: "line-bot-sdk",
+		downloads: 11456867
+	},
+	{
+		name: "pyproject-api",
+		downloads: 11426143
+	},
+	{
+		name: "pytest-socket",
+		downloads: 11372386
+	},
+	{
+		name: "locust",
+		downloads: 11364944
+	},
+	{
+		name: "sqlfluff",
+		downloads: 11362302
+	},
+	{
+		name: "agent-detector",
+		downloads: 11356401
+	},
+	{
+		name: "multivolumefile",
+		downloads: 11350106
+	},
+	{
+		name: "zizmor",
+		downloads: 11333351
+	},
+	{
+		name: "keras",
+		downloads: 11320135
+	},
+	{
+		name: "pyinstaller",
+		downloads: 11307032
+	},
+	{
+		name: "geopy",
+		downloads: 11306340
+	},
+	{
+		name: "blessed",
+		downloads: 11299745
+	},
+	{
+		name: "iso8601",
+		downloads: 11287774
+	},
+	{
+		name: "google-adk",
+		downloads: 11247419
+	},
+	{
+		name: "minio",
+		downloads: 11239171
+	},
+	{
+		name: "mypy-boto3-sts",
+		downloads: 11237033
+	},
+	{
+		name: "colorful",
+		downloads: 11234966
+	},
+	{
+		name: "harbor-rewardkit",
+		downloads: 11212855
+	},
+	{
+		name: "cel-python",
+		downloads: 11204256
+	},
+	{
+		name: "pandera",
+		downloads: 11176110
+	},
+	{
+		name: "elevenlabs",
+		downloads: 11149836
+	},
+	{
+		name: "argparse",
+		downloads: 11131548
+	},
+	{
+		name: "aliyun-python-sdk-core",
+		downloads: 11097731
+	},
+	{
+		name: "detect-secrets",
+		downloads: 11086868
+	},
+	{
+		name: "expiringdict",
+		downloads: 11059979
+	},
+	{
+		name: "contextlib2",
+		downloads: 11055025
+	},
+	{
+		name: "gepa",
+		downloads: 11054293
+	},
+	{
+		name: "dependency-injector",
+		downloads: 11052678
+	},
+	{
+		name: "google-cloud-run",
+		downloads: 11044218
+	},
+	{
+		name: "google-cloud-dataproc",
+		downloads: 11029117
+	},
+	{
+		name: "pydantic-evals",
+		downloads: 11015343
+	},
+	{
+		name: "aws-cdk-asset-awscli-v1",
+		downloads: 11006216
+	},
+	{
+		name: "pysftp",
+		downloads: 11000719
+	},
+	{
+		name: "extract-msg",
+		downloads: 10992762
+	},
+	{
+		name: "edge-tts",
+		downloads: 10990956
+	},
+	{
+		name: "dagster-pipes",
+		downloads: 10972149
+	},
+	{
+		name: "primp",
+		downloads: 10965582
+	},
+	{
+		name: "ebcdic",
+		downloads: 10963984
+	},
+	{
+		name: "cohere",
+		downloads: 10905300
+	},
+	{
+		name: "wtforms",
+		downloads: 10894710
+	},
+	{
+		name: "gremlinpython",
+		downloads: 10885568
+	},
+	{
+		name: "cloud-sql-python-connector",
+		downloads: 10872977
+	},
+	{
+		name: "httpx-ws",
+		downloads: 10862405
+	},
+	{
+		name: "langchain-aws",
+		downloads: 10843865
+	},
+	{
+		name: "python-frontmatter",
+		downloads: 10843276
+	},
+	{
+		name: "jellyfish",
+		downloads: 10827330
+	},
+	{
+		name: "uuid6",
+		downloads: 10804083
+	},
+	{
+		name: "tensorflow",
+		downloads: 10798170
+	},
+	{
+		name: "junit-xml",
+		downloads: 10779162
+	},
+	{
+		name: "python-snappy",
+		downloads: 10760053
+	},
+	{
+		name: "adlfs",
+		downloads: 10726268
+	},
+	{
+		name: "fuzzywuzzy",
+		downloads: 10719814
+	},
+	{
+		name: "opentelemetry-instrumentation-psycopg",
+		downloads: 10696749
+	},
+	{
+		name: "deltalake",
+		downloads: 10675073
+	},
+	{
+		name: "user-agents",
+		downloads: 10626746
+	},
+	{
+		name: "types-openpyxl",
+		downloads: 10620349
+	},
+	{
+		name: "mypy-boto3-ec2",
+		downloads: 10617645
+	},
+	{
+		name: "dagster",
+		downloads: 10578850
+	},
+	{
+		name: "firecrawl-anydoc",
+		downloads: 10562533
+	},
+	{
+		name: "feedparser-sgmllib",
+		downloads: 10489626
+	},
+	{
+		name: "rtfde",
+		downloads: 10484578
+	},
+	{
+		name: "metricflow",
+		downloads: 10479793
+	},
+	{
+		name: "coolname",
+		downloads: 10459547
+	},
+	{
+		name: "instructor",
+		downloads: 10427289
+	},
+	{
+		name: "mypy-boto3-cloudformation",
+		downloads: 10395239
+	},
+	{
+		name: "datetime",
+		downloads: 10360126
+	},
+	{
+		name: "netaddr",
+		downloads: 10359849
+	},
+	{
+		name: "pyxlsb",
+		downloads: 10351078
+	},
+	{
+		name: "office365-rest-python-client",
+		downloads: 10341628
+	},
+	{
+		name: "roman-numerals",
+		downloads: 10336823
+	},
+	{
+		name: "aiomysql",
+		downloads: 10322204
+	},
+	{
+		name: "puremagic",
+		downloads: 10262681
+	},
+	{
+		name: "dagster-shared",
+		downloads: 10259799
+	},
+	{
+		name: "gcloud-aio-auth",
+		downloads: 10239819
+	},
+	{
+		name: "azure-data-tables",
+		downloads: 10233335
+	},
+	{
+		name: "amplitude-analytics",
+		downloads: 10216716
+	},
+	{
+		name: "dpath",
+		downloads: 10192850
+	},
+	{
+		name: "patchelf",
+		downloads: 10188805
+	},
+	{
+		name: "workos",
+		downloads: 10143147
+	},
+	{
+		name: "microsoft-kiota-http",
+		downloads: 10116245
+	},
+	{
+		name: "ifaddr",
+		downloads: 10087502
+	},
+	{
+		name: "microsoft-kiota-authentication-azure",
+		downloads: 10068160
+	},
+	{
+		name: "microsoft-kiota-abstractions",
+		downloads: 10031107
+	},
+	{
+		name: "e2b",
+		downloads: 10017070
+	},
+	{
+		name: "svix",
+		downloads: 10016102
+	},
+	{
+		name: "sentinels",
+		downloads: 10012115
+	},
+	{
+		name: "python-bidi",
+		downloads: 9988596
+	},
+	{
+		name: "apprise",
+		downloads: 9972464
+	},
+	{
+		name: "giturlparse",
+		downloads: 9962408
+	},
+	{
+		name: "meson-python",
+		downloads: 9934951
+	},
+	{
+		name: "aliyun-python-sdk-kms",
+		downloads: 9932445
+	},
+	{
+		name: "deepagents",
+		downloads: 9921460
+	},
+	{
+		name: "opencv-contrib-python",
+		downloads: 9919482
+	},
+	{
+		name: "gcloud-aio-storage",
+		downloads: 9915035
+	},
+	{
+		name: "std-uritemplate",
+		downloads: 9894298
+	},
+	{
+		name: "google-cloud-vision",
+		downloads: 9893943
+	},
+	{
+		name: "jsonschema-rs",
+		downloads: 9867097
+	},
+	{
+		name: "pydash",
+		downloads: 9856977
+	},
+	{
+		name: "etils",
+		downloads: 9815811
+	},
+	{
+		name: "dj-database-url",
+		downloads: 9799520
+	},
+	{
+		name: "django-timezone-field",
+		downloads: 9796024
+	},
+	{
+		name: "python-crontab",
+		downloads: 9789189
+	},
+	{
+		name: "timeout-decorator",
+		downloads: 9782414
+	},
+	{
+		name: "peft",
+		downloads: 9756388
+	},
+	{
+		name: "rank-bm25",
+		downloads: 9736438
+	},
+	{
+		name: "mongomock",
+		downloads: 9714396
+	},
+	{
+		name: "types-deprecated",
+		downloads: 9694538
+	},
+	{
+		name: "azure-storage-file-share",
+		downloads: 9694003
+	},
+	{
+		name: "tree-sitter-c",
+		downloads: 9690287
+	},
+	{
+		name: "protobuf-py-ext",
+		downloads: 9683244
+	},
+	{
+		name: "pycrypto",
+		downloads: 9664526
+	},
+	{
+		name: "mypy-boto3-rds",
+		downloads: 9627764
+	},
+	{
+		name: "bottle",
+		downloads: 9613965
+	},
+	{
+		name: "harbor",
+		downloads: 9612819
+	},
+	{
+		name: "fastparquet",
+		downloads: 9593501
+	},
+	{
+		name: "microsoft-kiota-serialization-json",
+		downloads: 9577712
+	},
+	{
+		name: "xmlsec",
+		downloads: 9556276
+	},
+	{
+		name: "cytoolz",
+		downloads: 9552460
+	},
+	{
+		name: "shap",
+		downloads: 9551084
+	},
+	{
+		name: "c7n-org",
+		downloads: 9528073
+	},
+	{
+		name: "azure-ai-documentintelligence",
+		downloads: 9527877
+	},
+	{
+		name: "django-debug-toolbar",
+		downloads: 9518373
+	},
+	{
+		name: "microsoft-kiota-serialization-text",
+		downloads: 9515997
+	},
+	{
+		name: "typesafe-sdk",
+		downloads: 9481598
+	},
+	{
+		name: "thefuzz",
+		downloads: 9446361
+	},
+	{
+		name: "livekit-protocol",
+		downloads: 9435093
+	},
+	{
+		name: "tritonclient",
+		downloads: 9433968
+	},
+	{
+		name: "azure-mgmt-compute",
+		downloads: 9419575
+	},
+	{
+		name: "xlwt",
+		downloads: 9416776
+	},
+	{
+		name: "motor",
+		downloads: 9414478
+	},
+	{
+		name: "scikit-build-core",
+		downloads: 9404600
+	},
+	{
+		name: "memray",
+		downloads: 9369744
+	},
+	{
+		name: "livekit-api",
+		downloads: 9364673
+	},
+	{
+		name: "protobuf-py",
+		downloads: 9361538
+	},
+	{
+		name: "pypika",
+		downloads: 9355777
+	},
+	{
+		name: "pyproject-metadata",
+		downloads: 9349723
+	},
+	{
+		name: "red-black-tree-mod",
+		downloads: 9340035
+	},
+	{
+		name: "google-cloud-compute",
+		downloads: 9339654
+	},
+	{
+		name: "apache-airflow-providers-common-sql",
+		downloads: 9324177
+	},
+	{
+		name: "mutmut",
+		downloads: 9322926
+	},
+	{
+		name: "ortools",
+		downloads: 9317158
+	},
+	{
+		name: "protobuf3-to-dict",
+		downloads: 9316116
+	},
+	{
+		name: "google-cloud-trace",
+		downloads: 9304355
+	},
+	{
+		name: "azure-keyvault-certificates",
+		downloads: 9267508
+	},
+	{
+		name: "korean-lunar-calendar",
+		downloads: 9252170
+	},
+	{
+		name: "slicer",
+		downloads: 9231397
+	},
+	{
+		name: "whenever",
+		downloads: 9219908
+	},
+	{
+		name: "restrictedpython",
+		downloads: 9205988
+	},
+	{
+		name: "prefect",
+		downloads: 9191577
+	},
+	{
+		name: "python-daemon",
+		downloads: 9185514
+	},
+	{
+		name: "ag-ui-protocol",
+		downloads: 9180970
+	},
+	{
+		name: "json-rpc",
+		downloads: 9174089
+	},
+	{
+		name: "flask-wtf",
+		downloads: 9146763
+	},
+	{
+		name: "azure-mgmt-storage",
+		downloads: 9144802
+	},
+	{
+		name: "python-socks",
+		downloads: 9114040
+	},
+	{
+		name: "google-ai-generativelanguage",
+		downloads: 9110440
+	},
+	{
+		name: "statsd",
+		downloads: 9097136
+	},
+	{
+		name: "partial-json-parser",
+		downloads: 9093116
+	},
+	{
+		name: "browser-harness",
+		downloads: 9090328
+	},
+	{
+		name: "fetch-use",
+		downloads: 9074279
+	},
+	{
+		name: "atpublic",
+		downloads: 9072827
+	},
+	{
+		name: "pyinstrument",
+		downloads: 9072379
+	},
+	{
+		name: "bottleneck",
+		downloads: 9071279
+	},
+	{
+		name: "kaleido",
+		downloads: 9059414
+	},
+	{
+		name: "google-cloud-iam",
+		downloads: 9020328
+	},
+	{
+		name: "pint",
+		downloads: 8968505
+	},
+	{
+		name: "pytest-base-url",
+		downloads: 8963044
+	},
+	{
+		name: "pickleshare",
+		downloads: 8927513
+	},
+	{
+		name: "opentelemetry-exporter-gcp-trace",
+		downloads: 8923143
+	},
+	{
+		name: "msgraph-core",
+		downloads: 8917960
+	},
+	{
+		name: "connectrpc",
+		downloads: 8908915
+	},
+	{
+		name: "django-environ",
+		downloads: 8902220
+	},
+	{
+		name: "flower",
+		downloads: 8880952
+	},
+	{
+		name: "pytest-sugar",
+		downloads: 8877657
+	},
+	{
+		name: "ansible",
+		downloads: 8847419
+	},
+	{
+		name: "jaydebeapi",
+		downloads: 8836395
+	},
+	{
+		name: "types-croniter",
+		downloads: 8815243
+	},
+	{
+		name: "microsoft-kiota-serialization-multipart",
+		downloads: 8776332
+	},
+	{
+		name: "microsoft-kiota-serialization-form",
+		downloads: 8775856
+	},
+	{
+		name: "types-html5lib",
+		downloads: 8761864
+	},
+	{
+		name: "z3-solver",
+		downloads: 8754816
+	},
+	{
+		name: "arro3-core",
+		downloads: 8741872
+	},
+	{
+		name: "google-cloud-dlp",
+		downloads: 8739501
+	},
+	{
+		name: "azure-eventhub",
+		downloads: 8734271
+	},
+	{
+		name: "plumbum",
+		downloads: 8723247
+	},
+	{
+		name: "flexparser",
+		downloads: 8660002
+	},
+	{
+		name: "pytest-json-report",
+		downloads: 8652272
+	},
+	{
+		name: "flexcache",
+		downloads: 8652176
+	},
+	{
+		name: "pefile",
+		downloads: 8613585
+	},
+	{
+		name: "pamqp",
+		downloads: 8584270
+	},
+	{
+		name: "azure-monitor-query",
+		downloads: 8569379
+	},
+	{
+		name: "dbt-core-experimental-parser",
+		downloads: 8553415
+	},
+	{
+		name: "tree-sitter-rust",
+		downloads: 8547515
+	},
+	{
+		name: "fastembed",
+		downloads: 8536675
+	},
+	{
+		name: "dotenv",
+		downloads: 8535292
+	},
+	{
+		name: "pytzdata",
+		downloads: 8518594
+	},
+	{
+		name: "pgpy",
+		downloads: 8515290
+	},
+	{
+		name: "aliyun-trace",
+		downloads: 8457668
+	},
+	{
+		name: "aliyun-semantic-conventions",
+		downloads: 8452345
+	},
+	{
+		name: "types-psycopg2",
+		downloads: 8451538
+	},
+	{
+		name: "nemo-relay",
+		downloads: 8442516
+	},
+	{
+		name: "priority",
+		downloads: 8429951
+	},
+	{
+		name: "py-rust-stemmers",
+		downloads: 8415391
+	},
+	{
+		name: "azure-datalake-store",
+		downloads: 8412355
+	},
+	{
+		name: "types-boto3-s3",
+		downloads: 8409562
+	},
+	{
+		name: "types-psutil",
+		downloads: 8401518
+	},
+	{
+		name: "striprtf",
+		downloads: 8383938
+	},
+	{
+		name: "jsii",
+		downloads: 8381911
+	},
+	{
+		name: "backcall",
+		downloads: 8381058
+	},
+	{
+		name: "pyzipper",
+		downloads: 8366875
+	},
+	{
+		name: "constructs",
+		downloads: 8324546
+	},
+	{
+		name: "libclang",
+		downloads: 8315214
+	},
+	{
+		name: "auth0-python",
+		downloads: 8311186
+	},
+	{
+		name: "standardwebhooks",
+		downloads: 8303595
+	},
+	{
+		name: "markdown2",
+		downloads: 8284950
+	},
+	{
+		name: "tree-sitter-java",
+		downloads: 8260099
+	},
+	{
+		name: "astor",
+		downloads: 8258274
+	},
+	{
+		name: "aws-msk-iam-sasl-signer-python",
+		downloads: 8224692
+	},
+	{
+		name: "dagster-graphql",
+		downloads: 8208207
+	},
+	{
+		name: "mando",
+		downloads: 8203358
+	},
+	{
+		name: "elementpath",
+		downloads: 8199115
+	},
+	{
+		name: "radon",
+		downloads: 8186071
+	},
+	{
+		name: "pypng",
+		downloads: 8172734
+	},
+	{
+		name: "dash",
+		downloads: 8165961
+	},
+	{
+		name: "word2number",
+		downloads: 8165056
+	},
+	{
+		name: "openai-harmony",
+		downloads: 8136615
+	},
+	{
+		name: "nvidia-cufile-cu12",
+		downloads: 8136058
+	},
+	{
+		name: "djangorestframework-simplejwt",
+		downloads: 8114927
+	},
+	{
+		name: "publication",
+		downloads: 8109313
+	},
+	{
+		name: "astunparse",
+		downloads: 8109007
+	},
+	{
+		name: "braintrust",
+		downloads: 8102761
+	},
+	{
+		name: "aws-sam-translator",
+		downloads: 8095971
+	},
+	{
+		name: "cssutils",
+		downloads: 8094944
+	},
+	{
+		name: "smbprotocol",
+		downloads: 8076171
+	},
+	{
+		name: "marshmallow-enum",
+		downloads: 8063389
+	},
+	{
+		name: "tree-sitter-go",
+		downloads: 8052063
+	},
+	{
+		name: "eth-hash",
+		downloads: 8045499
+	},
+	{
+		name: "supervisor",
+		downloads: 8021866
+	},
+	{
+		name: "cookiecutter",
+		downloads: 8016697
+	},
+	{
+		name: "livekit",
+		downloads: 8006556
+	},
+	{
+		name: "autopep8",
+		downloads: 8005922
+	},
+	{
+		name: "parsimonious",
+		downloads: 7992811
+	},
+	{
+		name: "atlassian-python-api",
+		downloads: 7987163
+	},
+	{
+		name: "eth-utils",
+		downloads: 7975156
+	},
+	{
+		name: "numcodecs",
+		downloads: 7973146
+	},
+	{
+		name: "djangorestframework-stubs",
+		downloads: 7972462
+	},
+	{
+		name: "hypercorn",
+		downloads: 7963174
+	},
+	{
+		name: "click-default-group",
+		downloads: 7954302
+	},
+	{
+		name: "google-cloud-translate",
+		downloads: 7949172
+	},
+	{
+		name: "browser-use",
+		downloads: 7934769
+	},
+	{
+		name: "chromadb",
+		downloads: 7928419
+	},
+	{
+		name: "pywin32-ctypes",
+		downloads: 7917271
+	},
+	{
+		name: "w3lib",
+		downloads: 7915695
+	},
+	{
+		name: "eth-typing",
+		downloads: 7914303
+	},
+	{
+		name: "google-generativeai",
+		downloads: 7914063
+	},
+	{
+		name: "fabric",
+		downloads: 7904290
+	},
+	{
+		name: "daytona-api-client",
+		downloads: 7888247
+	},
+	{
+		name: "pytest-testmon",
+		downloads: 7887189
+	},
+	{
+		name: "daytona-api-client-async",
+		downloads: 7884106
+	},
+	{
+		name: "python-stdnum",
+		downloads: 7883161
+	},
+	{
+		name: "tree-sitter-c-sharp",
+		downloads: 7876130
+	},
+	{
+		name: "parse-type",
+		downloads: 7862960
+	},
+	{
+		name: "google-cloud-texttospeech",
+		downloads: 7856494
+	},
+	{
+		name: "waitress",
+		downloads: 7842350
+	},
+	{
+		name: "bazel-runfiles",
+		downloads: 7829598
+	},
+	{
+		name: "xmlschema",
+		downloads: 7828481
+	},
+	{
+		name: "daytona-toolbox-api-client",
+		downloads: 7809291
+	},
+	{
+		name: "daytona-toolbox-api-client-async",
+		downloads: 7806043
+	},
+	{
+		name: "scp",
+		downloads: 7801224
+	},
+	{
+		name: "configparser",
+		downloads: 7797372
+	},
+	{
+		name: "azure-ai-projects",
+		downloads: 7787318
+	},
+	{
+		name: "dagster-webserver",
+		downloads: 7780570
+	},
+	{
+		name: "types-aiofiles",
+		downloads: 7774077
+	},
+	{
+		name: "pyopengl",
+		downloads: 7771491
+	},
+	{
+		name: "apache-tvm-ffi",
+		downloads: 7770043
+	},
+	{
+		name: "opentelemetry-instrumentation-kafka-python",
+		downloads: 7768785
+	},
+	{
+		name: "types-markdown",
+		downloads: 7748114
+	},
+	{
+		name: "pyluach",
+		downloads: 7731802
+	},
+	{
+		name: "pkgutil-resolve-name",
+		downloads: 7722380
+	},
+	{
+		name: "latex2mathml",
+		downloads: 7718101
+	},
+	{
+		name: "django-celery-beat",
+		downloads: 7708499
+	},
+	{
+		name: "nats-py",
+		downloads: 7699442
+	},
+	{
+		name: "requests-ntlm",
+		downloads: 7695580
+	},
+	{
+		name: "autobahn",
+		downloads: 7688857
+	},
+	{
+		name: "multitasking",
+		downloads: 7682955
+	},
+	{
+		name: "mypy-protobuf",
+		downloads: 7679672
+	},
+	{
+		name: "aiormq",
+		downloads: 7672538
+	},
+	{
+		name: "aio-pika",
+		downloads: 7666317
+	},
+	{
+		name: "highspy",
+		downloads: 7650001
+	},
+	{
+		name: "rasterio",
+		downloads: 7644500
+	},
+	{
+		name: "python3-saml",
+		downloads: 7640266
+	},
+	{
+		name: "catboost",
+		downloads: 7638755
+	},
+	{
+		name: "funcy",
+		downloads: 7630393
+	},
+	{
+		name: "poethepoet",
+		downloads: 7619582
+	},
+	{
+		name: "mangum",
+		downloads: 7582371
+	},
+	{
+		name: "grpcio-reflection",
+		downloads: 7581071
+	},
+	{
+		name: "jsondiff",
+		downloads: 7578525
+	},
+	{
+		name: "pebble",
+		downloads: 7576260
+	},
+	{
+		name: "pynndescent",
+		downloads: 7569679
+	},
+	{
+		name: "umap-learn",
+		downloads: 7569035
+	},
+	{
+		name: "ddgs",
+		downloads: 7560886
+	},
+	{
+		name: "sqlalchemy-bigquery",
+		downloads: 7557366
+	},
+	{
+		name: "sqlite-vec",
+		downloads: 7547664
+	},
+	{
+		name: "xyzservices",
+		downloads: 7531635
+	},
+	{
+		name: "rustworkx",
+		downloads: 7528180
+	},
+	{
+		name: "deepmerge",
+		downloads: 7503578
+	},
+	{
+		name: "jinja2-humanize-extension",
+		downloads: 7502839
+	},
+	{
+		name: "python-oxmsg",
+		downloads: 7498935
+	},
+	{
+		name: "pep517",
+		downloads: 7493562
+	},
+	{
+		name: "aiocache",
+		downloads: 7491490
+	},
+	{
+		name: "asteval",
+		downloads: 7459037
+	},
+	{
+		name: "aws-cdk-lib",
+		downloads: 7458781
+	},
+	{
+		name: "affine",
+		downloads: 7455821
+	},
+	{
+		name: "mkdocstrings",
+		downloads: 7454931
+	},
+	{
+		name: "txaio",
+		downloads: 7437832
+	},
+	{
+		name: "mkdocs-autorefs",
+		downloads: 7427279
+	},
+	{
+		name: "daytona",
+		downloads: 7421153
+	},
+	{
+		name: "circuitbreaker",
+		downloads: 7418957
+	},
+	{
+		name: "bedrock-agentcore",
+		downloads: 7407683
+	},
+	{
+		name: "mkdocstrings-python",
+		downloads: 7399237
+	},
+	{
+		name: "flask-limiter",
+		downloads: 7386448
+	},
+	{
+		name: "eth-abi",
+		downloads: 7383715
+	},
+	{
+		name: "codespell",
+		downloads: 7366512
+	},
+	{
+		name: "mixpanel",
+		downloads: 7364709
+	},
+	{
+		name: "audioread",
+		downloads: 7359357
+	},
+	{
+		name: "rapidocr",
+		downloads: 7354017
+	},
+	{
+		name: "types-webencodings",
+		downloads: 7347557
+	},
+	{
+		name: "jq",
+		downloads: 7298101
+	},
+	{
+		name: "pyahocorasick",
+		downloads: 7297292
+	},
+	{
+		name: "python-decouple",
+		downloads: 7237794
+	},
+	{
+		name: "allure-python-commons",
+		downloads: 7233230
+	},
+	{
+		name: "python-telegram-bot",
+		downloads: 7218449
+	},
+	{
+		name: "hexbytes",
+		downloads: 7202534
+	},
+	{
+		name: "msgraph-sdk",
+		downloads: 7180494
+	},
+	{
+		name: "django-ipware",
+		downloads: 7173577
+	},
+	{
+		name: "google-cloud-language",
+		downloads: 7172350
+	},
+	{
+		name: "rlp",
+		downloads: 7159397
+	},
+	{
+		name: "aniso8601",
+		downloads: 7132530
+	},
+	{
+		name: "imagehash",
+		downloads: 7130154
+	},
+	{
+		name: "aws-cdk-cloud-assembly-schema",
+		downloads: 7109229
+	},
+	{
+		name: "channels",
+		downloads: 7108536
+	},
+	{
+		name: "fake-useragent",
+		downloads: 7098818
+	},
+	{
+		name: "rdkit",
+		downloads: 7095936
+	},
+	{
+		name: "publicsuffixlist",
+		downloads: 7086834
+	},
+	{
+		name: "marko",
+		downloads: 7081849
+	},
+	{
+		name: "django-allauth",
+		downloads: 7081177
+	},
+	{
+		name: "aws-cdk-asset-node-proxy-agent-v6",
+		downloads: 7079606
+	},
+	{
+		name: "dagster-postgres",
+		downloads: 7057967
+	},
+	{
+		name: "url-normalize",
+		downloads: 7055468
+	},
+	{
+		name: "lance-namespace-urllib3-client",
+		downloads: 7019667
+	},
+	{
+		name: "sqlalchemy-spanner",
+		downloads: 7019401
+	},
+	{
+		name: "zstd",
+		downloads: 7015514
+	},
+	{
+		name: "lance-namespace",
+		downloads: 7000583
+	},
+	{
+		name: "yt-dlp-ejs",
+		downloads: 6998477
+	},
+	{
+		name: "strawberry-graphql",
+		downloads: 6993947
+	},
+	{
+		name: "tokenize-rt",
+		downloads: 6988138
+	},
+	{
+		name: "django-phonenumber-field",
+		downloads: 6975242
+	},
+	{
+		name: "starkbank-ecdsa",
+		downloads: 6953196
+	},
+	{
+		name: "userpath",
+		downloads: 6938993
+	},
+	{
+		name: "cachelib",
+		downloads: 6928493
+	},
+	{
+		name: "editorconfig",
+		downloads: 6926322
+	},
+	{
+		name: "pprintpp",
+		downloads: 6909456
+	},
+	{
+		name: "anytree",
+		downloads: 6906685
+	},
+	{
+		name: "google-cloud-videointelligence",
+		downloads: 6894820
+	},
+	{
+		name: "langchain-mcp-adapters",
+		downloads: 6893557
+	},
+	{
+		name: "enum-compat",
+		downloads: 6892439
+	},
+	{
+		name: "exa-py",
+		downloads: 6891522
+	},
+	{
+		name: "screeninfo",
+		downloads: 6862741
+	},
+	{
+		name: "crc32c",
+		downloads: 6853890
+	},
+	{
+		name: "types-defusedxml",
+		downloads: 6827095
+	},
+	{
+		name: "types-tqdm",
+		downloads: 6824550
+	},
+	{
+		name: "python-ipware",
+		downloads: 6800177
+	},
+	{
+		name: "selectolax",
+		downloads: 6799277
+	},
+	{
+		name: "ciso8601",
+		downloads: 6786106
+	},
+	{
+		name: "google-cloud-dataplex",
+		downloads: 6785650
+	},
+	{
+		name: "nanoid",
+		downloads: 6784242
+	},
+	{
+		name: "firecrawl-py",
+		downloads: 6782632
+	},
+	{
+		name: "pyfiglet",
+		downloads: 6781563
+	},
+	{
+		name: "tree-sitter-cpp",
+		downloads: 6775983
+	},
+	{
+		name: "pyzstd",
+		downloads: 6775624
+	},
+	{
+		name: "zxing-cpp",
+		downloads: 6761771
+	},
+	{
+		name: "pydantic-ai",
+		downloads: 6755948
+	},
+	{
+		name: "azure-kusto-data",
+		downloads: 6754777
+	},
+	{
+		name: "jinxed",
+		downloads: 6735259
+	},
+	{
+		name: "python3-openid",
+		downloads: 6727351
+	},
+	{
+		name: "exchange-calendars",
+		downloads: 6727305
+	},
+	{
+		name: "presidio-analyzer",
+		downloads: 6723887
+	},
+	{
+		name: "databricks-cli",
+		downloads: 6717273
+	},
+	{
+		name: "unicodecsv",
+		downloads: 6716064
+	},
+	{
+		name: "numpy-financial",
+		downloads: 6713699
+	},
+	{
+		name: "django-oauth-toolkit",
+		downloads: 6709991
+	},
+	{
+		name: "tavily-python",
+		downloads: 6708977
+	},
+	{
+		name: "zarr",
+		downloads: 6698694
+	},
+	{
+		name: "sh",
+		downloads: 6694951
+	},
+	{
+		name: "dbt-snowflake",
+		downloads: 6682355
+	},
+	{
+		name: "osqp",
+		downloads: 6682315
+	},
+	{
+		name: "disposable-email-domains",
+		downloads: 6681246
+	},
+	{
+		name: "openai-whisper",
+		downloads: 6672972
+	},
+	{
+		name: "timezonefinder",
+		downloads: 6660534
+	},
+	{
+		name: "jsbeautifier",
+		downloads: 6657285
+	},
+	{
+		name: "dlt",
+		downloads: 6651410
+	},
+	{
+		name: "optree",
+		downloads: 6628318
+	},
+	{
+		name: "fastapi-sso",
+		downloads: 6628036
+	},
+	{
+		name: "azure-mgmt-authorization",
+		downloads: 6622388
+	},
+	{
+		name: "dspy",
+		downloads: 6621380
+	},
+	{
+		name: "latex2sympy2-extended",
+		downloads: 6604924
+	},
+	{
+		name: "pulp",
+		downloads: 6579905
+	},
+	{
+		name: "pipenv",
+		downloads: 6566828
+	},
+	{
+		name: "eth-keys",
+		downloads: 6559385
+	},
+	{
+		name: "choreographer",
+		downloads: 6549846
+	},
+	{
+		name: "azure-keyvault",
+		downloads: 6542495
+	},
+	{
+		name: "docling-core",
+		downloads: 6530874
+	},
+	{
+		name: "opentelemetry-sdk-extension-aws",
+		downloads: 6521088
+	},
+	{
+		name: "asyncio",
+		downloads: 6521054
+	},
+	{
+		name: "tree-sitter-yaml",
+		downloads: 6512009
+	},
+	{
+		name: "diffusers",
+		downloads: 6495751
+	},
+	{
+		name: "discord-py",
+		downloads: 6486938
+	},
+	{
+		name: "diff-match-patch",
+		downloads: 6478446
+	},
+	{
+		name: "arabic-reshaper",
+		downloads: 6468386
+	},
+	{
+		name: "subprocess-tee",
+		downloads: 6466947
+	},
+	{
+		name: "eth-account",
+		downloads: 6446063
+	},
+	{
+		name: "types-tabulate",
+		downloads: 6440982
+	},
+	{
+		name: "allure-pytest",
+		downloads: 6436234
+	},
+	{
+		name: "math-verify",
+		downloads: 6427928
+	},
+	{
+		name: "vtk",
+		downloads: 6424942
+	},
+	{
+		name: "azure-mgmt-network",
+		downloads: 6418876
+	},
+	{
+		name: "mypy-boto3-ssm",
+		downloads: 6408132
+	},
+	{
+		name: "opentelemetry-instrumentation-starlette",
+		downloads: 6406249
+	},
+	{
+		name: "eth-rlp",
+		downloads: 6405187
+	},
+	{
+		name: "schedule",
+		downloads: 6383489
+	},
+	{
+		name: "ansible-compat",
+		downloads: 6373737
+	},
+	{
+		name: "glfw",
+		downloads: 6370795
+	},
+	{
+		name: "arq",
+		downloads: 6352585
+	},
+	{
+		name: "gradio-client",
+		downloads: 6347771
+	},
+	{
+		name: "opentelemetry-instrumentation-pymongo",
+		downloads: 6346224
+	},
+	{
+		name: "dataclasses",
+		downloads: 6330184
+	},
+	{
+		name: "opentelemetry-instrumentation-asyncio",
+		downloads: 6321301
+	},
+	{
+		name: "types-aioboto3",
+		downloads: 6313136
+	},
+	{
+		name: "apache-airflow-providers-common-compat",
+		downloads: 6297761
+	},
+	{
+		name: "mujoco",
+		downloads: 6291875
+	},
+	{
+		name: "docker-pycreds",
+		downloads: 6290365
+	},
+	{
+		name: "eth-keyfile",
+		downloads: 6283161
+	},
+	{
+		name: "protego",
+		downloads: 6236521
+	},
+	{
+		name: "mypy-boto3-glue",
+		downloads: 6235176
+	},
+	{
+		name: "avro-python3",
+		downloads: 6235011
+	},
+	{
+		name: "ckzg",
+		downloads: 6231758
+	},
+	{
+		name: "asynctest",
+		downloads: 6230094
+	},
+	{
+		name: "sphinx-rtd-theme",
+		downloads: 6229459
+	},
+	{
+		name: "google-cloud-build",
+		downloads: 6225620
+	},
+	{
+		name: "valkey",
+		downloads: 6216030
+	},
+	{
+		name: "tree-sitter-language-pack",
+		downloads: 6197737
+	},
+	{
+		name: "databricks-labs-dqx",
+		downloads: 6191732
+	},
+	{
+		name: "construct",
+		downloads: 6183420
+	},
+	{
+		name: "myst-parser",
+		downloads: 6181909
+	},
+	{
+		name: "cross-web",
+		downloads: 6172249
+	},
+	{
+		name: "apted",
+		downloads: 6169982
+	},
+	{
+		name: "gradio",
+		downloads: 6160432
+	},
+	{
+		name: "phonenumberslite",
+		downloads: 6152895
+	},
+	{
+		name: "odfpy",
+		downloads: 6152149
+	},
+	{
+		name: "turbopuffer",
+		downloads: 6150883
+	},
+	{
+		name: "codeowners",
+		downloads: 6107097
+	},
+	{
+		name: "voluptuous",
+		downloads: 6106362
+	},
+	{
+		name: "jieba",
+		downloads: 6102672
+	},
+	{
+		name: "xgrammar",
+		downloads: 6100021
+	},
+	{
+		name: "zss",
+		downloads: 6096305
+	},
+	{
+		name: "pydicom",
+		downloads: 6088449
+	},
+	{
+		name: "wadler-lindig",
+		downloads: 6081681
+	},
+	{
+		name: "lancedb",
+		downloads: 6075659
+	},
+	{
+		name: "python-crfsuite",
+		downloads: 6065361
+	},
+	{
+		name: "logfire-sdk",
+		downloads: 6049353
+	},
+	{
+		name: "kaitaistruct",
+		downloads: 6041175
+	},
+	{
+		name: "webdriver-manager",
+		downloads: 6040528
+	},
+	{
+		name: "spdx-tools",
+		downloads: 6036098
+	},
+	{
+		name: "addict",
+		downloads: 6020696
+	},
+	{
+		name: "functions-framework",
+		downloads: 6006654
+	},
+	{
+		name: "torchaudio",
+		downloads: 6003423
+	},
+	{
+		name: "azure-appconfiguration",
+		downloads: 6002479
+	},
+	{
+		name: "tach",
+		downloads: 5994853
+	},
+	{
+		name: "svglib",
+		downloads: 5975340
+	},
+	{
+		name: "oldest-supported-numpy",
+		downloads: 5966697
+	},
+	{
+		name: "channels-redis",
+		downloads: 5958103
+	},
+	{
+		name: "pastel",
+		downloads: 5955011
+	},
+	{
+		name: "flask-babel",
+		downloads: 5954188
+	},
+	{
+		name: "python-box",
+		downloads: 5947617
+	},
+	{
+		name: "pyhanko",
+		downloads: 5935781
+	},
+	{
+		name: "schemathesis",
+		downloads: 5933550
+	},
+	{
+		name: "hypothesis-graphql",
+		downloads: 5922858
+	},
+	{
+		name: "sphinxcontrib-jquery",
+		downloads: 5913182
+	},
+	{
+		name: "blobfile",
+		downloads: 5907612
+	},
+	{
+		name: "jaxtyping",
+		downloads: 5903907
+	},
+	{
+		name: "unittest-xml-reporting",
+		downloads: 5885348
+	},
+	{
+		name: "regress",
+		downloads: 5881178
+	},
+	{
+		name: "azure-mgmt-keyvault",
+		downloads: 5878241
+	},
+	{
+		name: "apache-airflow-providers-snowflake",
+		downloads: 5874907
+	},
+	{
+		name: "pyside6-essentials",
+		downloads: 5864746
+	},
+	{
+		name: "harfile",
+		downloads: 5861144
+	},
+	{
+		name: "shellcheck-py",
+		downloads: 5855527
+	},
+	{
+		name: "google-cloud-batch",
+		downloads: 5850968
+	},
+	{
+		name: "nvidia-cutlass-dsl-libs-base",
+		downloads: 5850527
+	},
+	{
+		name: "enum34",
+		downloads: 5847766
+	},
+	{
+		name: "bokeh",
+		downloads: 5845034
+	},
+	{
+		name: "github3-py",
+		downloads: 5844788
+	},
+	{
+		name: "slackclient",
+		downloads: 5836325
+	},
+	{
+		name: "pydantic-ai-harness",
+		downloads: 5829571
+	},
+	{
+		name: "cligj",
+		downloads: 5825307
+	},
+	{
+		name: "databricks-connect",
+		downloads: 5824789
+	},
+	{
+		name: "google-cloud-discoveryengine",
+		downloads: 5820692
+	},
+	{
+		name: "opentelemetry-instrumentation-sqlite3",
+		downloads: 5814174
+	},
+	{
+		name: "apache-airflow",
+		downloads: 5812395
+	},
+	{
+		name: "litellm-proxy-extras",
+		downloads: 5808239
+	},
+	{
+		name: "pympler",
+		downloads: 5807994
+	},
+	{
+		name: "uv-dynamic-versioning",
+		downloads: 5801018
+	},
+	{
+		name: "daytona-analytics-api-client",
+		downloads: 5798902
+	},
+	{
+		name: "daytona-analytics-api-client-async",
+		downloads: 5798636
+	},
+	{
+		name: "geoalchemy2",
+		downloads: 5795122
+	},
+	{
+		name: "rfc3987",
+		downloads: 5791130
+	},
+	{
+		name: "opentelemetry-exporter-gcp-monitoring",
+		downloads: 5772845
+	},
+	{
+		name: "google-cloud-container",
+		downloads: 5771629
+	},
+	{
+		name: "doclang",
+		downloads: 5768907
+	},
+	{
+		name: "appium-python-client",
+		downloads: 5764527
+	},
+	{
+		name: "multimethod",
+		downloads: 5760867
+	},
+	{
+		name: "azure-search-documents",
+		downloads: 5756189
+	},
+	{
+		name: "janus",
+		downloads: 5752117
+	},
+	{
+		name: "looker-sdk",
+		downloads: 5750747
+	},
+	{
+		name: "bitstring",
+		downloads: 5748674
+	},
+	{
+		name: "intervaltree",
+		downloads: 5742648
+	},
+	{
+		name: "func-timeout",
+		downloads: 5741928
+	},
+	{
+		name: "celery-redbeat",
+		downloads: 5738433
+	},
+	{
+		name: "pyhanko-certvalidator",
+		downloads: 5734555
+	},
+	{
+		name: "mpire",
+		downloads: 5732999
+	},
+	{
+		name: "apispec",
+		downloads: 5731025
+	},
+	{
+		name: "pygtrie",
+		downloads: 5730712
+	},
+	{
+		name: "lxml-stubs",
+		downloads: 5728734
+	},
+	{
+		name: "azure-mgmt-datafactory",
+		downloads: 5708701
+	},
+	{
+		name: "pyshp",
+		downloads: 5707307
+	},
+	{
+		name: "mypy-boto3-bedrock-runtime",
+		downloads: 5706864
+	},
+	{
+		name: "litellm-enterprise",
+		downloads: 5693394
+	},
+	{
+		name: "pyhcl",
+		downloads: 5678262
+	},
+	{
+		name: "premailer",
+		downloads: 5674326
+	},
+	{
+		name: "pylsqpack",
+		downloads: 5671905
+	},
+	{
+		name: "titlecase",
+		downloads: 5668290
+	},
+	{
+		name: "mathruler",
+		downloads: 5658222
+	},
+	{
+		name: "mistral-common",
+		downloads: 5648499
+	},
+	{
+		name: "aioquic",
+		downloads: 5648424
+	},
+	{
+		name: "zxcvbn",
+		downloads: 5626124
+	},
+	{
+		name: "types-pymysql",
+		downloads: 5619784
+	},
+	{
+		name: "speechrecognition",
+		downloads: 5610084
+	},
+	{
+		name: "pyhive",
+		downloads: 5609692
+	},
+	{
+		name: "pydantic-monty",
+		downloads: 5608565
+	},
+	{
+		name: "pulumi",
+		downloads: 5608358
+	},
+	{
+		name: "checkov",
+		downloads: 5605681
+	},
+	{
+		name: "port-for",
+		downloads: 5604221
+	},
+	{
+		name: "configobj",
+		downloads: 5597412
+	},
+	{
+		name: "pytest-dotenv",
+		downloads: 5594183
+	},
+	{
+		name: "voyageai",
+		downloads: 5581508
+	},
+	{
+		name: "donfig",
+		downloads: 5573889
+	},
+	{
+		name: "pyarrow-stubs",
+		downloads: 5569699
+	},
+	{
+		name: "python-tds",
+		downloads: 5557737
+	},
+	{
+		name: "ansible-lint",
+		downloads: 5555557
+	},
+	{
+		name: "orderedmultidict",
+		downloads: 5554159
+	},
+	{
+		name: "opencensus-ext-azure",
+		downloads: 5537665
+	},
+	{
+		name: "dirtyjson",
+		downloads: 5534258
+	},
+	{
+		name: "django-otp",
+		downloads: 5532632
+	},
+	{
+		name: "azure-mgmt-cosmosdb",
+		downloads: 5530740
+	},
+	{
+		name: "tablib",
+		downloads: 5527427
+	},
+	{
+		name: "mirakuru",
+		downloads: 5523966
+	},
+	{
+		name: "furl",
+		downloads: 5514770
+	},
+	{
+		name: "browser-use-sdk",
+		downloads: 5514739
+	},
+	{
+		name: "azure-mgmt-containerregistry",
+		downloads: 5503246
+	},
+	{
+		name: "imbalanced-learn",
+		downloads: 5492473
+	},
+	{
+		name: "llama-index-core",
+		downloads: 5489897
+	},
+	{
+		name: "rapidocr-onnxruntime",
+		downloads: 5489690
+	},
+	{
+		name: "stamina",
+		downloads: 5484434
+	},
+	{
+		name: "azure-mgmt-monitor",
+		downloads: 5479051
+	},
+	{
+		name: "blockbuster",
+		downloads: 5465063
+	},
+	{
+		name: "nose",
+		downloads: 5459034
+	},
+	{
+		name: "biopython",
+		downloads: 5452816
+	},
+	{
+		name: "opentelemetry-processor-baggage",
+		downloads: 5450406
+	},
+	{
+		name: "polib",
+		downloads: 5450240
+	},
+	{
+		name: "shiboken6",
+		downloads: 5436752
+	},
+	{
+		name: "google-analytics-data",
+		downloads: 5432130
+	},
+	{
+		name: "social-auth-core",
+		downloads: 5424105
+	},
+	{
+		name: "azure-mgmt-web",
+		downloads: 5421719
+	},
+	{
+		name: "pyaml",
+		downloads: 5418623
+	},
+	{
+		name: "django-celery-results",
+		downloads: 5418123
+	},
+	{
+		name: "mail-parser",
+		downloads: 5402844
+	},
+	{
+		name: "azure-functions",
+		downloads: 5395143
+	},
+	{
+		name: "pyiceberg-core",
+		downloads: 5390660
+	},
+	{
+		name: "expression",
+		downloads: 5389238
+	},
+	{
+		name: "grpcio-gcp",
+		downloads: 5386479
+	},
+	{
+		name: "azure-storage-common",
+		downloads: 5385382
+	},
+	{
+		name: "clarabel",
+		downloads: 5380915
+	},
+	{
+		name: "dbt-postgres",
+		downloads: 5380178
+	},
+	{
+		name: "aioresponses",
+		downloads: 5379406
+	},
+	{
+		name: "web3",
+		downloads: 5378098
+	},
+	{
+		name: "anyascii",
+		downloads: 5374334
+	},
+	{
+		name: "tensorflow-estimator",
+		downloads: 5371489
+	},
+	{
+		name: "mypy-boto3-ecs",
+		downloads: 5371336
+	},
+	{
+		name: "django-simple-history",
+		downloads: 5368613
+	},
+	{
+		name: "rembg",
+		downloads: 5367655
+	},
+	{
+		name: "tensorboardx",
+		downloads: 5361572
+	},
+	{
+		name: "aiohttp-socks",
+		downloads: 5355024
+	},
+	{
+		name: "cftime",
+		downloads: 5346141
+	},
+	{
+		name: "google-cloud-bigquery-datatransfer",
+		downloads: 5330825
+	},
+	{
+		name: "azure-mgmt-msi",
+		downloads: 5329292
+	},
+	{
+		name: "curlify",
+		downloads: 5325060
+	},
+	{
+		name: "nvidia-nvshmem-cu12",
+		downloads: 5322215
+	},
+	{
+		name: "bubus",
+		downloads: 5319840
+	},
+	{
+		name: "pyaes",
+		downloads: 5315169
+	},
+	{
+		name: "pymatting",
+		downloads: 5314775
+	},
+	{
+		name: "azure-mgmt-containerservice",
+		downloads: 5312493
+	},
+	{
+		name: "celery-types",
+		downloads: 5302853
+	},
+	{
+		name: "weaviate-client",
+		downloads: 5300773
+	},
+	{
+		name: "django-ninja",
+		downloads: 5298385
+	},
+	{
+		name: "probableparsing",
+		downloads: 5297105
+	},
+	{
+		name: "scs",
+		downloads: 5296763
+	},
+	{
+		name: "gguf",
+		downloads: 5289264
+	},
+	{
+		name: "docling-parse",
+		downloads: 5287825
+	},
+	{
+		name: "ultralytics",
+		downloads: 5282659
+	},
+	{
+		name: "scipy-stubs",
+		downloads: 5274590
+	},
+	{
+		name: "optype",
+		downloads: 5269513
+	},
+	{
+		name: "asgi-correlation-id",
+		downloads: 5268979
+	},
+	{
+		name: "oci",
+		downloads: 5267833
+	},
+	{
+		name: "dynaconf",
+		downloads: 5263223
+	},
+	{
+		name: "nvidia-cutlass-dsl",
+		downloads: 5257355
+	},
+	{
+		name: "cuda-python",
+		downloads: 5253528
+	},
+	{
+		name: "opentelemetry-instrumentation-aiokafka",
+		downloads: 5242183
+	},
+	{
+		name: "publicsuffix2",
+		downloads: 5239433
+	},
+	{
+		name: "bashlex",
+		downloads: 5238634
+	},
+	{
+		name: "cvxpy",
+		downloads: 5229916
+	},
+	{
+		name: "pytest-aiohttp",
+		downloads: 5228150
+	},
+	{
+		name: "social-auth-app-django",
+		downloads: 5226833
+	},
+	{
+		name: "logistro",
+		downloads: 5225524
+	},
+	{
+		name: "mypy-boto3-iam",
+		downloads: 5225359
+	},
+	{
+		name: "bc-detect-secrets",
+		downloads: 5223251
+	},
+	{
+		name: "livekit-blingfire",
+		downloads: 5222413
+	},
+	{
+		name: "opentelemetry-util-genai",
+		downloads: 5221988
+	},
+	{
+		name: "cuda-core",
+		downloads: 5221230
+	},
+	{
+		name: "pyhumps",
+		downloads: 5219362
+	},
+	{
+		name: "semchunk",
+		downloads: 5216737
+	},
+	{
+		name: "usaddress",
+		downloads: 5211263
+	},
+	{
+		name: "livekit-agents",
+		downloads: 5198270
+	},
+	{
+		name: "yapf",
+		downloads: 5163688
+	},
+	{
+		name: "patchright",
+		downloads: 5147757
+	},
+	{
+		name: "daphne",
+		downloads: 5144713
+	},
+	{
+		name: "dependency-groups",
+		downloads: 5128003
+	},
+	{
+		name: "patch-ng",
+		downloads: 5124288
+	},
+	{
+		name: "moviepy",
+		downloads: 5122273
+	},
+	{
+		name: "netcdf4",
+		downloads: 5120046
+	},
+	{
+		name: "pytest-postgresql",
+		downloads: 5118995
+	},
+	{
+		name: "libtmux",
+		downloads: 5115675
+	},
+	{
+		name: "aiomultiprocess",
+		downloads: 5106341
+	},
+	{
+		name: "proglog",
+		downloads: 5102425
+	},
+	{
+		name: "pydantic-monty-runtime",
+		downloads: 5095912
+	},
+	{
+		name: "aws-encryption-sdk",
+		downloads: 5091533
+	},
+	{
+		name: "sqlparams",
+		downloads: 5089805
+	},
+	{
+		name: "yaspin",
+		downloads: 5089683
+	},
+	{
+		name: "google-cloud-storage-transfer",
+		downloads: 5087348
+	},
+	{
+		name: "pyyaml-ft",
+		downloads: 5086854
+	},
+	{
+		name: "pytest-forked",
+		downloads: 5086362
+	},
+	{
+		name: "google-cloud-dataform",
+		downloads: 5076878
+	},
+	{
+		name: "azure-mgmt-containerinstance",
+		downloads: 5070698
+	},
+	{
+		name: "pytest-order",
+		downloads: 5069540
+	},
+	{
+		name: "numpy-typing-compat",
+		downloads: 5069262
+	},
+	{
+		name: "policy-sentry",
+		downloads: 5067998
+	},
+	{
+		name: "asyncstdlib",
+		downloads: 5058636
+	},
+	{
+		name: "sly",
+		downloads: 5054076
+	},
+	{
+		name: "azure-ai-agents",
+		downloads: 5052315
+	},
+	{
+		name: "memory-profiler",
+		downloads: 5045710
+	},
+	{
+		name: "namex",
+		downloads: 5039920
+	},
+	{
+		name: "pipdeptree",
+		downloads: 5033981
+	},
+	{
+		name: "pydantic-monty-client",
+		downloads: 5028385
+	},
+	{
+		name: "a2wsgi",
+		downloads: 5017576
+	},
+	{
+		name: "iso3166",
+		downloads: 5006454
+	},
+	{
+		name: "formulas",
+		downloads: 5006246
+	},
+	{
+		name: "dbos",
+		downloads: 5003675
+	},
+	{
+		name: "azure-devops",
+		downloads: 4996110
+	},
+	{
+		name: "dagster-cloud-cli",
+		downloads: 4992592
+	},
+	{
+		name: "pycurl",
+		downloads: 4992473
+	},
+	{
+		name: "sherpa-onnx",
+		downloads: 4991563
+	},
+	{
+		name: "bc-python-hcl2",
+		downloads: 4988974
+	},
+	{
+		name: "lru-dict",
+		downloads: 4985678
+	},
+	{
+		name: "applicationinsights",
+		downloads: 4981897
+	},
+	{
+		name: "cloudsplaining",
+		downloads: 4981635
+	},
+	{
+		name: "thrift-sasl",
+		downloads: 4978458
+	},
+	{
+		name: "pycep-parser",
+		downloads: 4977076
+	},
+	{
+		name: "schedula",
+		downloads: 4970145
+	},
+	{
+		name: "dictdiffer",
+		downloads: 4969601
+	},
+	{
+		name: "hubspot-api-client",
+		downloads: 4964382
+	},
+	{
+		name: "sherpa-onnx-core",
+		downloads: 4962132
+	},
+	{
+		name: "pex",
+		downloads: 4959763
+	},
+	{
+		name: "capstone",
+		downloads: 4954469
+	},
+	{
+		name: "databricks-agents",
+		downloads: 4953373
+	},
+	{
+		name: "opentelemetry-instrumentation-boto3sqs",
+		downloads: 4937563
+	},
+	{
+		name: "rouge-score",
+		downloads: 4937527
+	},
+	{
+		name: "flask-caching",
+		downloads: 4934622
+	},
+	{
+		name: "apache-airflow-providers-slack",
+		downloads: 4930631
+	},
+	{
+		name: "jaconv",
+		downloads: 4929610
+	},
+	{
+		name: "flask-jwt-extended",
+		downloads: 4928914
+	},
+	{
+		name: "apache-airflow-providers-ssh",
+		downloads: 4928159
+	},
+	{
+		name: "docling-slim",
+		downloads: 4921231
+	},
+	{
+		name: "docxtpl",
+		downloads: 4910434
+	},
+	{
+		name: "lingua-language-detector",
+		downloads: 4906546
+	},
+	{
+		name: "django-axes",
+		downloads: 4895730
+	},
+	{
+		name: "zeroconf",
+		downloads: 4876797
+	},
+	{
+		name: "terminaltables",
+		downloads: 4876035
+	},
+	{
+		name: "opentelemetry-instrumentation-jinja2",
+		downloads: 4873337
+	},
+	{
+		name: "onnx-ir",
+		downloads: 4872037
+	},
+	{
+		name: "pure-sasl",
+		downloads: 4870712
+	},
+	{
+		name: "urwid",
+		downloads: 4860615
+	},
+	{
+		name: "setuptools-rust",
+		downloads: 4855588
+	},
+	{
+		name: "docling-ibm-models",
+		downloads: 4855257
+	},
+	{
+		name: "djlint",
+		downloads: 4853507
+	},
+	{
+		name: "google-cloud-workflows",
+		downloads: 4853347
+	},
+	{
+		name: "bc-jsonpath-ng",
+		downloads: 4852053
+	},
+	{
+		name: "sgmllib3k",
+		downloads: 4851412
+	},
+	{
+		name: "stringcase",
+		downloads: 4850186
+	},
+	{
+		name: "ndg-httpsclient",
+		downloads: 4848762
+	},
+	{
+		name: "gprof2dot",
+		downloads: 4847563
+	},
+	{
+		name: "dagster-aws",
+		downloads: 4838726
+	},
+	{
+		name: "mypy-boto3-ecr",
+		downloads: 4835781
+	},
+	{
+		name: "requests-cache",
+		downloads: 4825012
+	},
+	{
+		name: "llguidance",
+		downloads: 4822979
+	},
+	{
+		name: "reductoai",
+		downloads: 4821880
+	},
+	{
+		name: "ultralytics-thop",
+		downloads: 4814074
+	},
+	{
+		name: "flask-session",
+		downloads: 4812256
+	},
+	{
+		name: "polyleven",
+		downloads: 4801276
+	},
+	{
+		name: "clang-format",
+		downloads: 4798891
+	},
+	{
+		name: "pygit2",
+		downloads: 4794129
+	},
+	{
+		name: "connect-python",
+		downloads: 4782600
+	},
+	{
+		name: "recurring-ical-events",
+		downloads: 4779658
+	},
+	{
+		name: "django-prometheus",
+		downloads: 4776328
+	},
+	{
+		name: "lightning",
+		downloads: 4773732
+	},
+	{
+		name: "banks",
+		downloads: 4770686
+	},
+	{
+		name: "x-wr-timezone",
+		downloads: 4768470
+	},
+	{
+		name: "pymsteams",
+		downloads: 4767968
+	},
+	{
+		name: "dbt-spark",
+		downloads: 4765383
+	},
+	{
+		name: "safehttpx",
+		downloads: 4759773
+	},
+	{
+		name: "gcloud-aio-bigquery",
+		downloads: 4754041
+	},
+	{
+		name: "azure-mgmt-sql",
+		downloads: 4748215
+	},
+	{
+		name: "cadquery-ocp-proxy",
+		downloads: 4745837
+	},
+	{
+		name: "apache-airflow-providers-cncf-kubernetes",
+		downloads: 4743936
+	},
+	{
+		name: "pytest-recording",
+		downloads: 4729869
+	},
+	{
+		name: "types-aiobotocore-sqs",
+		downloads: 4727840
+	},
+	{
+		name: "pdfkit",
+		downloads: 4725840
+	},
+	{
+		name: "gymnasium",
+		downloads: 4725022
+	},
+	{
+		name: "azure-mgmt-redis",
+		downloads: 4724936
+	},
+	{
+		name: "llama-index-workflows",
+		downloads: 4721981
+	},
+	{
+		name: "openfeature-sdk",
+		downloads: 4719481
+	},
+	{
+		name: "autoevals",
+		downloads: 4715769
+	},
+	{
+		name: "django-csp",
+		downloads: 4714948
+	},
+	{
+		name: "django-model-utils",
+		downloads: 4712664
+	},
+	{
+		name: "google-cloud-datastore",
+		downloads: 4708497
+	},
+	{
+		name: "pwdlib",
+		downloads: 4706740
+	},
+	{
+		name: "astropy",
+		downloads: 4705387
+	},
+	{
+		name: "livekit-local-inference",
+		downloads: 4699542
+	},
+	{
+		name: "prance",
+		downloads: 4698124
+	},
+	{
+		name: "apache-airflow-providers-smtp",
+		downloads: 4694218
+	},
+	{
+		name: "mitmproxy",
+		downloads: 4693749
+	},
+	{
+		name: "pytest-subtests",
+		downloads: 4690243
+	},
+	{
+		name: "azure-mgmt-loganalytics",
+		downloads: 4687724
+	},
+	{
+		name: "django-appconf",
+		downloads: 4686340
+	},
+	{
+		name: "pi-heif",
+		downloads: 4684911
+	},
+	{
+		name: "py-cpuinfo2",
+		downloads: 4679720
+	},
+	{
+		name: "mdformat",
+		downloads: 4672396
+	},
+	{
+		name: "distributed",
+		downloads: 4672240
+	},
+	{
+		name: "portkey-ai",
+		downloads: 4669599
+	},
+	{
+		name: "types-six",
+		downloads: 4665953
+	},
+	{
+		name: "cadquery-ocp",
+		downloads: 4652900
+	},
+	{
+		name: "openapi-python-client",
+		downloads: 4652009
+	},
+	{
+		name: "pyhocon",
+		downloads: 4650500
+	},
+	{
+		name: "teradatasql",
+		downloads: 4642152
+	},
+	{
+		name: "editor",
+		downloads: 4637049
+	},
+	{
+		name: "pyte",
+		downloads: 4633608
+	},
+	{
+		name: "vercel-runtime",
+		downloads: 4630982
+	},
+	{
+		name: "llama-index-instrumentation",
+		downloads: 4627312
+	},
+	{
+		name: "xmod",
+		downloads: 4622925
+	},
+	{
+		name: "apache-airflow-providers-mysql",
+		downloads: 4620870
+	},
+	{
+		name: "pycocotools",
+		downloads: 4616202
+	},
+	{
+		name: "multipledispatch",
+		downloads: 4614953
+	},
+	{
+		name: "opentelemetry-propagator-b3",
+		downloads: 4612960
+	},
+	{
+		name: "pip-licenses",
+		downloads: 4612190
+	},
+	{
+		name: "parver",
+		downloads: 4606189
+	},
+	{
+		name: "nvidia-cutlass-dsl-libs-cu12",
+		downloads: 4605871
+	},
+	{
+		name: "kestra",
+		downloads: 4589680
+	},
+	{
+		name: "onepassword-sdk",
+		downloads: 4573082
+	},
+	{
+		name: "autoflake",
+		downloads: 4568751
+	},
+	{
+		name: "google-cloud-redis",
+		downloads: 4566720
+	},
+	{
+		name: "dbt-bigquery",
+		downloads: 4560554
+	},
+	{
+		name: "aiologic",
+		downloads: 4554291
+	},
+	{
+		name: "pinecone",
+		downloads: 4553136
+	},
+	{
+		name: "pytest-httpserver",
+		downloads: 4543558
+	},
+	{
+		name: "click-log",
+		downloads: 4537754
+	},
+	{
+		name: "dagster-k8s",
+		downloads: 4537383
+	},
+	{
+		name: "lmnr",
+		downloads: 4535801
+	},
+	{
+		name: "azure-mgmt-recoveryservices",
+		downloads: 4529963
+	},
+	{
+		name: "fastapi-pagination",
+		downloads: 4529550
+	},
+	{
+		name: "icdiff",
+		downloads: 4525707
+	},
+	{
+		name: "compressed-tensors",
+		downloads: 4520960
+	},
+	{
+		name: "torchcodec",
+		downloads: 4519500
+	},
+	{
+		name: "azure-mgmt-recoveryservicesbackup",
+		downloads: 4518637
+	},
+	{
+		name: "pinecone-plugin-interface",
+		downloads: 4516633
+	},
+	{
+		name: "apache-airflow-providers-http",
+		downloads: 4516576
+	},
+	{
+		name: "segment-analytics-python",
+		downloads: 4515469
+	},
+	{
+		name: "structlog-sentry",
+		downloads: 4511891
+	},
+	{
+		name: "bluetooth-data-tools",
+		downloads: 4504205
+	},
+	{
+		name: "opentelemetry-instrumentation-tortoiseorm",
+		downloads: 4491298
+	},
+	{
+		name: "ast-grep-cli",
+		downloads: 4484229
+	},
+	{
+		name: "forbiddenfruit",
+		downloads: 4483701
+	},
+	{
+		name: "pyside6-addons",
+		downloads: 4482452
+	},
+	{
+		name: "mypy-boto3-sns",
+		downloads: 4476679
+	},
+	{
+		name: "runs",
+		downloads: 4472262
+	},
+	{
+		name: "inquirer",
+		downloads: 4466076
+	},
+	{
+		name: "google-cloud-vectorsearch",
+		downloads: 4463956
+	},
+	{
+		name: "backports-asyncio-runner",
+		downloads: 4458961
+	},
+	{
+		name: "sqlglotrs",
+		downloads: 4458882
+	},
+	{
+		name: "google-cloud-datacatalog",
+		downloads: 4457903
+	},
+	{
+		name: "pysbd",
+		downloads: 4456834
+	},
+	{
+		name: "interegular",
+		downloads: 4455320
+	},
+	{
+		name: "pytest-icdiff",
+		downloads: 4452822
+	},
+	{
+		name: "wasmtime",
+		downloads: 4439843
+	},
+	{
+		name: "procrastinate",
+		downloads: 4433742
+	},
+	{
+		name: "nvidia-cutlass-dsl-libs-cu13",
+		downloads: 4431257
+	},
+	{
+		name: "azure-mgmt-cognitiveservices",
+		downloads: 4431202
+	},
+	{
+		name: "opentelemetry-instrumentation-tornado",
+		downloads: 4430869
+	},
+	{
+		name: "groovy",
+		downloads: 4428763
+	},
+	{
+		name: "casadi",
+		downloads: 4426238
+	},
+	{
+		name: "azure-eventgrid",
+		downloads: 4423997
+	},
+	{
+		name: "asyncpg-stubs",
+		downloads: 4423875
+	},
+	{
+		name: "google-analytics-admin",
+		downloads: 4423301
+	},
+	{
+		name: "outlines-core",
+		downloads: 4418700
+	},
+	{
+		name: "nox",
+		downloads: 4414252
+	},
+	{
+		name: "docling",
+		downloads: 4409199
+	},
+	{
+		name: "sql-metadata",
+		downloads: 4407706
+	},
+	{
+		name: "snowflake-core",
+		downloads: 4407210
+	},
+	{
+		name: "notion-client",
+		downloads: 4404270
+	},
+	{
+		name: "cssbeautifier",
+		downloads: 4402618
+	},
+	{
+		name: "tree-sitter-languages",
+		downloads: 4402434
+	},
+	{
+		name: "opentelemetry-instrumentation-langchain",
+		downloads: 4396494
+	},
+	{
+		name: "fixedint",
+		downloads: 4395783
+	},
+	{
+		name: "typing",
+		downloads: 4389146
+	},
+	{
+		name: "langgraph-checkpoint-sqlite",
+		downloads: 4388361
+	},
+	{
+		name: "nvidia-cutlass-dsl-libs-core",
+		downloads: 4385622
+	},
+	{
+		name: "fastexcel",
+		downloads: 4377423
+	},
+	{
+		name: "culsans",
+		downloads: 4371925
+	},
+	{
+		name: "farama-notifications",
+		downloads: 4370392
+	},
+	{
+		name: "marshmallow-sqlalchemy",
+		downloads: 4362296
+	},
+	{
+		name: "chdb",
+		downloads: 4360784
+	},
+	{
+		name: "prime-pydantic-config",
+		downloads: 4359823
+	},
+	{
+		name: "python-rapidjson",
+		downloads: 4358252
+	},
+	{
+		name: "check-jsonschema",
+		downloads: 4356997
+	},
+	{
+		name: "lmnr-claude-code-proxy",
+		downloads: 4354362
+	},
+	{
+		name: "hjson",
+		downloads: 4350715
+	},
+	{
+		name: "magicattr",
+		downloads: 4348974
+	},
+	{
+		name: "azure-mgmt-applicationinsights",
+		downloads: 4347863
+	},
+	{
+		name: "uamqp",
+		downloads: 4343747
+	},
+	{
+		name: "py-key-value-shared",
+		downloads: 4341231
+	},
+	{
+		name: "flask-migrate",
+		downloads: 4336080
+	},
+	{
+		name: "types-retry",
+		downloads: 4327687
+	},
+	{
+		name: "python-xlib",
+		downloads: 4310909
+	},
+	{
+		name: "pyusb",
+		downloads: 4309449
+	},
+	{
+		name: "igraph",
+		downloads: 4306226
+	},
+	{
+		name: "torch-c-dlpack-ext",
+		downloads: 4305652
+	},
+	{
+		name: "uncertainties",
+		downloads: 4300024
+	},
+	{
+		name: "googlemaps",
+		downloads: 4299943
+	},
+	{
+		name: "manifold3d",
+		downloads: 4297433
+	},
+	{
+		name: "jupytext",
+		downloads: 4295775
+	},
+	{
+		name: "flask-appbuilder",
+		downloads: 4295189
+	},
+	{
+		name: "renderers",
+		downloads: 4290182
+	},
+	{
+		name: "nvidia-cudnn-frontend",
+		downloads: 4288443
+	},
+	{
+		name: "dbt-databricks",
+		downloads: 4282428
+	},
+	{
+		name: "hatch-fancy-pypi-readme",
+		downloads: 4280148
+	},
+	{
+		name: "django-structlog",
+		downloads: 4269567
+	},
+	{
+		name: "azure-mgmt-rdbms",
+		downloads: 4258783
+	},
+	{
+		name: "cvss",
+		downloads: 4258029
+	},
+	{
+		name: "telethon",
+		downloads: 4255426
+	},
+	{
+		name: "nvidia-nvvm",
+		downloads: 4249899
+	},
+	{
+		name: "pkgconfig",
+		downloads: 4248163
+	},
+	{
+		name: "google-cloud-dataflow-client",
+		downloads: 4241485
+	},
+	{
+		name: "autograd",
+		downloads: 4241003
+	},
+	{
+		name: "tinytag",
+		downloads: 4238124
+	},
+	{
+		name: "nvidia-cuda-crt",
+		downloads: 4231409
+	},
+	{
+		name: "azure-mgmt-eventhub",
+		downloads: 4225139
+	},
+	{
+		name: "nvidia-cuda-nvcc",
+		downloads: 4222600
+	},
+	{
+		name: "flashinfer-python",
+		downloads: 4220380
+	},
+	{
+		name: "boto",
+		downloads: 4214110
+	},
+	{
+		name: "cmdstanpy",
+		downloads: 4209750
+	},
+	{
+		name: "pyside6",
+		downloads: 4198944
+	},
+	{
+		name: "pydocstyle",
+		downloads: 4194141
+	},
+	{
+		name: "pathlib",
+		downloads: 4189118
+	},
+	{
+		name: "securesystemslib",
+		downloads: 4188017
+	},
+	{
+		name: "statsig-python-core",
+		downloads: 4182705
+	},
+	{
+		name: "pypandoc-binary",
+		downloads: 4181112
+	},
+	{
+		name: "tree-sitter-ruby",
+		downloads: 4178115
+	},
+	{
+		name: "newrelic",
+		downloads: 4177979
+	},
+	{
+		name: "facebook-business",
+		downloads: 4177907
+	},
+	{
+		name: "azure-mgmt-servicebus",
+		downloads: 4176641
+	},
+	{
+		name: "webob",
+		downloads: 4176213
+	},
+	{
+		name: "grpc-stubs",
+		downloads: 4174321
+	},
+	{
+		name: "azure-kusto-ingest",
+		downloads: 4171181
+	},
+	{
+		name: "pymongo-auth-aws",
+		downloads: 4170737
+	},
+	{
+		name: "opentelemetry-instrumentation-aws-lambda",
+		downloads: 4166168
+	},
+	{
+		name: "elasticsearch-dsl",
+		downloads: 4165580
+	},
+	{
+		name: "azure-mgmt-datalake-store",
+		downloads: 4163139
+	},
+	{
+		name: "geomet",
+		downloads: 4156831
+	},
+	{
+		name: "azure-mgmt-cdn",
+		downloads: 4155817
+	},
+	{
+		name: "atomicwrites",
+		downloads: 4146122
+	},
+	{
+		name: "parsy",
+		downloads: 4143866
+	},
+	{
+		name: "opentelemetry-exporter-gcp-logging",
+		downloads: 4141572
+	},
+	{
+		name: "pyerfa",
+		downloads: 4139805
+	},
+	{
+		name: "types-simplejson",
+		downloads: 4138878
+	},
+	{
+		name: "backports-zoneinfo",
+		downloads: 4122451
+	},
+	{
+		name: "pipx",
+		downloads: 4122363
+	},
+	{
+		name: "marshmallow-dataclass",
+		downloads: 4118813
+	},
+	{
+		name: "sacrebleu",
+		downloads: 4117589
+	},
+	{
+		name: "modelscope",
+		downloads: 4112460
+	},
+	{
+		name: "opentelemetry-instrumentation-openai",
+		downloads: 4107117
+	},
+	{
+		name: "pytest-github-actions-annotate-failures",
+		downloads: 4106371
+	},
+	{
+		name: "requests-futures",
+		downloads: 4103878
+	},
+	{
+		name: "gherkin-official",
+		downloads: 4097996
+	},
+	{
+		name: "svgwrite",
+		downloads: 4096613
+	},
+	{
+		name: "mcap",
+		downloads: 4086614
+	},
+	{
+		name: "python-keycloak",
+		downloads: 4085073
+	},
+	{
+		name: "decli",
+		downloads: 4072222
+	},
+	{
+		name: "rfc3161-client",
+		downloads: 4071993
+	},
+	{
+		name: "azure-mgmt-privatedns",
+		downloads: 4067907
+	},
+	{
+		name: "pytest-bdd",
+		downloads: 4065668
+	},
+	{
+		name: "django-migration-linter",
+		downloads: 4057002
+	},
+	{
+		name: "azure-nspkg",
+		downloads: 4054193
+	},
+	{
+		name: "ipython-genutils",
+		downloads: 4047848
+	},
+	{
+		name: "pypandoc",
+		downloads: 4046704
+	},
+	{
+		name: "azure-mgmt-eventgrid",
+		downloads: 4040347
+	},
+	{
+		name: "scapy",
+		downloads: 4029906
+	},
+	{
+		name: "opentelemetry-instrumentation-pika",
+		downloads: 4016154
+	},
+	{
+		name: "docx2txt",
+		downloads: 4013293
+	},
+	{
+		name: "encutils",
+		downloads: 4012778
+	},
+	{
+		name: "types-lxml",
+		downloads: 4008302
+	},
+	{
+		name: "pycomposefile",
+		downloads: 4007101
+	},
+	{
+		name: "tuf",
+		downloads: 4003363
+	},
+	{
+		name: "assemblyai",
+		downloads: 4001995
+	},
+	{
+		name: "livekit-plugins-silero",
+		downloads: 3997654
+	},
+	{
+		name: "django-formtools",
+		downloads: 3997147
+	},
+	{
+		name: "deepgram-sdk",
+		downloads: 3987033
+	},
+	{
+		name: "chdb-core",
+		downloads: 3982183
+	},
+	{
+		name: "e2b-code-interpreter",
+		downloads: 3978583
+	},
+	{
+		name: "datasketch",
+		downloads: 3978307
+	},
+	{
+		name: "mypy-boto3-kms",
+		downloads: 3974552
+	},
+	{
+		name: "accessible-pygments",
+		downloads: 3973792
+	},
+	{
+		name: "proxy-py",
+		downloads: 3971892
+	},
+	{
+		name: "wirerope",
+		downloads: 3968638
+	},
+	{
+		name: "azure-mgmt-search",
+		downloads: 3966309
+	},
+	{
+		name: "awslambdaric",
+		downloads: 3964620
+	},
+	{
+		name: "intelhex",
+		downloads: 3958223
+	},
+	{
+		name: "openlineage-python",
+		downloads: 3949716
+	},
+	{
+		name: "openapi-core",
+		downloads: 3948555
+	},
+	{
+		name: "django-linear-migrations",
+		downloads: 3944326
+	},
+	{
+		name: "prophet",
+		downloads: 3943389
+	},
+	{
+		name: "google-cloud-automl",
+		downloads: 3939115
+	},
+	{
+		name: "google-cloud-memcache",
+		downloads: 3934427
+	},
+	{
+		name: "opentelemetry-instrumentation-anthropic",
+		downloads: 3933379
+	},
+	{
+		name: "tree-sitter-php",
+		downloads: 3932555
+	},
+	{
+		name: "google-cloud-orchestration-airflow",
+		downloads: 3928518
+	},
+	{
+		name: "reactivex",
+		downloads: 3927819
+	},
+	{
+		name: "ua-parser-rs",
+		downloads: 3927290
+	},
+	{
+		name: "click-aliases",
+		downloads: 3927141
+	},
+	{
+		name: "httpx-aiohttp",
+		downloads: 3923837
+	},
+	{
+		name: "aioice",
+		downloads: 3917625
+	},
+	{
+		name: "azure-mgmt-managementgroups",
+		downloads: 3915447
+	},
+	{
+		name: "uharfbuzz",
+		downloads: 3915352
+	},
+	{
+		name: "methodtools",
+		downloads: 3914493
+	},
+	{
+		name: "google-cloud-os-login",
+		downloads: 3910670
+	},
+	{
+		name: "apache-airflow-providers-fab",
+		downloads: 3905903
+	},
+	{
+		name: "behave",
+		downloads: 3904837
+	},
+	{
+		name: "opentelemetry-instrumentation-pymysql",
+		downloads: 3901706
+	},
+	{
+		name: "opentelemetry-instrumentation-falcon",
+		downloads: 3898450
+	},
+	{
+		name: "tableauserverclient",
+		downloads: 3891190
+	},
+	{
+		name: "casbin",
+		downloads: 3888583
+	},
+	{
+		name: "pathlib2",
+		downloads: 3888084
+	},
+	{
+		name: "espeakng-loader",
+		downloads: 3886983
+	},
+	{
+		name: "dagster-cloud",
+		downloads: 3884226
+	},
+	{
+		name: "astropy-iers-data",
+		downloads: 3883844
+	},
+	{
+		name: "apache-airflow-providers-common-io",
+		downloads: 3872705
+	},
+	{
+		name: "pylibsrtp",
+		downloads: 3870877
+	},
+	{
+		name: "multipart",
+		downloads: 3868172
+	},
+	{
+		name: "types-regex",
+		downloads: 3863459
+	},
+	{
+		name: "xhtml2pdf",
+		downloads: 3862956
+	},
+	{
+		name: "azure-mgmt-appcontainers",
+		downloads: 3855946
+	},
+	{
+		name: "aiortc",
+		downloads: 3843137
+	},
+	{
+		name: "django-anymail",
+		downloads: 3840887
+	},
+	{
+		name: "apache-airflow-providers-google",
+		downloads: 3840232
+	},
+	{
+		name: "pyairtable",
+		downloads: 3836818
+	},
+	{
+		name: "lsprotocol",
+		downloads: 3836572
+	},
+	{
+		name: "signxml",
+		downloads: 3834221
+	},
+	{
+		name: "pystack",
+		downloads: 3829816
+	},
+	{
+		name: "dlinfo",
+		downloads: 3829625
+	},
+	{
+		name: "opentelemetry-instrumentation-pyramid",
+		downloads: 3827940
+	},
+	{
+		name: "openinference-instrumentation-langchain",
+		downloads: 3826591
+	},
+	{
+		name: "aiostream",
+		downloads: 3823636
+	},
+	{
+		name: "opentelemetry-instrumentation-confluent-kafka",
+		downloads: 3817485
+	},
+	{
+		name: "hf-transfer",
+		downloads: 3816957
+	},
+	{
+		name: "cerberus",
+		downloads: 3807953
+	},
+	{
+		name: "opentelemetry-instrumentation-aio-pika",
+		downloads: 3803868
+	},
+	{
+		name: "google-cloud-dataproc-metastore",
+		downloads: 3802563
+	},
+	{
+		name: "azure-mgmt-trafficmanager",
+		downloads: 3796765
+	},
+	{
+		name: "gcovr",
+		downloads: 3794574
+	},
+	{
+		name: "cwevals",
+		downloads: 3791603
+	},
+	{
+		name: "azure-communication-email",
+		downloads: 3791210
+	},
+	{
+		name: "python-on-whales",
+		downloads: 3783381
+	},
+	{
+		name: "injector",
+		downloads: 3778469
+	},
+	{
+		name: "plaid-python",
+		downloads: 3774637
+	},
+	{
+		name: "drf-spectacular-sidecar",
+		downloads: 3774278
+	},
+	{
+		name: "base58",
+		downloads: 3773922
+	},
+	{
+		name: "azure-mgmt-batch",
+		downloads: 3771937
+	},
+	{
+		name: "conan",
+		downloads: 3766982
+	},
+	{
+		name: "flatten-dict",
+		downloads: 3763467
+	},
+	{
+		name: "simple-gcp-object-downloader",
+		downloads: 3761873
+	},
+	{
+		name: "azure-ai-inference",
+		downloads: 3761456
+	},
+	{
+		name: "fido2",
+		downloads: 3754327
+	},
+	{
+		name: "hishel",
+		downloads: 3753830
+	},
+	{
+		name: "snapshot-restore-py",
+		downloads: 3750934
+	},
+	{
+		name: "pylance",
+		downloads: 3750313
+	},
+	{
+		name: "nlopt",
+		downloads: 3748994
+	},
+	{
+		name: "stanio",
+		downloads: 3748015
+	},
+	{
+		name: "tree-sitter-json",
+		downloads: 3744176
+	},
+	{
+		name: "apache-airflow-providers-databricks",
+		downloads: 3732507
+	},
+	{
+		name: "types-beautifulsoup4",
+		downloads: 3731646
+	},
+	{
+		name: "opentelemetry-instrumentation-mysqlclient",
+		downloads: 3721209
+	},
+	{
+		name: "openhands-sdk",
+		downloads: 3716896
+	},
+	{
+		name: "presidio-anonymizer",
+		downloads: 3714116
+	},
+	{
+		name: "tom-swe",
+		downloads: 3708695
+	},
+	{
+		name: "optax",
+		downloads: 3704100
+	},
+	{
+		name: "pyjson5",
+		downloads: 3703007
+	},
+	{
+		name: "robotframework",
+		downloads: 3698252
+	},
+	{
+		name: "commitizen",
+		downloads: 3691315
+	},
+	{
+		name: "clerk-backend-api",
+		downloads: 3686992
+	},
+	{
+		name: "sagemaker-core",
+		downloads: 3683319
+	},
+	{
+		name: "types-python-slugify",
+		downloads: 3680542
+	},
+	{
+		name: "json-schema-to-pydantic",
+		downloads: 3676719
+	},
+	{
+		name: "cuda-tile",
+		downloads: 3666708
+	},
+	{
+		name: "pyspellchecker",
+		downloads: 3659601
+	},
+	{
+		name: "connexion",
+		downloads: 3658086
+	},
+	{
+		name: "aws-bedrock-token-generator",
+		downloads: 3653777
+	},
+	{
+		name: "inspect-ai",
+		downloads: 3649514
+	},
+	{
+		name: "azure-mgmt-iothub",
+		downloads: 3645921
+	},
+	{
+		name: "convertdate",
+		downloads: 3637115
+	},
+	{
+		name: "pulumi-aws",
+		downloads: 3634853
+	},
+	{
+		name: "email-reply-parser",
+		downloads: 3626869
+	},
+	{
+		name: "safety",
+		downloads: 3626051
+	},
+	{
+		name: "azure-graphrbac",
+		downloads: 3624989
+	},
+	{
+		name: "honcho",
+		downloads: 3620873
+	},
+	{
+		name: "prime-sandboxes",
+		downloads: 3616741
+	},
+	{
+		name: "google-cloud-documentai",
+		downloads: 3614595
+	},
+	{
+		name: "mssql-python",
+		downloads: 3607186
+	},
+	{
+		name: "legacy-cgi",
+		downloads: 3599886
+	},
+	{
+		name: "marisa-trie",
+		downloads: 3597723
+	},
+	{
+		name: "azure-mgmt-marketplaceordering",
+		downloads: 3592331
+	},
+	{
+		name: "openhands-tools",
+		downloads: 3592006
+	},
+	{
+		name: "types-pillow",
+		downloads: 3591200
+	},
+	{
+		name: "pytest-dependency",
+		downloads: 3590089
+	},
+	{
+		name: "xai-sdk",
+		downloads: 3587069
+	},
+	{
+		name: "azure-mgmt-advisor",
+		downloads: 3584428
+	},
+	{
+		name: "django-health-check",
+		downloads: 3583818
+	},
+	{
+		name: "zict",
+		downloads: 3583167
+	},
+	{
+		name: "types-httplib2",
+		downloads: 3582471
+	},
+	{
+		name: "dbt-duckdb",
+		downloads: 3580640
+	},
+	{
+		name: "pdm-backend",
+		downloads: 3580584
+	},
+	{
+		name: "djangorestframework-csv",
+		downloads: 3577462
+	},
+	{
+		name: "sigstore",
+		downloads: 3574004
+	},
+	{
+		name: "sigstore-models",
+		downloads: 3567084
+	},
+	{
+		name: "pyunormalize",
+		downloads: 3566732
+	},
+	{
+		name: "pystache",
+		downloads: 3565145
+	},
+	{
+		name: "bitsandbytes",
+		downloads: 3565021
+	},
+	{
+		name: "sqlglotc",
+		downloads: 3563489
+	},
+	{
+		name: "nameparser",
+		downloads: 3561356
+	},
+	{
+		name: "knack",
+		downloads: 3557019
+	},
+	{
+		name: "tree-sitter-kotlin",
+		downloads: 3555345
+	},
+	{
+		name: "nulltype",
+		downloads: 3552946
+	},
+	{
+		name: "tox-uv",
+		downloads: 3552358
+	},
+	{
+		name: "dagster-dg-cli",
+		downloads: 3546929
+	},
+	{
+		name: "sphinx-copybutton",
+		downloads: 3544360
+	},
+	{
+		name: "dagster-dg-core",
+		downloads: 3540891
+	},
+	{
+		name: "opentelemetry-instrumentation-mysql",
+		downloads: 3540271
+	},
+	{
+		name: "sigstore-rekor-types",
+		downloads: 3536311
+	},
+	{
+		name: "azure-mgmt-servicefabric",
+		downloads: 3536054
+	},
+	{
+		name: "prime-tunnel",
+		downloads: 3534927
+	},
+	{
+		name: "azure-mgmt-policyinsights",
+		downloads: 3532027
+	},
+	{
+		name: "jiwer",
+		downloads: 3530583
+	},
+	{
+		name: "prison",
+		downloads: 3528376
+	},
+	{
+		name: "dm-tree",
+		downloads: 3522610
+	},
+	{
+		name: "parallel-web",
+		downloads: 3511217
+	},
+	{
+		name: "yq",
+		downloads: 3508868
+	},
+	{
+		name: "lmdb",
+		downloads: 3504707
+	},
+	{
+		name: "qdldl",
+		downloads: 3502947
+	},
+	{
+		name: "apache-beam",
+		downloads: 3495525
+	},
+	{
+		name: "img2pdf",
+		downloads: 3491876
+	},
+	{
+		name: "azure-mgmt-signalr",
+		downloads: 3490366
+	},
+	{
+		name: "gdown",
+		downloads: 3487589
+	},
+	{
+		name: "pycrdt",
+		downloads: 3477444
+	},
+	{
+		name: "mitmproxy-rs",
+		downloads: 3473990
+	},
+	{
+		name: "dagster-slack",
+		downloads: 3471804
+	},
+	{
+		name: "pymeeus",
+		downloads: 3466743
+	},
+	{
+		name: "openfga-sdk",
+		downloads: 3465242
+	},
+	{
+		name: "azure-mgmt-datamigration",
+		downloads: 3464240
+	},
+	{
+		name: "zlib-ng",
+		downloads: 3460862
+	},
+	{
+		name: "types-pygments",
+		downloads: 3458896
+	},
+	{
+		name: "google-cloud-artifact-registry",
+		downloads: 3457793
+	},
+	{
+		name: "tzfpy",
+		downloads: 3457440
+	},
+	{
+		name: "pygls",
+		downloads: 3456166
+	},
+	{
+		name: "apache-airflow-providers-amazon",
+		downloads: 3453583
+	},
+	{
+		name: "tensorflow-serving-api",
+		downloads: 3453568
+	},
+	{
+		name: "kazoo",
+		downloads: 3452480
+	},
+	{
+		name: "pylint-plugin-utils",
+		downloads: 3450781
+	},
+	{
+		name: "logbook",
+		downloads: 3450771
+	},
+	{
+		name: "alembic-postgresql-enum",
+		downloads: 3449592
+	},
+	{
+		name: "azure-mgmt-billing",
+		downloads: 3449397
+	},
+	{
+		name: "azure-mgmt-media",
+		downloads: 3437855
+	},
+	{
+		name: "resampy",
+		downloads: 3426662
+	},
+	{
+		name: "fastspec",
+		downloads: 3423116
+	},
+	{
+		name: "azure-mgmt-maps",
+		downloads: 3420810
+	},
+	{
+		name: "azure-mgmt-iothubprovisioningservices",
+		downloads: 3420531
+	},
+	{
+		name: "azure-mgmt-batchai",
+		downloads: 3419265
+	},
+	{
+		name: "css-inline",
+		downloads: 3417284
+	},
+	{
+		name: "azure-mgmt-iotcentral",
+		downloads: 3415587
+	},
+	{
+		name: "opentelemetry-instrumentation-pymemcache",
+		downloads: 3396048
+	},
+	{
+		name: "devtools",
+		downloads: 3393392
+	},
+	{
+		name: "pytest-random-order",
+		downloads: 3389961
+	},
+	{
+		name: "freetype-py",
+		downloads: 3389714
+	},
+	{
+		name: "h5netcdf",
+		downloads: 3387918
+	},
+	{
+		name: "tilelang",
+		downloads: 3386384
+	},
+	{
+		name: "pytest-check",
+		downloads: 3386283
+	},
+	{
+		name: "puccinialin",
+		downloads: 3381613
+	},
+	{
+		name: "geojson",
+		downloads: 3380993
+	},
+	{
+		name: "tibs",
+		downloads: 3378016
+	},
+	{
+		name: "quack-kernels",
+		downloads: 3377530
+	},
+	{
+		name: "tree-sitter-embedded-template",
+		downloads: 3376766
+	},
+	{
+		name: "pytz-deprecation-shim",
+		downloads: 3375028
+	},
+	{
+		name: "pdfrw",
+		downloads: 3372699
+	},
+	{
+		name: "mypy-boto3-logs",
+		downloads: 3371092
+	},
+	{
+		name: "fiona",
+		downloads: 3368782
+	},
+	{
+		name: "python-whois",
+		downloads: 3368296
+	},
+	{
+		name: "hdfs",
+		downloads: 3367828
+	},
+	{
+		name: "pymilvus",
+		downloads: 3367483
+	},
+	{
+		name: "unstructured-client",
+		downloads: 3363258
+	},
+	{
+		name: "psd-tools",
+		downloads: 3361082
+	},
+	{
+		name: "pykakasi",
+		downloads: 3357571
+	},
+	{
+		name: "mss",
+		downloads: 3355321
+	},
+	{
+		name: "opentelemetry-instrumentation-cassandra",
+		downloads: 3352785
+	},
+	{
+		name: "pystac",
+		downloads: 3347372
+	},
+	{
+		name: "zipfile-zstd",
+		downloads: 3347091
+	},
+	{
+		name: "onnxscript",
+		downloads: 3344974
+	},
+	{
+		name: "typepy",
+		downloads: 3341883
+	},
+	{
+		name: "e2b-dockerfile-utils",
+		downloads: 3340135
+	},
+	{
+		name: "mbstrdecoder",
+		downloads: 3338783
+	},
+	{
+		name: "opentelemetry-instrumentation-aiopg",
+		downloads: 3336837
+	},
+	{
+		name: "deepeval",
+		downloads: 3334820
+	},
+	{
+		name: "types-docutils",
+		downloads: 3334126
+	},
+	{
+		name: "flask-compress",
+		downloads: 3326215
+	},
+	{
+		name: "ipaddress",
+		downloads: 3324126
+	},
+	{
+		name: "opentelemetry-instrumentation-remoulade",
+		downloads: 3321412
+	},
+	{
+		name: "tensorstore",
+		downloads: 3320365
+	},
+	{
+		name: "parsel",
+		downloads: 3317462
+	},
+	{
+		name: "sqlacodegen",
+		downloads: 3317381
+	},
+	{
+		name: "azure-ai-ml",
+		downloads: 3312888
+	},
+	{
+		name: "psygnal",
+		downloads: 3308102
+	},
+	{
+		name: "shtab",
+		downloads: 3305833
+	},
+	{
+		name: "pyloudnorm",
+		downloads: 3305746
+	},
+	{
+		name: "isal",
+		downloads: 3305112
+	},
+	{
+		name: "google-api-python-client-stubs",
+		downloads: 3301879
+	},
+	{
+		name: "fasttransport",
+		downloads: 3301552
+	},
+	{
+		name: "fal-client",
+		downloads: 3298459
+	},
+	{
+		name: "mediapipe",
+		downloads: 3295944
+	},
+	{
+		name: "redo",
+		downloads: 3289382
+	},
+	{
+		name: "async-generator",
+		downloads: 3289295
+	},
+	{
+		name: "duckduckgo-search",
+		downloads: 3287537
+	},
+	{
+		name: "array-api-compat",
+		downloads: 3287279
+	},
+	{
+		name: "tox-uv-bare",
+		downloads: 3284515
+	},
+	{
+		name: "azure-mgmt-apimanagement",
+		downloads: 3275990
+	},
+	{
+		name: "aiogram",
+		downloads: 3274220
+	},
+	{
+		name: "ibis-framework",
+		downloads: 3270694
+	},
+	{
+		name: "click-spinner",
+		downloads: 3270531
+	},
+	{
+		name: "pypinyin",
+		downloads: 3257114
+	},
+	{
+		name: "aiosmtpd",
+		downloads: 3246084
+	},
+	{
+		name: "xsdata",
+		downloads: 3238636
+	},
+	{
+		name: "environs",
+		downloads: 3237535
+	},
+	{
+		name: "sqlalchemy-json",
+		downloads: 3234279
+	},
+	{
+		name: "django-two-factor-auth",
+		downloads: 3228262
+	},
+	{
+		name: "julius",
+		downloads: 3223099
+	},
+	{
+		name: "statsig",
+		downloads: 3222308
+	},
+	{
+		name: "types-boto3-ses",
+		downloads: 3219574
+	},
+	{
+		name: "dirty-equals",
+		downloads: 3219253
+	},
+	{
+		name: "evaluate",
+		downloads: 3218618
+	},
+	{
+		name: "hf-gradio",
+		downloads: 3217290
+	},
+	{
+		name: "sqlalchemy-redshift",
+		downloads: 3216780
+	},
+	{
+		name: "types-boto3-sqs",
+		downloads: 3215621
+	},
+	{
+		name: "yappi",
+		downloads: 3211967
+	},
+	{
+		name: "pgserver",
+		downloads: 3210299
+	},
+	{
+		name: "cx-oracle",
+		downloads: 3207002
+	},
+	{
+		name: "flaky",
+		downloads: 3205721
+	},
+	{
+		name: "piper-tts",
+		downloads: 3202914
+	},
+	{
+		name: "openinference-instrumentation-openai",
+		downloads: 3201763
+	},
+	{
+		name: "trame-server",
+		downloads: 3201421
+	},
+	{
+		name: "types-boto3-rds",
+		downloads: 3199493
+	},
+	{
+		name: "pynamodb",
+		downloads: 3198314
+	},
+	{
+		name: "pydispatcher",
+		downloads: 3195653
+	},
+	{
+		name: "typst",
+		downloads: 3194890
+	},
+	{
+		name: "httpx-retries",
+		downloads: 3193727
+	},
+	{
+		name: "infisicalsdk",
+		downloads: 3192843
+	},
+	{
+		name: "vllm",
+		downloads: 3192495
+	},
+	{
+		name: "tweepy",
+		downloads: 3188984
+	},
+	{
+		name: "gotrue",
+		downloads: 3188344
+	},
+	{
+		name: "apify-client",
+		downloads: 3184642
+	},
+	{
+		name: "imagecodecs",
+		downloads: 3183247
+	},
+	{
+		name: "pyod",
+		downloads: 3181698
+	},
+	{
+		name: "adbc-driver-manager",
+		downloads: 3181304
+	},
+	{
+		name: "comfyui-frontend-package",
+		downloads: 3179089
+	},
+	{
+		name: "mypy-boto3-athena",
+		downloads: 3177713
+	},
+	{
+		name: "mypy-boto3-stepfunctions",
+		downloads: 3175426
+	},
+	{
+		name: "trame-common",
+		downloads: 3174416
+	},
+	{
+		name: "tensorflow-text",
+		downloads: 3173434
+	},
+	{
+		name: "python-statemachine",
+		downloads: 3169786
+	},
+	{
+		name: "ip3country",
+		downloads: 3169528
+	},
+	{
+		name: "sarif-om",
+		downloads: 3165254
+	},
+	{
+		name: "pysmb",
+		downloads: 3165223
+	},
+	{
+		name: "docker-image-py",
+		downloads: 3164037
+	},
+	{
+		name: "trame",
+		downloads: 3163797
+	},
+	{
+		name: "trame-client",
+		downloads: 3163494
+	},
+	{
+		name: "wslink",
+		downloads: 3161692
+	},
+	{
+		name: "azure-mgmt-postgresqlflexibleservers",
+		downloads: 3159653
+	},
+	{
+		name: "types-boto3-dynamodb",
+		downloads: 3159035
+	},
+	{
+		name: "tensorflow-io-gcs-filesystem",
+		downloads: 3158948
+	},
+	{
+		name: "hijridate",
+		downloads: 3158081
+	},
+	{
+		name: "azure-synapse-artifacts",
+		downloads: 3158020
+	},
+	{
+		name: "easydict",
+		downloads: 3154925
+	},
+	{
+		name: "cadquery",
+		downloads: 3154101
+	},
+	{
+		name: "kornia",
+		downloads: 3149656
+	},
+	{
+		name: "trame-vtk",
+		downloads: 3149491
+	},
+	{
+		name: "playwright-stealth",
+		downloads: 3148182
+	},
+	{
+		name: "types-docker",
+		downloads: 3142151
+	},
+	{
+		name: "google",
+		downloads: 3141488
+	},
+	{
+		name: "wget",
+		downloads: 3131399
+	},
+	{
+		name: "pip-system-certs",
+		downloads: 3130725
+	},
+	{
+		name: "tree-sitter-swift",
+		downloads: 3126323
+	},
+	{
+		name: "suds-community",
+		downloads: 3126067
+	},
+	{
+		name: "dkimpy",
+		downloads: 3125196
+	},
+	{
+		name: "sphinxcontrib-mermaid",
+		downloads: 3122938
+	},
+	{
+		name: "language-data",
+		downloads: 3121859
+	},
+	{
+		name: "mini-racer",
+		downloads: 3118276
+	},
+	{
+		name: "hatch",
+		downloads: 3117395
+	},
+	{
+		name: "apache-airflow-providers-ftp",
+		downloads: 3116017
+	},
+	{
+		name: "jinja2-simple-tags",
+		downloads: 3115653
+	},
+	{
+		name: "dotty-dict",
+		downloads: 3111797
+	},
+	{
+		name: "rjsmin",
+		downloads: 3110534
+	},
+	{
+		name: "cloudscraper",
+		downloads: 3110200
+	},
+	{
+		name: "vercel-oidc",
+		downloads: 3103781
+	},
+	{
+		name: "rstr",
+		downloads: 3102965
+	},
+	{
+		name: "influxdb-client",
+		downloads: 3101110
+	},
+	{
+		name: "apache-airflow-providers-imap",
+		downloads: 3097174
+	},
+	{
+		name: "rust-just",
+		downloads: 3094147
+	},
+	{
+		name: "lm-format-enforcer",
+		downloads: 3093376
+	},
+	{
+		name: "comfyui-workflow-templates",
+		downloads: 3084621
+	},
+	{
+		name: "databricks-labs-lsql",
+		downloads: 3081846
+	},
+	{
+		name: "jdcal",
+		downloads: 3071828
+	},
+	{
+		name: "loro",
+		downloads: 3068101
+	},
+	{
+		name: "orbax-checkpoint",
+		downloads: 3067318
+	},
+	{
+		name: "tinydb",
+		downloads: 3065284
+	},
+	{
+		name: "langgraph-cli",
+		downloads: 3065117
+	},
+	{
+		name: "vercel-headers",
+		downloads: 3064553
+	},
+	{
+		name: "pyfakefs",
+		downloads: 3064552
+	},
+	{
+		name: "datadog-lambda",
+		downloads: 3050624
+	},
+	{
+		name: "blosc2",
+		downloads: 3050598
+	},
+	{
+		name: "comfyui-workflow-templates-json",
+		downloads: 3047369
+	},
+	{
+		name: "mcp-for-blender",
+		downloads: 3044445
+	},
+	{
+		name: "anywidget",
+		downloads: 3043036
+	},
+	{
+		name: "types-aiobotocore-lambda",
+		downloads: 3042958
+	},
+	{
+		name: "vl-convert-python",
+		downloads: 3039292
+	},
+	{
+		name: "camelot-py",
+		downloads: 3039066
+	},
+	{
+		name: "coincurve",
+		downloads: 3038674
+	},
+	{
+		name: "comfyui-workflow-templates-core",
+		downloads: 3031110
+	},
+	{
+		name: "sqlfluff-templater-dbt",
+		downloads: 3030889
+	},
+	{
+		name: "prefect-aws",
+		downloads: 3029717
+	},
+	{
+		name: "types-boto3-ec2",
+		downloads: 3028734
+	},
+	{
+		name: "pytest-factoryboy",
+		downloads: 3025773
+	},
+	{
+		name: "squawk-cli",
+		downloads: 3025560
+	},
+	{
+		name: "onnxruntime-gpu",
+		downloads: 3023913
+	},
+	{
+		name: "magic-filter",
+		downloads: 3018688
+	},
+	{
+		name: "sphinx-design",
+		downloads: 3015781
+	},
+	{
+		name: "standard-aifc",
+		downloads: 3014656
+	},
+	{
+		name: "json-log-formatter",
+		downloads: 3011899
+	},
+	{
+		name: "trame-vuetify",
+		downloads: 3011446
+	},
+	{
+		name: "jwt",
+		downloads: 3009201
+	},
+	{
+		name: "perfetto",
+		downloads: 3009042
+	},
+	{
+		name: "django-import-export",
+		downloads: 3008725
+	},
+	{
+		name: "databricks-pypi1",
+		downloads: 3008099
+	},
+	{
+		name: "standard-chunk",
+		downloads: 3007622
+	},
+	{
+		name: "python-can",
+		downloads: 3007348
+	},
+	{
+		name: "pytest-shard",
+		downloads: 3007280
+	},
+	{
+		name: "pyzbar",
+		downloads: 3005807
+	},
+	{
+		name: "types-boto3-lambda",
+		downloads: 3003626
+	},
+	{
+		name: "python-ldap",
+		downloads: 3000711
+	},
+	{
+		name: "tbb",
+		downloads: 3000348
+	},
+	{
+		name: "py-ecc",
+		downloads: 2996579
+	},
+	{
+		name: "alive-progress",
+		downloads: 2996278
+	},
+	{
+		name: "comfyui-workflow-templates-media-assets-02",
+		downloads: 2992161
+	},
+	{
+		name: "azure-mgmt-resource-deployments",
+		downloads: 2987854
+	},
+	{
+		name: "gspread-dataframe",
+		downloads: 2984703
+	},
+	{
+		name: "cadwyn",
+		downloads: 2984441
+	},
+	{
+		name: "lark-oapi",
+		downloads: 2984070
+	},
+	{
+		name: "supafunc",
+		downloads: 2979127
+	},
+	{
+		name: "djangorestframework-dataclasses",
+		downloads: 2976593
+	},
+	{
+		name: "gitignore-parser",
+		downloads: 2975320
+	},
+	{
+		name: "tree-sitter-elixir",
+		downloads: 2973938
+	},
+	{
+		name: "pymemcache",
+		downloads: 2972719
+	},
+	{
+		name: "cron-converter",
+		downloads: 2972285
+	},
+	{
+		name: "about-time",
+		downloads: 2968914
+	},
+	{
+		name: "rarfile",
+		downloads: 2965725
+	},
+	{
+		name: "textblob",
+		downloads: 2964865
+	},
+	{
+		name: "depyf",
+		downloads: 2963145
+	},
+	{
+		name: "google-cloud-alloydb",
+		downloads: 2962769
+	},
+	{
+		name: "expandvars",
+		downloads: 2961959
+	},
+	{
+		name: "comfy-kitchen",
+		downloads: 2960470
+	},
+	{
+		name: "portpicker",
+		downloads: 2959831
+	},
+	{
+		name: "ecs-logging",
+		downloads: 2958200
+	},
+	{
+		name: "gsutil",
+		downloads: 2957854
+	},
+	{
+		name: "timezonefinder-data",
+		downloads: 2956120
+	},
+	{
+		name: "commonmark",
+		downloads: 2955918
+	},
+	{
+		name: "azure-synapse-spark",
+		downloads: 2954417
+	},
+	{
+		name: "bibtexparser",
+		downloads: 2953379
+	},
+	{
+		name: "mssql-python-odbc",
+		downloads: 2952293
+	},
+	{
+		name: "opentelemetry-propagator-jaeger",
+		downloads: 2948577
+	},
+	{
+		name: "sparsediffpy",
+		downloads: 2946124
+	},
+	{
+		name: "concurrent-log-handler",
+		downloads: 2942855
+	},
+	{
+		name: "types-freezegun",
+		downloads: 2942624
+	},
+	{
+		name: "pytimeparse2",
+		downloads: 2942170
+	},
+	{
+		name: "asynch",
+		downloads: 2941018
+	},
+	{
+		name: "promise",
+		downloads: 2938460
+	},
+	{
+		name: "scrapy",
+		downloads: 2934754
+	},
+	{
+		name: "google-cloud-sql",
+		downloads: 2934192
+	},
+	{
+		name: "requests-aws-sign",
+		downloads: 2933403
+	},
+	{
+		name: "keyrings-codeartifact",
+		downloads: 2929665
+	},
+	{
+		name: "runtype",
+		downloads: 2927910
+	},
+	{
+		name: "opentelemetry-instrumentation-openai-v2",
+		downloads: 2926751
+	},
+	{
+		name: "pydantic-xml",
+		downloads: 2922975
+	},
+	{
+		name: "opentelemetry-instrumentation-bedrock",
+		downloads: 2921521
+	},
+	{
+		name: "us",
+		downloads: 2909861
+	},
+	{
+		name: "javaproperties",
+		downloads: 2907659
+	},
+	{
+		name: "mapbox-earcut",
+		downloads: 2906828
+	},
+	{
+		name: "opentelemetry-propagator-ot-trace",
+		downloads: 2901270
+	},
+	{
+		name: "marimo",
+		downloads: 2898142
+	},
+	{
+		name: "pydantic-yaml",
+		downloads: 2894651
+	},
+	{
+		name: "apache-airflow-providers-sqlite",
+		downloads: 2893769
+	},
+	{
+		name: "browser-cookie3",
+		downloads: 2893363
+	},
+	{
+		name: "azure-mgmt-security",
+		downloads: 2892205
+	},
+	{
+		name: "databricks-sqlalchemy",
+		downloads: 2890610
+	},
+	{
+		name: "keras-applications",
+		downloads: 2890253
+	},
+	{
+		name: "tree-sitter-scala",
+		downloads: 2889199
+	},
+	{
+		name: "opentelemetry-instrumentation-google-generativeai",
+		downloads: 2888956
+	},
+	{
+		name: "josepy",
+		downloads: 2882060
+	},
+	{
+		name: "free-email-domains",
+		downloads: 2875419
+	},
+	{
+		name: "lark-parser",
+		downloads: 2873803
+	},
+	{
+		name: "opentelemetry-instrumentation-vertexai",
+		downloads: 2872698
+	},
+	{
+		name: "llama-cloud",
+		downloads: 2868362
+	},
+	{
+		name: "opentelemetry-instrumentation-crewai",
+		downloads: 2867214
+	},
+	{
+		name: "python-barcode",
+		downloads: 2865182
+	},
+	{
+		name: "kornia-rs",
+		downloads: 2864814
+	},
+	{
+		name: "python-pkcs11",
+		downloads: 2858433
+	},
+	{
+		name: "mdformat-gfm",
+		downloads: 2858224
+	},
+	{
+		name: "markdown-to-mrkdwn",
+		downloads: 2855736
+	},
+	{
+		name: "aiodataloader",
+		downloads: 2855446
+	},
+	{
+		name: "azure-mgmt-subscription",
+		downloads: 2844956
+	},
+	{
+		name: "stone",
+		downloads: 2842016
+	},
+	{
+		name: "ffmpy",
+		downloads: 2840168
+	},
+	{
+		name: "pycairo",
+		downloads: 2839441
+	},
+	{
+		name: "minimal-snowplow-tracker",
+		downloads: 2837682
+	},
+	{
+		name: "grandalf",
+		downloads: 2834851
+	},
+	{
+		name: "opentelemetry-instrumentation-qdrant",
+		downloads: 2832767
+	},
+	{
+		name: "braceexpand",
+		downloads: 2832505
+	},
+	{
+		name: "json-logic",
+		downloads: 2829404
+	},
+	{
+		name: "thriftpy2",
+		downloads: 2828752
+	},
+	{
+		name: "dparse",
+		downloads: 2824294
+	},
+	{
+		name: "python-iso639",
+		downloads: 2823881
+	},
+	{
+		name: "salesforce-bulk",
+		downloads: 2820655
+	},
+	{
+		name: "uuid",
+		downloads: 2817900
+	},
+	{
+		name: "piexif",
+		downloads: 2817754
+	},
+	{
+		name: "analytics-python",
+		downloads: 2815564
+	},
+	{
+		name: "livekit-plugins-elevenlabs",
+		downloads: 2805662
+	},
+	{
+		name: "snakeviz",
+		downloads: 2804695
+	},
+	{
+		name: "frostwork",
+		downloads: 2802330
+	},
+	{
+		name: "pytweening",
+		downloads: 2802092
+	},
+	{
+		name: "pyrage",
+		downloads: 2801540
+	},
+	{
+		name: "azure-mgmt-appconfiguration",
+		downloads: 2798977
+	},
+	{
+		name: "pyautogui",
+		downloads: 2798395
+	},
+	{
+		name: "google-cloud",
+		downloads: 2797572
+	},
+	{
+		name: "svgelements",
+		downloads: 2795863
+	},
+	{
+		name: "hatchet-sdk",
+		downloads: 2793268
+	},
+	{
+		name: "mypy-boto3-kinesis",
+		downloads: 2792868
+	},
+	{
+		name: "opentelemetry-instrumentation-cohere",
+		downloads: 2791335
+	},
+	{
+		name: "multi-key-dict",
+		downloads: 2789106
+	},
+	{
+		name: "flake8-bugbear",
+		downloads: 2787864
+	},
+	{
+		name: "ibm-db",
+		downloads: 2786709
+	},
+	{
+		name: "pystac-core",
+		downloads: 2784792
+	},
+	{
+		name: "biotite",
+		downloads: 2781444
+	},
+	{
+		name: "mistletoe",
+		downloads: 2779941
+	},
+	{
+		name: "phonemizer",
+		downloads: 2777112
+	},
+	{
+		name: "modelscope-hub",
+		downloads: 2776494
+	},
+	{
+		name: "opentelemetry-instrumentation-llamaindex",
+		downloads: 2774348
+	},
+	{
+		name: "types-boto3-cloudformation",
+		downloads: 2774224
+	},
+	{
+		name: "apache-airflow-providers-standard",
+		downloads: 2773773
+	},
+	{
+		name: "versioneer",
+		downloads: 2772003
+	},
+	{
+		name: "pandas-market-calendars",
+		downloads: 2771554
+	},
+	{
+		name: "aws-lambda-typing",
+		downloads: 2771203
+	},
+	{
+		name: "azure-cognitiveservices-speech",
+		downloads: 2770367
+	},
+	{
+		name: "array-record",
+		downloads: 2770196
+	},
+	{
+		name: "tcmlib",
+		downloads: 2769529
+	},
+	{
+		name: "aws-opentelemetry-distro",
+		downloads: 2769411
+	},
+	{
+		name: "ziglang",
+		downloads: 2768190
+	},
+	{
+		name: "lameenc",
+		downloads: 2766608
+	},
+	{
+		name: "zensical",
+		downloads: 2762805
+	},
+	{
+		name: "kokoro-onnx",
+		downloads: 2761085
+	},
+	{
+		name: "azure-cli-core",
+		downloads: 2758419
+	},
+	{
+		name: "ndindex",
+		downloads: 2758396
+	},
+	{
+		name: "flax",
+		downloads: 2757627
+	},
+	{
+		name: "opentelemetry-instrumentation-transformers",
+		downloads: 2757124
+	},
+	{
+		name: "ast-grep-py",
+		downloads: 2757103
+	},
+	{
+		name: "pystac-ext-version",
+		downloads: 2756937
+	},
+	{
+		name: "pystac-ext-raster",
+		downloads: 2756685
+	},
+	{
+		name: "pystac-ext-xarray-assets",
+		downloads: 2756629
+	},
+	{
+		name: "pystac-ext-mlm",
+		downloads: 2756561
+	},
+	{
+		name: "pystac-ext-label",
+		downloads: 2756554
+	},
+	{
+		name: "pystac-ext-sat",
+		downloads: 2756550
+	},
+	{
+		name: "pystac-ext-grid",
+		downloads: 2756534
+	},
+	{
+		name: "pystac-ext-scientific",
+		downloads: 2756518
+	},
+	{
+		name: "pystac-ext-storage",
+		downloads: 2756515
+	},
+	{
+		name: "pystac-ext-projection",
+		downloads: 2756507
+	},
+	{
+		name: "pystac-ext-table",
+		downloads: 2756491
+	},
+	{
+		name: "pystac-ext-item-assets",
+		downloads: 2756472
+	},
+	{
+		name: "pystac-ext-classification",
+		downloads: 2756427
+	},
+	{
+		name: "pystac-ext-pointcloud",
+		downloads: 2756422
+	},
+	{
+		name: "pystac-ext-view",
+		downloads: 2756413
+	},
+	{
+		name: "pystac-ext-sar",
+		downloads: 2756401
+	},
+	{
+		name: "pystac-ext-eo",
+		downloads: 2756396
+	},
+	{
+		name: "pystac-ext-file",
+		downloads: 2756390
+	},
+	{
+		name: "pystac-ext-mgrs",
+		downloads: 2756315
+	},
+	{
+		name: "queuelib",
+		downloads: 2756259
+	},
+	{
+		name: "pystac-ext-timestamps",
+		downloads: 2756244
+	},
+	{
+		name: "pystac-ext-render",
+		downloads: 2755879
+	},
+	{
+		name: "pystac-ext-datacube",
+		downloads: 2755090
+	},
+	{
+		name: "pygetwindow",
+		downloads: 2754885
+	},
+	{
+		name: "livekit-plugins-openai",
+		downloads: 2752045
+	},
+	{
+		name: "quart",
+		downloads: 2751379
+	},
+	{
+		name: "dbus-fast",
+		downloads: 2750423
+	},
+	{
+		name: "opentelemetry-instrumentation-ollama",
+		downloads: 2750328
+	},
+	{
+		name: "pytest-celery",
+		downloads: 2747043
+	},
+	{
+		name: "opentelemetry-instrumentation-mistralai",
+		downloads: 2745892
+	},
+	{
+		name: "opentelemetry-instrumentation-together",
+		downloads: 2744771
+	},
+	{
+		name: "opentelemetry-instrumentation-replicate",
+		downloads: 2744254
+	},
+	{
+		name: "opentelemetry-instrumentation-sagemaker",
+		downloads: 2742044
+	},
+	{
+		name: "clickhouse-sqlalchemy",
+		downloads: 2741325
+	},
+	{
+		name: "verifiers",
+		downloads: 2741092
+	},
+	{
+		name: "opentelemetry-instrumentation-watsonx",
+		downloads: 2740462
+	},
+	{
+		name: "asn1",
+		downloads: 2739051
+	},
+	{
+		name: "cloudflare",
+		downloads: 2738968
+	},
+	{
+		name: "flupy",
+		downloads: 2738452
+	},
+	{
+		name: "opentelemetry-instrumentation-weaviate",
+		downloads: 2738338
+	},
+	{
+		name: "opentelemetry-instrumentation-chromadb",
+		downloads: 2732775
+	},
+	{
+		name: "itemadapter",
+		downloads: 2732463
+	},
+	{
+		name: "redis-py-cluster",
+		downloads: 2730917
+	},
+	{
+		name: "opentelemetry-instrumentation-alephalpha",
+		downloads: 2729111
+	},
+	{
+		name: "anysqlite",
+		downloads: 2726424
+	},
+	{
+		name: "drf-nested-routers",
+		downloads: 2725150
+	},
+	{
+		name: "model-hosting-container-standards",
+		downloads: 2722353
+	},
+	{
+		name: "undetected-chromedriver",
+		downloads: 2721964
+	},
+	{
+		name: "pymsgbox",
+		downloads: 2721352
+	},
+	{
+		name: "pyrect",
+		downloads: 2720937
+	},
+	{
+		name: "pywinrm",
+		downloads: 2720668
+	},
+	{
+		name: "azure-mgmt-hdinsight",
+		downloads: 2720148
+	},
+	{
+		name: "opentelemetry-instrumentation-marqo",
+		downloads: 2719223
+	},
+	{
+		name: "opentelemetry-instrumentation-lancedb",
+		downloads: 2718602
+	},
+	{
+		name: "wordfreq",
+		downloads: 2717669
+	},
+	{
+		name: "gensim",
+		downloads: 2715076
+	},
+	{
+		name: "apsw",
+		downloads: 2712688
+	},
+	{
+		name: "pyscreeze",
+		downloads: 2711640
+	},
+	{
+		name: "ccxt",
+		downloads: 2709794
+	},
+	{
+		name: "langgraph-api",
+		downloads: 2709325
+	},
+	{
+		name: "haversine",
+		downloads: 2706639
+	},
+	{
+		name: "opentelemetry-instrumentation-haystack",
+		downloads: 2702214
+	},
+	{
+		name: "itemloaders",
+		downloads: 2699576
+	},
+	{
+		name: "opentelemetry-instrumentation-groq",
+		downloads: 2698790
+	},
+	{
+		name: "azure-mgmt-mysqlflexibleservers",
+		downloads: 2695183
+	},
+	{
+		name: "ultralytics-platform",
+		downloads: 2688646
+	},
+	{
+		name: "ase",
+		downloads: 2688267
+	},
+	{
+		name: "llama-index-embeddings-openai",
+		downloads: 2684874
+	},
+	{
+		name: "mouseinfo",
+		downloads: 2682404
+	},
+	{
+		name: "azure-mgmt-synapse",
+		downloads: 2682013
+	},
+	{
+		name: "playa-pdf",
+		downloads: 2680344
+	},
+	{
+		name: "svcs",
+		downloads: 2679840
+	},
+	{
+		name: "readerwriterlock",
+		downloads: 2677037
+	},
+	{
+		name: "dropbox",
+		downloads: 2668424
+	},
+	{
+		name: "humming-kernels",
+		downloads: 2668126
+	},
+	{
+		name: "marshmallow-oneofschema",
+		downloads: 2667609
+	},
+	{
+		name: "pytest-docker",
+		downloads: 2666928
+	},
+	{
+		name: "hashids",
+		downloads: 2665929
+	},
+	{
+		name: "cheroot",
+		downloads: 2663200
+	},
+	{
+		name: "boxsdk",
+		downloads: 2661532
+	},
+	{
+		name: "spglib",
+		downloads: 2660229
+	},
+	{
+		name: "nanobind",
+		downloads: 2658085
+	},
+	{
+		name: "acme",
+		downloads: 2657518
+	},
+	{
+		name: "mypy-boto3-ses",
+		downloads: 2657456
+	},
+	{
+		name: "trame-components",
+		downloads: 2657107
+	},
+	{
+		name: "mypy-boto3-cloudwatch",
+		downloads: 2655010
+	},
+	{
+		name: "tree-sitter-powershell",
+		downloads: 2653595
+	},
+	{
+		name: "webvtt-py",
+		downloads: 2652036
+	},
+	{
+		name: "locate",
+		downloads: 2650916
+	},
+	{
+		name: "clickclick",
+		downloads: 2645669
+	},
+	{
+		name: "apache-airflow-core",
+		downloads: 2643275
+	},
+	{
+		name: "langgraph-runtime-inmem",
+		downloads: 2642255
+	},
+	{
+		name: "opentelemetry-instrumentation-mcp",
+		downloads: 2641221
+	},
+	{
+		name: "pymediainfo",
+		downloads: 2639760
+	},
+	{
+		name: "opik",
+		downloads: 2639253
+	},
+	{
+		name: "strands-agents-tools",
+		downloads: 2638102
+	},
+	{
+		name: "pygame",
+		downloads: 2636795
+	},
+	{
+		name: "hypothesis-jsonschema",
+		downloads: 2636049
+	},
+	{
+		name: "comtypes",
+		downloads: 2635527
+	},
+	{
+		name: "types-markupsafe",
+		downloads: 2635028
+	},
+	{
+		name: "pytest-docker-tools",
+		downloads: 2631396
+	},
+	{
+		name: "editdistance",
+		downloads: 2628257
+	},
+	{
+		name: "types-jinja2",
+		downloads: 2627881
+	},
+	{
+		name: "tree-sitter-groovy",
+		downloads: 2627838
+	},
+	{
+		name: "jinja2-ansible-filters",
+		downloads: 2627025
+	},
+	{
+		name: "folium",
+		downloads: 2624906
+	},
+	{
+		name: "betterproto",
+		downloads: 2624193
+	},
+	{
+		name: "bleak",
+		downloads: 2623147
+	},
+	{
+		name: "tree-sitter-lua",
+		downloads: 2622565
+	},
+	{
+		name: "nibabel",
+		downloads: 2622401
+	},
+	{
+		name: "envs",
+		downloads: 2620839
+	},
+	{
+		name: "evergreen-py",
+		downloads: 2620232
+	},
+	{
+		name: "flatten-json",
+		downloads: 2618584
+	},
+	{
+		name: "types-grpcio",
+		downloads: 2618559
+	},
+	{
+		name: "agno",
+		downloads: 2618040
+	},
+	{
+		name: "tink",
+		downloads: 2617906
+	},
+	{
+		name: "configupdater",
+		downloads: 2617873
+	},
+	{
+		name: "fhir-resources",
+		downloads: 2616646
+	},
+	{
+		name: "textdistance",
+		downloads: 2615644
+	},
+	{
+		name: "opentelemetry-instrumentation-milvus",
+		downloads: 2615315
+	},
+	{
+		name: "simsimd",
+		downloads: 2614977
+	},
+	{
+		name: "opentelemetry-instrumentation-pinecone",
+		downloads: 2614129
+	},
+	{
+		name: "inject",
+		downloads: 2613264
+	},
+	{
+		name: "futures",
+		downloads: 2613194
+	},
+	{
+		name: "pkce",
+		downloads: 2611774
+	},
+	{
+		name: "inline-snapshot",
+		downloads: 2611167
+	},
+	{
+		name: "mongomock-motor",
+		downloads: 2610150
+	},
+	{
+		name: "rcssmin",
+		downloads: 2609831
+	},
+	{
+		name: "branca",
+		downloads: 2609749
+	},
+	{
+		name: "pyside6-webengine",
+		downloads: 2603247
+	},
+	{
+		name: "python-jenkins",
+		downloads: 2603050
+	},
+	{
+		name: "microsoft-security-utilities-secret-masker",
+		downloads: 2599296
+	},
+	{
+		name: "munch",
+		downloads: 2599044
+	},
+	{
+		name: "copier",
+		downloads: 2595384
+	},
+	{
+		name: "google-cloud-pubsublite",
+		downloads: 2594958
+	},
+	{
+		name: "pytest-codspeed",
+		downloads: 2594622
+	},
+	{
+		name: "cucumber-tag-expressions",
+		downloads: 2593717
+	},
+	{
+		name: "nvidia-cuda-nvdisasm",
+		downloads: 2591007
+	},
+	{
+		name: "aws-secretsmanager-caching",
+		downloads: 2588145
+	},
+	{
+		name: "hatch-requirements-txt",
+		downloads: 2586187
+	},
+	{
+		name: "bpy",
+		downloads: 2585115
+	},
+	{
+		name: "mitmproxy-linux",
+		downloads: 2584623
+	},
+	{
+		name: "language-tags",
+		downloads: 2583074
+	},
+	{
+		name: "nvtx",
+		downloads: 2581818
+	},
+	{
+		name: "typeshed-client",
+		downloads: 2581251
+	},
+	{
+		name: "arpeggio",
+		downloads: 2578468
+	},
+	{
+		name: "update-checker",
+		downloads: 2575983
+	},
+	{
+		name: "pytest-durations",
+		downloads: 2573886
+	},
+	{
+		name: "unstructured",
+		downloads: 2573766
+	},
+	{
+		name: "hdbscan",
+		downloads: 2573561
+	},
+	{
+		name: "oras",
+		downloads: 2572173
+	},
+	{
+		name: "arsenic",
+		downloads: 2571132
+	},
+	{
+		name: "comfyui-embedded-docs",
+		downloads: 2569032
+	},
+	{
+		name: "impit",
+		downloads: 2566889
+	},
+	{
+		name: "o365",
+		downloads: 2565464
+	},
+	{
+		name: "dagster-docker",
+		downloads: 2562382
+	},
+	{
+		name: "pillow-avif-plugin",
+		downloads: 2561345
+	},
+	{
+		name: "crewai",
+		downloads: 2560840
+	},
+	{
+		name: "pyreadstat",
+		downloads: 2560115
+	},
+	{
+		name: "arviz",
+		downloads: 2559537
+	},
+	{
+		name: "mssql-python-rs",
+		downloads: 2558826
+	},
+	{
+		name: "azure-cli-telemetry",
+		downloads: 2553041
+	},
+	{
+		name: "types-ujson",
+		downloads: 2552753
+	},
+	{
+		name: "dataproperty",
+		downloads: 2552584
+	},
+	{
+		name: "zc-lockfile",
+		downloads: 2552484
+	},
+	{
+		name: "descope",
+		downloads: 2549132
+	},
+	{
+		name: "python-debian",
+		downloads: 2544896
+	},
+	{
+		name: "pyhamcrest",
+		downloads: 2542598
+	},
+	{
+		name: "django-crispy-forms",
+		downloads: 2541776
+	},
+	{
+		name: "pytest-unordered",
+		downloads: 2538902
+	},
+	{
+		name: "qtpy",
+		downloads: 2538376
+	},
+	{
+		name: "jsonata-python",
+		downloads: 2537893
+	},
+	{
+		name: "pydantic-handlebars",
+		downloads: 2536274
+	},
+	{
+		name: "protovalidate",
+		downloads: 2536234
+	},
+	{
+		name: "latexcodec",
+		downloads: 2533790
+	},
+	{
+		name: "livekit-plugins-cartesia",
+		downloads: 2532808
+	},
+	{
+		name: "alembic-utils",
+		downloads: 2531436
+	},
+	{
+		name: "pybtex",
+		downloads: 2530740
+	},
+	{
+		name: "pytest-instafail",
+		downloads: 2528693
+	},
+	{
+		name: "pykwalify",
+		downloads: 2527969
+	},
+	{
+		name: "result",
+		downloads: 2525896
+	},
+	{
+		name: "cma",
+		downloads: 2525772
+	},
+	{
+		name: "pycognito",
+		downloads: 2523649
+	},
+	{
+		name: "traceloop-sdk",
+		downloads: 2519356
+	},
+	{
+		name: "unleashclient",
+		downloads: 2519134
+	},
+	{
+		name: "types-aiobotocore-secretsmanager",
+		downloads: 2518913
+	},
+	{
+		name: "fcache",
+		downloads: 2518610
+	},
+	{
+		name: "opencc-python-reimplemented",
+		downloads: 2516624
+	},
+	{
+		name: "kfp-server-api",
+		downloads: 2516023
+	},
+	{
+		name: "django-hijack",
+		downloads: 2515398
+	},
+	{
+		name: "openlineage-sql",
+		downloads: 2510788
+	},
+	{
+		name: "types-colorama",
+		downloads: 2510762
+	},
+	{
+		name: "apify-fingerprint-datapoints",
+		downloads: 2509979
+	},
+	{
+		name: "python-jsonpath",
+		downloads: 2509390
+	},
+	{
+		name: "pyside6-pdf",
+		downloads: 2509227
+	},
+	{
+		name: "tabledata",
+		downloads: 2507045
+	},
+	{
+		name: "azure-mgmt-netapp",
+		downloads: 2505044
+	},
+	{
+		name: "azure-mgmt-redhatopenshift",
+		downloads: 2499428
+	},
+	{
+		name: "iterative-telemetry",
+		downloads: 2498509
+	},
+	{
+		name: "python-arango",
+		downloads: 2498019
+	},
+	{
+		name: "azure-cli",
+		downloads: 2497706
+	},
+	{
+		name: "pysaml2",
+		downloads: 2494512
+	},
+	{
+		name: "algoliasearch",
+		downloads: 2494180
+	},
+	{
+		name: "owlrl",
+		downloads: 2492355
+	},
+	{
+		name: "docopt-ng",
+		downloads: 2490696
+	},
+	{
+		name: "pywebview",
+		downloads: 2488221
+	},
+	{
+		name: "sqlalchemy-jsonfield",
+		downloads: 2487902
+	},
+	{
+		name: "databricks-ai-search",
+		downloads: 2487549
+	},
+	{
+		name: "yamale",
+		downloads: 2487252
+	},
+	{
+		name: "pytest-retry",
+		downloads: 2486493
+	},
+	{
+		name: "azure-mgmt-sqlvirtualmachine",
+		downloads: 2482847
+	},
+	{
+		name: "pytablewriter",
+		downloads: 2481532
+	},
+	{
+		name: "flask-socketio",
+		downloads: 2481486
+	},
+	{
+		name: "slackblocks",
+		downloads: 2478966
+	},
+	{
+		name: "ifcopenshell",
+		downloads: 2478126
+	},
+	{
+		name: "avro-gen3",
+		downloads: 2477214
+	},
+	{
+		name: "mimesis",
+		downloads: 2476905
+	},
+	{
+		name: "pulumi-random",
+		downloads: 2473870
+	},
+	{
+		name: "chex",
+		downloads: 2472799
+	},
+	{
+		name: "tree-sitter-zig",
+		downloads: 2472018
+	},
+	{
+		name: "json-merge-patch",
+		downloads: 2469572
+	},
+	{
+		name: "vercel-internal-core",
+		downloads: 2469248
+	},
+	{
+		name: "flashtext",
+		downloads: 2465822
+	},
+	{
+		name: "tsdownsample",
+		downloads: 2465479
+	},
+	{
+		name: "aws-psycopg2",
+		downloads: 2464304
+	},
+	{
+		name: "cucumber-expressions",
+		downloads: 2462490
+	},
+	{
+		name: "databricks-pypi2",
+		downloads: 2456710
+	},
+	{
+		name: "toons",
+		downloads: 2455121
+	},
+	{
+		name: "jcs",
+		downloads: 2453253
+	},
+	{
+		name: "cadquery-ocp-novtk",
+		downloads: 2452600
+	},
+	{
+		name: "azure-keyvault-administration",
+		downloads: 2450643
+	},
+	{
+		name: "xattr",
+		downloads: 2446792
+	},
+	{
+		name: "opencv-contrib-python-headless",
+		downloads: 2445904
+	},
+	{
+		name: "django-silk",
+		downloads: 2445813
+	},
+	{
+		name: "hdbcli",
+		downloads: 2443572
+	},
+	{
+		name: "langchain-ollama",
+		downloads: 2443284
+	},
+	{
+		name: "esptool",
+		downloads: 2442358
+	},
+	{
+		name: "drf-yasg",
+		downloads: 2441061
+	},
+	{
+		name: "fasttext-predict",
+		downloads: 2440714
+	},
+	{
+		name: "pycasbin",
+		downloads: 2438234
+	},
+	{
+		name: "django-ratelimit",
+		downloads: 2437792
+	},
+	{
+		name: "taskipy",
+		downloads: 2436916
+	},
+	{
+		name: "unicorn",
+		downloads: 2434428
+	},
+	{
+		name: "greenback",
+		downloads: 2432987
+	},
+	{
+		name: "azure-synapse-accesscontrol",
+		downloads: 2432320
+	},
+	{
+		name: "scim2-filter-parser",
+		downloads: 2427907
+	},
+	{
+		name: "azure-mgmt-servicefabricmanagedclusters",
+		downloads: 2427112
+	},
+	{
+		name: "azure-mgmt-botservice",
+		downloads: 2426369
+	},
+	{
+		name: "pycron",
+		downloads: 2425945
+	},
+	{
+		name: "azure-mgmt-imagebuilder",
+		downloads: 2425136
+	},
+	{
+		name: "pdpyras",
+		downloads: 2423363
+	},
+	{
+		name: "openlineage-integration-common",
+		downloads: 2420858
+	},
+	{
+		name: "asana",
+		downloads: 2420731
+	},
+	{
+		name: "properdocs",
+		downloads: 2420620
+	},
+	{
+		name: "scandir",
+		downloads: 2417998
+	},
+	{
+		name: "netifaces",
+		downloads: 2413560
+	},
+	{
+		name: "py-deviceid",
+		downloads: 2410760
+	},
+	{
+		name: "appier",
+		downloads: 2410672
+	},
+	{
+		name: "azure-mgmt-extendedlocation",
+		downloads: 2409658
+	},
+	{
+		name: "protoc-gen-openapiv2",
+		downloads: 2409537
+	},
+	{
+		name: "azure-synapse-managedprivateendpoints",
+		downloads: 2409494
+	},
+	{
+		name: "proxy-tools",
+		downloads: 2409208
+	},
+	{
+		name: "opentelemetry-instrumentation-openai-agents",
+		downloads: 2407808
+	},
+	{
+		name: "browserbase",
+		downloads: 2405772
+	},
+	{
+		name: "opentelemetry-instrumentation-voyageai",
+		downloads: 2405024
+	},
+	{
+		name: "duckdb-engine",
+		downloads: 2403545
+	},
+	{
+		name: "azure-mgmt-servicelinker",
+		downloads: 2401027
+	},
+	{
+		name: "pywinpty",
+		downloads: 2399192
+	},
+	{
+		name: "palettable",
+		downloads: 2398235
+	},
+	{
+		name: "starlette-context",
+		downloads: 2396767
+	},
+	{
+		name: "apache-airflow-task-sdk",
+		downloads: 2396543
+	},
+	{
+		name: "google-cloud-scheduler",
+		downloads: 2394128
+	},
+	{
+		name: "requests-unixsocket",
+		downloads: 2390005
+	},
+	{
+		name: "furo",
+		downloads: 2389790
+	},
+	{
+		name: "composio-client",
+		downloads: 2388614
+	},
+	{
+		name: "submitit",
+		downloads: 2387408
+	},
+	{
+		name: "pyshacl",
+		downloads: 2386901
+	},
+	{
+		name: "clr-loader",
+		downloads: 2386542
+	},
+	{
+		name: "pygltflib",
+		downloads: 2386045
+	},
+	{
+		name: "vobject",
+		downloads: 2385735
+	},
+	{
+		name: "cassandra-driver",
+		downloads: 2385341
+	},
+	{
+		name: "tables",
+		downloads: 2385325
+	},
+	{
+		name: "svgpathtools",
+		downloads: 2385233
+	},
+	{
+		name: "jproperties",
+		downloads: 2385010
+	},
+	{
+		name: "sgqlc",
+		downloads: 2384773
+	},
+	{
+		name: "openai-codex",
+		downloads: 2380996
+	},
+	{
+		name: "chess",
+		downloads: 2377164
+	},
+	{
+		name: "cloudinary",
+		downloads: 2374634
+	},
+	{
+		name: "pythonnet",
+		downloads: 2368699
+	},
+	{
+		name: "dash-bootstrap-components",
+		downloads: 2366559
+	},
+	{
+		name: "aiohttp-fast-zlib",
+		downloads: 2361191
+	},
+	{
+		name: "anndata",
+		downloads: 2360010
+	},
+	{
+		name: "fhir-core",
+		downloads: 2359832
+	},
+	{
+		name: "astral",
+		downloads: 2359385
+	},
+	{
+		name: "python-liquid",
+		downloads: 2358406
+	},
+	{
+		name: "kfp-pipeline-spec",
+		downloads: 2357766
+	},
+	{
+		name: "pydata-sphinx-theme",
+		downloads: 2356203
+	},
+	{
+		name: "coredis",
+		downloads: 2353916
+	},
+	{
+		name: "taskiq",
+		downloads: 2353360
+	},
+	{
+		name: "zipstream-ng",
+		downloads: 2344273
+	},
+	{
+		name: "browserforge",
+		downloads: 2343066
+	},
+	{
+		name: "rerun-sdk",
+		downloads: 2341723
+	},
+	{
+		name: "types-aiobotocore-dynamodb",
+		downloads: 2340563
+	},
+	{
+		name: "dbt-redshift",
+		downloads: 2340047
+	},
+	{
+		name: "sagemaker-mlflow",
+		downloads: 2338271
+	},
+	{
+		name: "types-click",
+		downloads: 2338127
+	},
+	{
+		name: "azure-monitor-ingestion",
+		downloads: 2333330
+	},
+	{
+		name: "pre-commit-hooks",
+		downloads: 2332049
+	},
+	{
+		name: "types-aiobotocore-sts",
+		downloads: 2325748
+	},
+	{
+		name: "lifelines",
+		downloads: 2324395
+	},
+	{
+		name: "yggdrasil-engine",
+		downloads: 2322124
+	},
+	{
+		name: "nccl4py",
+		downloads: 2321985
+	},
+	{
+		name: "kagglesdk",
+		downloads: 2321788
+	},
+	{
+		name: "graphifyy",
+		downloads: 2320891
+	},
+	{
+		name: "scalar-fastapi",
+		downloads: 2318382
+	},
+	{
+		name: "hijri-converter",
+		downloads: 2317260
+	},
+	{
+		name: "dramatiq",
+		downloads: 2314598
+	},
+	{
+		name: "flufl-lock",
+		downloads: 2313404
+	},
+	{
+		name: "albumentations",
+		downloads: 2312500
+	},
+	{
+		name: "sphinx-basic-ng",
+		downloads: 2311872
+	},
+	{
+		name: "pyvmomi",
+		downloads: 2309852
+	},
+	{
+		name: "django-js-asset",
+		downloads: 2309685
+	},
+	{
+		name: "leb128",
+		downloads: 2309589
+	},
+	{
+		name: "mrml",
+		downloads: 2308402
+	},
+	{
+		name: "capi-param-builder-python",
+		downloads: 2308251
+	},
+	{
+		name: "llama-index-llms-openai",
+		downloads: 2307317
+	},
+	{
+		name: "win32-setctime",
+		downloads: 2305124
+	},
+	{
+		name: "aiocsv",
+		downloads: 2303627
+	},
+	{
+		name: "openrouter",
+		downloads: 2303416
+	},
+	{
+		name: "oyaml",
+		downloads: 2301419
+	},
+	{
+		name: "google-api",
+		downloads: 2300862
+	},
+	{
+		name: "cyclonedx-bom",
+		downloads: 2299764
+	},
+	{
+		name: "opentelemetry-instrumentation-writer",
+		downloads: 2297523
+	},
+	{
+		name: "appnope",
+		downloads: 2292208
+	},
+	{
+		name: "google-cloud-modelarmor",
+		downloads: 2290439
+	},
+	{
+		name: "ddsketch",
+		downloads: 2290243
+	},
+	{
+		name: "fast-depends",
+		downloads: 2289319
+	},
+	{
+		name: "browsermob-proxy",
+		downloads: 2288224
+	},
+	{
+		name: "utilsforecast",
+		downloads: 2286436
+	},
+	{
+		name: "redisvl",
+		downloads: 2285582
+	},
+	{
+		name: "dogpile-cache",
+		downloads: 2283888
+	},
+	{
+		name: "vercel",
+		downloads: 2283597
+	},
+	{
+		name: "trl",
+		downloads: 2282293
+	},
+	{
+		name: "prefect-cloud",
+		downloads: 2281281
+	},
+	{
+		name: "mem0ai",
+		downloads: 2278837
+	},
+	{
+		name: "laspy",
+		downloads: 2276734
+	},
+	{
+		name: "xgboost-cpu",
+		downloads: 2274820
+	},
+	{
+		name: "mcp-proxy-for-aws",
+		downloads: 2274081
+	},
+	{
+		name: "djangorestframework-api-key",
+		downloads: 2271741
+	},
+	{
+		name: "taskiq-dependencies",
+		downloads: 2270378
+	},
+	{
+		name: "loky",
+		downloads: 2269966
+	},
+	{
+		name: "treescope",
+		downloads: 2266792
+	},
+	{
+		name: "repoze-lru",
+		downloads: 2266409
+	},
+	{
+		name: "azure-mgmt-resourcegraph",
+		downloads: 2266390
+	},
+	{
+		name: "usd-core",
+		downloads: 2265985
+	},
+	{
+		name: "openai-codex-cli-bin",
+		downloads: 2263903
+	},
+	{
+		name: "tree-sitter-objc",
+		downloads: 2263032
+	},
+	{
+		name: "django-polymorphic",
+		downloads: 2262596
+	},
+	{
+		name: "lizard",
+		downloads: 2260324
+	},
+	{
+		name: "pusher",
+		downloads: 2259608
+	},
+	{
+		name: "pulumi-gcp",
+		downloads: 2258667
+	},
+	{
+		name: "opentelemetry-instrumentation-agno",
+		downloads: 2258364
+	},
+	{
+		name: "typed-ast",
+		downloads: 2255085
+	},
+	{
+		name: "flask-restful",
+		downloads: 2254167
+	},
+	{
+		name: "composio",
+		downloads: 2252889
+	},
+	{
+		name: "pymupdfb",
+		downloads: 2251128
+	},
+	{
+		name: "rauth",
+		downloads: 2250915
+	},
+	{
+		name: "tokenspeed-triton",
+		downloads: 2248843
+	},
+	{
+		name: "scooby",
+		downloads: 2248147
+	},
+	{
+		name: "crowdstrike-falconpy",
+		downloads: 2248018
+	},
+	{
+		name: "iopath",
+		downloads: 2245107
+	},
+	{
+		name: "django-scim2",
+		downloads: 2244556
+	},
+	{
+		name: "emr-notebooks-magics",
+		downloads: 2239651
+	},
+	{
+		name: "tcolorpy",
+		downloads: 2236961
+	},
+	{
+		name: "dagster-dbt",
+		downloads: 2236785
+	},
+	{
+		name: "warp-lang",
+		downloads: 2236180
+	},
+	{
+		name: "azure-keyvault-securitydomain",
+		downloads: 2234436
+	},
+	{
+		name: "fasttext",
+		downloads: 2231342
+	},
+	{
+		name: "mypy-boto3-lakeformation",
+		downloads: 2230699
+	},
+	{
+		name: "testfixtures",
+		downloads: 2230518
+	},
+	{
+		name: "types-authlib",
+		downloads: 2222931
+	},
+	{
+		name: "pytest-lazy-fixtures",
+		downloads: 2215626
+	},
+	{
+		name: "html-to-markdown",
+		downloads: 2215353
+	},
+	{
+		name: "comfy-aimdo",
+		downloads: 2211981
+	},
+	{
+		name: "warcio",
+		downloads: 2210981
+	},
+	{
+		name: "azure-mgmt-nspkg",
+		downloads: 2210306
+	},
+	{
+		name: "yara-python",
+		downloads: 2209684
+	},
+	{
+		name: "linkedin-api-client",
+		downloads: 2204262
+	},
+	{
+		name: "pytube",
+		downloads: 2202820
+	},
+	{
+		name: "pydantic-avro",
+		downloads: 2202170
+	},
+	{
+		name: "ml-collections",
+		downloads: 2201390
+	},
+	{
+		name: "html5rdf",
+		downloads: 2200971
+	},
+	{
+		name: "starlette-testclient",
+		downloads: 2200941
+	},
+	{
+		name: "tree-sitter-julia",
+		downloads: 2199219
+	},
+	{
+		name: "azure-mgmt-resource-deploymentstacks",
+		downloads: 2199016
+	},
+	{
+		name: "influxdb",
+		downloads: 2198595
+	},
+	{
+		name: "easyocr",
+		downloads: 2198122
+	},
+	{
+		name: "pynput",
+		downloads: 2195353
+	},
+	{
+		name: "reedsolo",
+		downloads: 2194453
+	},
+	{
+		name: "openmed",
+		downloads: 2192875
+	},
+	{
+		name: "immutables",
+		downloads: 2192206
+	},
+	{
+		name: "dbt-clickhouse",
+		downloads: 2190332
+	},
+	{
+		name: "flake8-pyproject",
+		downloads: 2188445
+	},
+	{
+		name: "pyglet",
+		downloads: 2188342
+	},
+	{
+		name: "gputil",
+		downloads: 2184133
+	},
+	{
+		name: "apify-shared",
+		downloads: 2183586
+	},
+	{
+		name: "aws-embedded-metrics",
+		downloads: 2182835
+	},
+	{
+		name: "yaml-config",
+		downloads: 2181705
+	},
+	{
+		name: "usaddress-scourgify",
+		downloads: 2179128
+	},
+	{
+		name: "portion",
+		downloads: 2178953
+	},
+	{
+		name: "nbstripout",
+		downloads: 2174970
+	},
+	{
+		name: "roman-numerals-py",
+		downloads: 2174053
+	},
+	{
+		name: "app-store-server-library",
+		downloads: 2173281
+	},
+	{
+		name: "github-copilot-sdk",
+		downloads: 2173076
+	},
+	{
+		name: "pynvvideocodec",
+		downloads: 2172143
+	},
+	{
+		name: "sparkmeasure",
+		downloads: 2170474
+	},
+	{
+		name: "imapclient",
+		downloads: 2169320
+	},
+	{
+		name: "filterpy",
+		downloads: 2168727
+	},
+	{
+		name: "braintrust-core",
+		downloads: 2167396
+	},
+	{
+		name: "tree-sitter-verilog",
+		downloads: 2166997
+	},
+	{
+		name: "pylint-django",
+		downloads: 2164839
+	},
+	{
+		name: "types-tzlocal",
+		downloads: 2160923
+	},
+	{
+		name: "towncrier",
+		downloads: 2159756
+	},
+	{
+		name: "scrubadub",
+		downloads: 2151987
+	},
+	{
+		name: "azure-mgmt-resource-templatespecs",
+		downloads: 2148224
+	},
+	{
+		name: "azure-mgmt-resource-deploymentscripts",
+		downloads: 2146907
+	},
+	{
+		name: "cfn-flip",
+		downloads: 2145901
+	},
+	{
+		name: "async-property",
+		downloads: 2144836
+	},
+	{
+		name: "langchain-experimental",
+		downloads: 2144594
+	},
+	{
+		name: "ably",
+		downloads: 2143969
+	},
+	{
+		name: "jschema-to-python",
+		downloads: 2143315
+	},
+	{
+		name: "tinker",
+		downloads: 2143137
+	},
+	{
+		name: "bitstruct",
+		downloads: 2142941
+	},
+	{
+		name: "autograd-gamma",
+		downloads: 2142599
+	},
+	{
+		name: "django-admin-inline-paginator",
+		downloads: 2142390
+	},
+	{
+		name: "casefy",
+		downloads: 2140556
+	},
+	{
+		name: "cloup",
+		downloads: 2140325
+	},
+	{
+		name: "tree-sitter-fortran",
+		downloads: 2137204
+	},
+	{
+		name: "pycollada",
+		downloads: 2135458
+	},
+	{
+		name: "snowflake",
+		downloads: 2131793
+	},
+	{
+		name: "coreforecast",
+		downloads: 2131316
+	},
+	{
+		name: "fastsafetensors",
+		downloads: 2131314
+	},
+	{
+		name: "tokenspeed-mla",
+		downloads: 2129960
+	},
+	{
+		name: "opentelemetry-propagator-gcp",
+		downloads: 2127808
+	},
+	{
+		name: "pymodbus",
+		downloads: 2125809
+	},
+	{
+		name: "sparqlwrapper",
+		downloads: 2125098
+	},
+	{
+		name: "pulumi-kubernetes",
+		downloads: 2120514
+	},
+	{
+		name: "typed-argument-parser",
+		downloads: 2120036
+	},
+	{
+		name: "alibabacloud-tea",
+		downloads: 2117975
+	},
+	{
+		name: "asciinema",
+		downloads: 2115335
+	},
+	{
+		name: "django-unfold",
+		downloads: 2114097
+	},
+	{
+		name: "uwsgi",
+		downloads: 2110829
+	},
+	{
+		name: "complexipy",
+		downloads: 2110720
+	},
+	{
+		name: "pyvista",
+		downloads: 2105855
+	},
+	{
+		name: "dataset",
+		downloads: 2104412
+	},
+	{
+		name: "braintree",
+		downloads: 2104083
+	},
+	{
+		name: "pvlib",
+		downloads: 2095613
+	},
+	{
+		name: "pyvis",
+		downloads: 2095599
+	},
+	{
+		name: "tantivy",
+		downloads: 2093525
+	},
+	{
+		name: "google-cloud-recommendations-ai",
+		downloads: 2091209
+	},
+	{
+		name: "open-clip-torch",
+		downloads: 2086078
+	},
+	{
+		name: "columnar",
+		downloads: 2085961
+	},
+	{
+		name: "objsize",
+		downloads: 2082353
+	},
+	{
+		name: "qh3",
+		downloads: 2082015
+	},
+	{
+		name: "shrub-py",
+		downloads: 2079962
+	},
+	{
+		name: "apache-airflow-providers-microsoft-mssql",
+		downloads: 2077699
+	},
+	{
+		name: "pyscaffold",
+		downloads: 2077018
+	},
+	{
+		name: "poetry-dynamic-versioning",
+		downloads: 2075644
+	},
+	{
+		name: "pytest-vcr",
+		downloads: 2075337
+	},
+	{
+		name: "torchao",
+		downloads: 2074061
+	},
+	{
+		name: "triad",
+		downloads: 2072988
+	},
+	{
+		name: "pandasql",
+		downloads: 2072619
+	},
+	{
+		name: "marshmallow-union",
+		downloads: 2070154
+	},
+	{
+		name: "google-cloud-recaptcha-enterprise",
+		downloads: 2066621
+	},
+	{
+		name: "brotlicffi",
+		downloads: 2064960
+	},
+	{
+		name: "pyqt5",
+		downloads: 2064043
+	},
+	{
+		name: "androguard",
+		downloads: 2060410
+	},
+	{
+		name: "alphashape",
+		downloads: 2058769
+	},
+	{
+		name: "mypy-boto3-apigateway",
+		downloads: 2056534
+	},
+	{
+		name: "spandrel",
+		downloads: 2056441
+	},
+	{
+		name: "azure-mgmt-dns",
+		downloads: 2056155
+	},
+	{
+		name: "django-countries",
+		downloads: 2053246
+	},
+	{
+		name: "sphinx-autodoc-typehints",
+		downloads: 2051273
+	},
+	{
+		name: "braintrust-langchain",
+		downloads: 2049583
+	},
+	{
+		name: "dicttoxml",
+		downloads: 2049553
+	},
+	{
+		name: "livekit-plugins-deepgram",
+		downloads: 2049215
+	},
+	{
+		name: "dagster-celery",
+		downloads: 2046335
+	},
+	{
+		name: "model-bakery",
+		downloads: 2044438
+	},
+	{
+		name: "s3path",
+		downloads: 2039879
+	},
+	{
+		name: "libsass",
+		downloads: 2039319
+	},
+	{
+		name: "unearth",
+		downloads: 2037736
+	},
+	{
+		name: "actionlint-py",
+		downloads: 2037498
+	},
+	{
+		name: "arize-phoenix-otel",
+		downloads: 2033812
+	},
+	{
+		name: "hogql-parser",
+		downloads: 2029681
+	},
+	{
+		name: "snowflake-legacy",
+		downloads: 2029248
+	},
+	{
+		name: "apkinspector",
+		downloads: 2028670
+	},
+	{
+		name: "types-networkx",
+		downloads: 2027306
+	},
+	{
+		name: "microsoft-agents-activity",
+		downloads: 2025847
+	},
+	{
+		name: "application-properties",
+		downloads: 2025407
+	},
+	{
+		name: "fugue",
+		downloads: 2024557
+	},
+	{
+		name: "dbutils",
+		downloads: 2022500
+	},
+	{
+		name: "python-nvd3",
+		downloads: 2021978
+	},
+	{
+		name: "django-loginas",
+		downloads: 2021901
+	},
+	{
+		name: "mutf8",
+		downloads: 2018316
+	},
+	{
+		name: "azure-mgmt-datalake-nspkg",
+		downloads: 2017383
+	},
+	{
+		name: "open3d",
+		downloads: 2017211
+	},
+	{
+		name: "opentelemetry-instrumentation-google-genai",
+		downloads: 2014694
+	},
+	{
+		name: "posthoganalytics",
+		downloads: 2009163
+	},
+	{
+		name: "pytest-ordering",
+		downloads: 2007601
+	},
+	{
+		name: "stpyv8",
+		downloads: 2006340
+	},
+	{
+		name: "pysam",
+		downloads: 2005880
+	},
+	{
+		name: "git-filter-repo",
+		downloads: 2004135
+	},
+	{
+		name: "pyqt5-sip",
+		downloads: 2002066
+	},
+	{
+		name: "alibabacloud-tea-openapi",
+		downloads: 2001224
+	},
+	{
+		name: "eventlet",
+		downloads: 1999624
+	},
+	{
+		name: "pymarkdownlnt",
+		downloads: 1999250
+	},
+	{
+		name: "zenpy",
+		downloads: 1996606
+	},
+	{
+		name: "types-boto3-sesv2",
+		downloads: 1995874
+	},
+	{
+		name: "astronomer-cosmos",
+		downloads: 1990242
+	},
+	{
+		name: "django-ses",
+		downloads: 1988420
+	},
+	{
+		name: "retry2",
+		downloads: 1988176
+	},
+	{
+		name: "dataclass-wizard",
+		downloads: 1988073
+	},
+	{
+		name: "skl2onnx",
+		downloads: 1985016
+	},
+	{
+		name: "sudachidict-core",
+		downloads: 1984690
+	},
+	{
+		name: "crewai-core",
+		downloads: 1984458
+	},
+	{
+		name: "prometheus-flask-exporter",
+		downloads: 1981428
+	},
+	{
+		name: "adagio",
+		downloads: 1974390
+	},
+	{
+		name: "airportsdata",
+		downloads: 1973824
+	},
+	{
+		name: "crewai-cli",
+		downloads: 1973431
+	},
+	{
+		name: "grain",
+		downloads: 1969636
+	},
+	{
+		name: "pytest-custom-exit-code",
+		downloads: 1969311
+	},
+	{
+		name: "fla-core",
+		downloads: 1967617
+	},
+	{
+		name: "microsoft-agents-hosting-core",
+		downloads: 1967220
+	},
+	{
+		name: "venusian",
+		downloads: 1966461
+	},
+	{
+		name: "django-compressor",
+		downloads: 1962828
+	},
+	{
+		name: "apache-airflow-providers-sftp",
+		downloads: 1962150
+	},
+	{
+		name: "alibabacloud-credentials",
+		downloads: 1960708
+	},
+	{
+		name: "albucore",
+		downloads: 1959812
+	},
+	{
+		name: "mcp-atlassian",
+		downloads: 1958987
+	},
+	{
+		name: "vercel-cache",
+		downloads: 1958272
+	},
+	{
+		name: "vercel-internal-telemetry",
+		downloads: 1958205
+	},
+	{
+		name: "querystring-parser",
+		downloads: 1956358
+	},
+	{
+		name: "eccodes",
+		downloads: 1955373
+	},
+	{
+		name: "drf-exceptions-hog",
+		downloads: 1955321
+	},
+	{
+		name: "safety-schemas",
+		downloads: 1954428
+	},
+	{
+		name: "leidenalg",
+		downloads: 1954294
+	},
+	{
+		name: "ajsonrpc",
+		downloads: 1953510
+	},
+	{
+		name: "aiohttp-jinja2",
+		downloads: 1952291
+	},
+	{
+		name: "statsforecast",
+		downloads: 1952066
+	},
+	{
+		name: "restructuredtext-lint",
+		downloads: 1950799
+	},
+	{
+		name: "line-profiler",
+		downloads: 1949470
+	},
+	{
+		name: "pastedeploy",
+		downloads: 1949209
+	},
+	{
+		name: "pulumi-command",
+		downloads: 1946627
+	},
+	{
+		name: "fast-simplification",
+		downloads: 1942694
+	},
+	{
+		name: "pinecone-client",
+		downloads: 1942265
+	},
+	{
+		name: "python-pam",
+		downloads: 1941986
+	},
+	{
+		name: "mypy-boto3-signer",
+		downloads: 1941753
+	},
+	{
+		name: "pyupgrade",
+		downloads: 1941412
+	},
+	{
+		name: "pyqt5-qt5",
+		downloads: 1941231
+	},
+	{
+		name: "opensandbox",
+		downloads: 1935796
+	},
+	{
+		name: "tree-sitter-toml",
+		downloads: 1935732
+	},
+	{
+		name: "nccl-extensions",
+		downloads: 1935220
+	},
+	{
+		name: "pinecone-plugin-assistant",
+		downloads: 1934545
+	},
+	{
+		name: "types-pyasn1",
+		downloads: 1933668
+	},
+	{
+		name: "secure",
+		downloads: 1933128
+	},
+	{
+		name: "django-pydantic-field",
+		downloads: 1933027
+	},
+	{
+		name: "findlibs",
+		downloads: 1928769
+	},
+	{
+		name: "perplexityai",
+		downloads: 1928097
+	},
+	{
+		name: "python-baseconv",
+		downloads: 1927215
+	},
+	{
+		name: "clickhouse-pool",
+		downloads: 1926632
+	},
+	{
+		name: "pytest-memray",
+		downloads: 1926371
+	},
+	{
+		name: "sphinx-autobuild",
+		downloads: 1925951
+	},
+	{
+		name: "requests-sigv4",
+		downloads: 1924850
+	},
+	{
+		name: "aiodocker",
+		downloads: 1924343
+	},
+	{
+		name: "ulid-py",
+		downloads: 1920969
+	},
+	{
+		name: "vercel-sandbox",
+		downloads: 1918801
+	},
+	{
+		name: "nab-index",
+		downloads: 1918347
+	},
+	{
+		name: "pyobjc-core",
+		downloads: 1918288
+	},
+	{
+		name: "pynvml",
+		downloads: 1917730
+	},
+	{
+		name: "jaraco-text",
+		downloads: 1916481
+	},
+	{
+		name: "nab-resolver",
+		downloads: 1916300
+	},
+	{
+		name: "stringzilla",
+		downloads: 1915960
+	},
+	{
+		name: "google-cloud-managedkafka",
+		downloads: 1914853
+	},
+	{
+		name: "deltalite",
+		downloads: 1914779
+	},
+	{
+		name: "azure-mgmt-containerregistrytasks",
+		downloads: 1914478
+	},
+	{
+		name: "types-passlib",
+		downloads: 1913851
+	},
+	{
+		name: "mypy-boto3-events",
+		downloads: 1912023
+	},
+	{
+		name: "simple-parsing",
+		downloads: 1912011
+	},
+	{
+		name: "hogql-parser-rs",
+		downloads: 1911679
+	},
+	{
+		name: "trustme",
+		downloads: 1911590
+	},
+	{
+		name: "circular-dict",
+		downloads: 1910260
+	},
+	{
+		name: "django-admin-sortable2",
+		downloads: 1910082
+	},
+	{
+		name: "webargs",
+		downloads: 1909461
+	},
+	{
+		name: "statshog",
+		downloads: 1907087
+	},
+	{
+		name: "pixelhog",
+		downloads: 1906373
+	},
+	{
+		name: "databricks-ai-bridge",
+		downloads: 1905829
+	},
+	{
+		name: "clang",
+		downloads: 1905605
+	},
+	{
+		name: "types-aiobotocore-sns",
+		downloads: 1903808
+	},
+	{
+		name: "django-reversion",
+		downloads: 1903191
+	},
+	{
+		name: "progress",
+		downloads: 1902918
+	},
+	{
+		name: "pyobjc-framework-cocoa",
+		downloads: 1902695
+	},
+	{
+		name: "docxcompose",
+		downloads: 1902011
+	},
+	{
+		name: "embreex",
+		downloads: 1900855
+	},
+	{
+		name: "mdutils",
+		downloads: 1900072
+	},
+	{
+		name: "sudachipy",
+		downloads: 1897095
+	},
+	{
+		name: "plotext",
+		downloads: 1897056
+	},
+	{
+		name: "tree-sitter-sql",
+		downloads: 1896758
+	},
+	{
+		name: "lazy-model",
+		downloads: 1891994
+	},
+	{
+		name: "tensordict",
+		downloads: 1891888
+	},
+	{
+		name: "posthog-hogland",
+		downloads: 1890953
+	},
+	{
+		name: "onnxconverter-common",
+		downloads: 1890460
+	},
+	{
+		name: "pyquaternion",
+		downloads: 1889946
+	},
+	{
+		name: "boostedblob",
+		downloads: 1885886
+	},
+	{
+		name: "beanie",
+		downloads: 1885061
+	},
+	{
+		name: "soda-core",
+		downloads: 1882911
+	},
+	{
+		name: "nab-provider",
+		downloads: 1882029
+	},
+	{
+		name: "databento-dbn",
+		downloads: 1881660
+	},
+	{
+		name: "nab-project",
+		downloads: 1880327
+	},
+	{
+		name: "nab",
+		downloads: 1878395
+	},
+	{
+		name: "mypy-boto3-xray",
+		downloads: 1878390
+	},
+	{
+		name: "django-htmx",
+		downloads: 1877645
+	},
+	{
+		name: "nab-markersets",
+		downloads: 1876244
+	},
+	{
+		name: "hupper",
+		downloads: 1874627
+	},
+	{
+		name: "biotraj",
+		downloads: 1872829
+	},
+	{
+		name: "py-walk",
+		downloads: 1871122
+	},
+	{
+		name: "tabula-py",
+		downloads: 1868239
+	},
+	{
+		name: "ibm-cos-sdk-core",
+		downloads: 1866883
+	},
+	{
+		name: "moreorless",
+		downloads: 1866768
+	},
+	{
+		name: "xarray-einstats",
+		downloads: 1864865
+	},
+	{
+		name: "livekit-plugins-noise-cancellation",
+		downloads: 1864456
+	},
+	{
+		name: "growthbook",
+		downloads: 1856907
+	},
+	{
+		name: "application-file-scanner",
+		downloads: 1855739
+	},
+	{
+		name: "types-aiobotocore-ec2",
+		downloads: 1854994
+	},
+	{
+		name: "gnupg",
+		downloads: 1854020
+	},
+	{
+		name: "starlette-exporter",
+		downloads: 1853066
+	},
+	{
+		name: "pytest-watcher",
+		downloads: 1850341
+	},
+	{
+		name: "faststream",
+		downloads: 1850133
+	},
+	{
+		name: "litestar",
+		downloads: 1848828
+	},
+	{
+		name: "findspark",
+		downloads: 1848450
+	},
+	{
+		name: "opentelemetry-instrumentation-aiohttp-server",
+		downloads: 1844978
+	},
+	{
+		name: "pytest-watch",
+		downloads: 1842823
+	},
+	{
+		name: "pytest-profiling",
+		downloads: 1842566
+	},
+	{
+		name: "pyvirtualdisplay",
+		downloads: 1842458
+	},
+	{
+		name: "sqlalchemy-stubs",
+		downloads: 1842010
+	},
+	{
+		name: "miniaudio",
+		downloads: 1840060
+	},
+	{
+		name: "pytest-pretty",
+		downloads: 1837457
+	},
+	{
+		name: "opencc",
+		downloads: 1836836
+	},
+	{
+		name: "pysher",
+		downloads: 1834468
+	},
+	{
+		name: "kagglehub",
+		downloads: 1833879
+	},
+	{
+		name: "nebius",
+		downloads: 1833302
+	},
+	{
+		name: "trailrunner",
+		downloads: 1832953
+	},
+	{
+		name: "coloraide",
+		downloads: 1832378
+	},
+	{
+		name: "transitions",
+		downloads: 1830883
+	},
+	{
+		name: "ocpsvg",
+		downloads: 1830036
+	},
+	{
+		name: "eckitlib",
+		downloads: 1829920
+	},
+	{
+		name: "liccheck",
+		downloads: 1825866
+	},
+	{
+		name: "agent-framework-core",
+		downloads: 1824215
+	},
+	{
+		name: "chargebee",
+		downloads: 1823406
+	},
+	{
+		name: "legacy-api-wrap",
+		downloads: 1823218
+	},
+	{
+		name: "whoosh",
+		downloads: 1822546
+	},
+	{
+		name: "eccodeslib",
+		downloads: 1822217
+	},
+	{
+		name: "stdlib-list",
+		downloads: 1819052
+	},
+	{
+		name: "dbl-tempo",
+		downloads: 1818964
+	},
+	{
+		name: "stactools-met-office-deterministic",
+		downloads: 1817707
+	},
+	{
+		name: "python-semantic-release",
+		downloads: 1817471
+	},
+	{
+		name: "pyqt6-qt6",
+		downloads: 1814605
+	},
+	{
+		name: "lib3mf",
+		downloads: 1812133
+	},
+	{
+		name: "trianglesolver",
+		downloads: 1812045
+	},
+	{
+		name: "graphemeu",
+		downloads: 1811181
+	},
+	{
+		name: "gemmi",
+		downloads: 1811022
+	},
+	{
+		name: "m3u8",
+		downloads: 1808732
+	},
+	{
+		name: "pytest-datadir",
+		downloads: 1808281
+	},
+	{
+		name: "nbclassic",
+		downloads: 1807910
+	},
+	{
+		name: "crewai-tools",
+		downloads: 1806524
+	},
+	{
+		name: "types-mock",
+		downloads: 1802306
+	},
+	{
+		name: "molecule",
+		downloads: 1801339
+	},
+	{
+		name: "build123d",
+		downloads: 1801074
+	},
+	{
+		name: "litestar-htmx",
+		downloads: 1799903
+	},
+	{
+		name: "lit",
+		downloads: 1799608
+	},
+	{
+		name: "together",
+		downloads: 1799558
+	},
+	{
+		name: "sqlalchemy-adapter",
+		downloads: 1798780
+	},
+	{
+		name: "keyrings-alt",
+		downloads: 1795685
+	},
+	{
+		name: "pystemmer",
+		downloads: 1795480
+	},
+	{
+		name: "pytorch-metric-learning",
+		downloads: 1794342
+	},
+	{
+		name: "dvc-objects",
+		downloads: 1792291
+	},
+	{
+		name: "types-greenlet",
+		downloads: 1792233
+	},
+	{
+		name: "readability-lxml",
+		downloads: 1790572
+	},
+	{
+		name: "skypilot",
+		downloads: 1787481
+	},
+	{
+		name: "openinference-instrumentation-openai-agents",
+		downloads: 1787118
+	},
+	{
+		name: "dynamodb-json",
+		downloads: 1786608
+	},
+	{
+		name: "ibm-cos-sdk",
+		downloads: 1784589
+	},
+	{
+		name: "dvc",
+		downloads: 1784505
+	},
+	{
+		name: "ocp-gordon",
+		downloads: 1782231
+	},
+	{
+		name: "bump2version",
+		downloads: 1781880
+	},
+	{
+		name: "esprima",
+		downloads: 1780724
+	},
+	{
+		name: "django-taggit",
+		downloads: 1778552
+	},
+	{
+		name: "azure-mgmt-domainregistration",
+		downloads: 1777435
+	},
+	{
+		name: "chispa",
+		downloads: 1776727
+	},
+	{
+		name: "anybadge",
+		downloads: 1774909
+	},
+	{
+		name: "tree-sitter-css",
+		downloads: 1766476
+	},
+	{
+		name: "inscriptis",
+		downloads: 1766409
+	},
+	{
+		name: "evdev",
+		downloads: 1765865
+	},
+	{
+		name: "dvc-data",
+		downloads: 1764786
+	},
+	{
+		name: "types-bleach",
+		downloads: 1764319
+	},
+	{
+		name: "mcpo",
+		downloads: 1764239
+	},
+	{
+		name: "xenon",
+		downloads: 1763325
+	},
+	{
+		name: "crawl4ai",
+		downloads: 1762796
+	},
+	{
+		name: "asyncmy",
+		downloads: 1759746
+	},
+	{
+		name: "mkdocs-redirects",
+		downloads: 1759724
+	},
+	{
+		name: "enrich",
+		downloads: 1759385
+	},
+	{
+		name: "pep8-naming",
+		downloads: 1757808
+	},
+	{
+		name: "types-reportlab",
+		downloads: 1757225
+	},
+	{
+		name: "psycopg-c",
+		downloads: 1757120
+	},
+	{
+		name: "macholib",
+		downloads: 1756658
+	},
+	{
+		name: "ruyaml",
+		downloads: 1755993
+	},
+	{
+		name: "openinference-instrumentation-claude-agent-sdk",
+		downloads: 1755370
+	},
+	{
+		name: "taskiq-redis",
+		downloads: 1754167
+	},
+	{
+		name: "llama-index",
+		downloads: 1753080
+	},
+	{
+		name: "aioodbc",
+		downloads: 1753066
+	},
+	{
+		name: "mozilla-django-oidc",
+		downloads: 1751067
+	},
+	{
+		name: "pyqt6",
+		downloads: 1750781
+	},
+	{
+		name: "ariadne",
+		downloads: 1747643
+	},
+	{
+		name: "pyqt6-sip",
+		downloads: 1746873
+	},
+	{
+		name: "boto3-type-annotations",
+		downloads: 1746284
+	},
+	{
+		name: "sqltrie",
+		downloads: 1745684
+	},
+	{
+		name: "jsonargparse",
+		downloads: 1745145
+	},
+	{
+		name: "libusb-package",
+		downloads: 1742695
+	},
+	{
+		name: "types-werkzeug",
+		downloads: 1739552
+	},
+	{
+		name: "zope-deprecation",
+		downloads: 1739365
+	},
+	{
+		name: "camel-converter",
+		downloads: 1737819
+	},
+	{
+		name: "opentelemetry-instrumentation-elasticsearch",
+		downloads: 1737547
+	},
+	{
+		name: "bullmq",
+		downloads: 1735545
+	},
+	{
+		name: "pytest-alembic",
+		downloads: 1734705
+	},
+	{
+		name: "dotmap",
+		downloads: 1733645
+	},
+	{
+		name: "dvc-studio-client",
+		downloads: 1732680
+	},
+	{
+		name: "flagsmith",
+		downloads: 1732550
+	},
+	{
+		name: "flagsmith-flag-engine",
+		downloads: 1731971
+	},
+	{
+		name: "pytest-snapshot",
+		downloads: 1731185
+	},
+	{
+		name: "torchsde",
+		downloads: 1730133
+	},
+	{
+		name: "watchdog-gevent",
+		downloads: 1729511
+	},
+	{
+		name: "django-waffle",
+		downloads: 1729002
+	},
+	{
+		name: "mongoengine",
+		downloads: 1728940
+	},
+	{
+		name: "opentelemetry-instrumentation-openai-agents-v2",
+		downloads: 1727060
+	},
+	{
+		name: "bm25s",
+		downloads: 1725678
+	},
+	{
+		name: "pyvers",
+		downloads: 1724420
+	},
+	{
+		name: "silero-vad",
+		downloads: 1724359
+	},
+	{
+		name: "rtoml",
+		downloads: 1722289
+	},
+	{
+		name: "collections-extended",
+		downloads: 1721893
+	},
+	{
+		name: "google-apitools",
+		downloads: 1721336
+	},
+	{
+		name: "flask-talisman",
+		downloads: 1720983
+	},
+	{
+		name: "azure-cosmosdb-table",
+		downloads: 1719405
+	},
+	{
+		name: "lib-detect-testenv",
+		downloads: 1718665
+	},
+	{
+		name: "cli-exit-tools",
+		downloads: 1716708
+	},
+	{
+		name: "trampoline",
+		downloads: 1713381
+	},
+	{
+		name: "stagehand",
+		downloads: 1712753
+	},
+	{
+		name: "keras-preprocessing",
+		downloads: 1712325
+	},
+	{
+		name: "urllib3-future",
+		downloads: 1711728
+	},
+	{
+		name: "rpyc",
+		downloads: 1710503
+	},
+	{
+		name: "srt",
+		downloads: 1707164
+	},
+	{
+		name: "scmrepo",
+		downloads: 1706277
+	},
+	{
+		name: "backports-functools-lru-cache",
+		downloads: 1705539
+	},
+	{
+		name: "sqlitedict",
+		downloads: 1704986
+	},
+	{
+		name: "rx",
+		downloads: 1703910
+	},
+	{
+		name: "django-auditlog",
+		downloads: 1703017
+	},
+	{
+		name: "asyncio-mqtt",
+		downloads: 1702132
+	},
+	{
+		name: "connectorx",
+		downloads: 1700377
+	},
+	{
+		name: "platformio",
+		downloads: 1695199
+	},
+	{
+		name: "jh2",
+		downloads: 1694925
+	},
+	{
+		name: "pyqrcode",
+		downloads: 1694618
+	},
+	{
+		name: "databricks-mcp",
+		downloads: 1694228
+	},
+	{
+		name: "flask-sock",
+		downloads: 1690780
+	},
+	{
+		name: "logging-azure-rest",
+		downloads: 1689827
+	},
+	{
+		name: "graphframes",
+		downloads: 1688948
+	},
+	{
+		name: "apache-airflow-providers-microsoft-fabric",
+		downloads: 1687183
+	},
+	{
+		name: "pdm",
+		downloads: 1686868
+	},
+	{
+		name: "apache-airflow-microsoft-fabric-plugin",
+		downloads: 1686752
+	},
+	{
+		name: "fpdf",
+		downloads: 1685390
+	},
+	{
+		name: "azure-ai-formrecognizer",
+		downloads: 1684548
+	},
+	{
+		name: "types-chardet",
+		downloads: 1683664
+	},
+	{
+		name: "azure-cosmosdb-nspkg",
+		downloads: 1682726
+	},
+	{
+		name: "crontab",
+		downloads: 1682157
+	},
+	{
+		name: "dep-logic",
+		downloads: 1681464
+	},
+	{
+		name: "avro-gen",
+		downloads: 1679962
+	},
+	{
+		name: "tree-sitter-html",
+		downloads: 1679587
+	},
+	{
+		name: "zthreading",
+		downloads: 1678285
+	},
+	{
+		name: "types-aiobotocore-ssm",
+		downloads: 1677684
+	},
+	{
+		name: "dvc-render",
+		downloads: 1677263
+	},
+	{
+		name: "plum-dispatch",
+		downloads: 1676968
+	},
+	{
+		name: "dpkt",
+		downloads: 1673361
+	},
+	{
+		name: "sqlakeyset",
+		downloads: 1672622
+	},
+	{
+		name: "webdataset",
+		downloads: 1671521
+	},
+	{
+		name: "equinox",
+		downloads: 1671210
+	},
+	{
+		name: "nvidia-cublas-cu11",
+		downloads: 1671135
+	},
+	{
+		name: "path",
+		downloads: 1669613
+	},
+	{
+		name: "pyslang",
+		downloads: 1669458
+	},
+	{
+		name: "torchdata",
+		downloads: 1668149
+	},
+	{
+		name: "meshio",
+		downloads: 1667332
+	},
+	{
+		name: "dvc-task",
+		downloads: 1662823
+	},
+	{
+		name: "qwen-vl-utils",
+		downloads: 1661218
+	},
+	{
+		name: "crcmod-plus",
+		downloads: 1660825
+	},
+	{
+		name: "django-object-actions",
+		downloads: 1659946
+	},
+	{
+		name: "praw",
+		downloads: 1659645
+	},
+	{
+		name: "dvc-http",
+		downloads: 1659199
+	},
+	{
+		name: "dashscope",
+		downloads: 1658433
+	},
+	{
+		name: "django-pgtrigger",
+		downloads: 1657575
+	},
+	{
+		name: "vercel-queue",
+		downloads: 1657571
+	},
+	{
+		name: "pipecat-ai",
+		downloads: 1657390
+	},
+	{
+		name: "sagemaker-studio",
+		downloads: 1656320
+	},
+	{
+		name: "qtconsole",
+		downloads: 1656273
+	},
+	{
+		name: "django-cacheops",
+		downloads: 1656166
+	},
+	{
+		name: "hyperopt",
+		downloads: 1655629
+	},
+	{
+		name: "langchain-postgres",
+		downloads: 1655269
+	},
+	{
+		name: "livekit-plugins-assemblyai",
+		downloads: 1655140
+	},
+	{
+		name: "html-text",
+		downloads: 1653639
+	},
+	{
+		name: "prawcore",
+		downloads: 1652700
+	},
+	{
+		name: "mido",
+		downloads: 1651172
+	},
+	{
+		name: "scylla-driver",
+		downloads: 1650179
+	},
+	{
+		name: "spake2",
+		downloads: 1650072
+	},
+	{
+		name: "returns",
+		downloads: 1647555
+	},
+	{
+		name: "types-aiobotocore-ecs",
+		downloads: 1647451
+	},
+	{
+		name: "configcat-client",
+		downloads: 1646862
+	},
+	{
+		name: "mkdocs-macros-plugin",
+		downloads: 1645509
+	},
+	{
+		name: "niquests",
+		downloads: 1644813
+	},
+	{
+		name: "ansible-runner",
+		downloads: 1642250
+	},
+	{
+		name: "tree-sitter-markdown",
+		downloads: 1642034
+	},
+	{
+		name: "elastic-apm",
+		downloads: 1639765
+	},
+	{
+		name: "funcsigs",
+		downloads: 1639192
+	},
+	{
+		name: "sklearn",
+		downloads: 1637772
+	},
+	{
+		name: "lazy-imports",
+		downloads: 1636701
+	},
+	{
+		name: "setuptools-download",
+		downloads: 1635828
+	},
+	{
+		name: "pytensor",
+		downloads: 1635398
+	},
+	{
+		name: "dateutils",
+		downloads: 1634721
+	},
+	{
+		name: "pmdarima",
+		downloads: 1633909
+	},
+	{
+		name: "ansi2html",
+		downloads: 1633178
+	},
+	{
+		name: "typos",
+		downloads: 1631107
+	},
+	{
+		name: "polyline",
+		downloads: 1629728
+	},
+	{
+		name: "kopf",
+		downloads: 1629633
+	},
+	{
+		name: "pygsheets",
+		downloads: 1629090
+	},
+	{
+		name: "ytsaurus-client",
+		downloads: 1629019
+	},
+	{
+		name: "mlx",
+		downloads: 1628371
+	},
+	{
+		name: "lmfit",
+		downloads: 1628145
+	},
+	{
+		name: "deep-translator",
+		downloads: 1627761
+	},
+	{
+		name: "pdf2docx",
+		downloads: 1627569
+	},
+	{
+		name: "ntplib",
+		downloads: 1627454
+	},
+	{
+		name: "tensorflow-cpu",
+		downloads: 1624652
+	},
+	{
+		name: "category-encoders",
+		downloads: 1621798
+	},
+	{
+		name: "django-admin-list-filter-dropdown",
+		downloads: 1620511
+	},
+	{
+		name: "webrtcvad-wheels",
+		downloads: 1617922
+	},
+	{
+		name: "azure-mgmt-recoveryservicesbackup-passivestamp",
+		downloads: 1616476
+	},
+	{
+		name: "strawberry-graphql-django",
+		downloads: 1616174
+	},
+	{
+		name: "pyyaml-include",
+		downloads: 1614425
+	},
+	{
+		name: "tensorboard-plugin-wit",
+		downloads: 1613891
+	},
+	{
+		name: "awkward",
+		downloads: 1613768
+	},
+	{
+		name: "aioredis",
+		downloads: 1613502
+	},
+	{
+		name: "gto",
+		downloads: 1613021
+	},
+	{
+		name: "esp-pylib",
+		downloads: 1612079
+	},
+	{
+		name: "txtorcon",
+		downloads: 1610209
+	},
+	{
+		name: "types-flask",
+		downloads: 1609931
+	},
+	{
+		name: "pytest-freezer",
+		downloads: 1607716
+	},
+	{
+		name: "glob2",
+		downloads: 1604427
+	},
+	{
+		name: "magic-wormhole",
+		downloads: 1603178
+	},
+	{
+		name: "falcon",
+		downloads: 1603118
+	},
+	{
+		name: "scenedetect",
+		downloads: 1602214
+	},
+	{
+		name: "argparse-addons",
+		downloads: 1599904
+	},
+	{
+		name: "wassima",
+		downloads: 1597483
+	},
+	{
+		name: "pyannote-core",
+		downloads: 1597284
+	},
+	{
+		name: "treelib",
+		downloads: 1596757
+	},
+	{
+		name: "amazon-transcribe",
+		downloads: 1595630
+	},
+	{
+		name: "zipcodes",
+		downloads: 1595405
+	},
+	{
+		name: "kernels",
+		downloads: 1592176
+	},
+	{
+		name: "pyawscron",
+		downloads: 1590064
+	},
+	{
+		name: "super-collections",
+		downloads: 1589727
+	},
+	{
+		name: "versioningit",
+		downloads: 1588697
+	},
+	{
+		name: "cowsay",
+		downloads: 1588124
+	},
+	{
+		name: "google-search-results",
+		downloads: 1587629
+	},
+	{
+		name: "translationstring",
+		downloads: 1587526
+	},
+	{
+		name: "django-json-widget",
+		downloads: 1587322
+	},
+	{
+		name: "azure-storage-file",
+		downloads: 1587272
+	},
+	{
+		name: "crccheck",
+		downloads: 1585311
+	},
+	{
+		name: "aiomqtt",
+		downloads: 1584135
+	},
+	{
+		name: "langchain-groq",
+		downloads: 1583770
+	},
+	{
+		name: "rope",
+		downloads: 1582973
+	},
+	{
+		name: "nvidia-cudnn-cu11",
+		downloads: 1582268
+	},
+	{
+		name: "cel-expr-python",
+		downloads: 1582212
+	},
+	{
+		name: "whatthepatch",
+		downloads: 1581932
+	},
+	{
+		name: "kgb",
+		downloads: 1581044
+	},
+	{
+		name: "keystoneauth1",
+		downloads: 1580073
+	},
+	{
+		name: "botbuilder-schema",
+		downloads: 1579632
+	},
+	{
+		name: "pyannote-database",
+		downloads: 1578997
+	},
+	{
+		name: "datacompy",
+		downloads: 1578670
+	},
+	{
+		name: "botframework-connector",
+		downloads: 1578481
+	},
+	{
+		name: "datefinder",
+		downloads: 1578476
+	},
+	{
+		name: "microsoft-agents-authentication-msal",
+		downloads: 1577716
+	},
+	{
+		name: "zipfile-deflate64",
+		downloads: 1577027
+	},
+	{
+		name: "django-pgactivity",
+		downloads: 1576953
+	},
+	{
+		name: "strip-hints",
+		downloads: 1576838
+	},
+	{
+		name: "draccus",
+		downloads: 1576521
+	},
+	{
+		name: "types-dateparser",
+		downloads: 1576150
+	},
+	{
+		name: "sphinx-click",
+		downloads: 1574557
+	},
+	{
+		name: "ct3",
+		downloads: 1572465
+	},
+	{
+		name: "intuit-oauth",
+		downloads: 1572294
+	},
+	{
+		name: "gtts",
+		downloads: 1571837
+	},
+	{
+		name: "quickjs",
+		downloads: 1571457
+	},
+	{
+		name: "tf-keras",
+		downloads: 1571195
+	},
+	{
+		name: "session-info2",
+		downloads: 1571040
+	},
+	{
+		name: "iterable-io",
+		downloads: 1570347
+	},
+	{
+		name: "awkward-cpp",
+		downloads: 1567961
+	},
+	{
+		name: "yacs",
+		downloads: 1567150
+	},
+	{
+		name: "types-xmltodict",
+		downloads: 1566648
+	},
+	{
+		name: "django-widget-tweaks",
+		downloads: 1563645
+	},
+	{
+		name: "wrapt-timeout-decorator",
+		downloads: 1563171
+	},
+	{
+		name: "unicodedata2",
+		downloads: 1560086
+	},
+	{
+		name: "solders",
+		downloads: 1560053
+	},
+	{
+		name: "pyannote-metrics",
+		downloads: 1559642
+	},
+	{
+		name: "plotnine",
+		downloads: 1558891
+	},
+	{
+		name: "django-pglock",
+		downloads: 1558671
+	},
+	{
+		name: "testpath",
+		downloads: 1558301
+	},
+	{
+		name: "mizani",
+		downloads: 1556429
+	},
+	{
+		name: "dbt-athena",
+		downloads: 1555293
+	},
+	{
+		name: "cmd2",
+		downloads: 1552023
+	},
+	{
+		name: "stdlibs",
+		downloads: 1551751
+	},
+	{
+		name: "kedro",
+		downloads: 1550267
+	},
+	{
+		name: "model2vec",
+		downloads: 1549216
+	},
+	{
+		name: "pyramid",
+		downloads: 1548729
+	},
+	{
+		name: "python-consul",
+		downloads: 1548267
+	},
+	{
+		name: "brotlipy",
+		downloads: 1548237
+	},
+	{
+		name: "types-oauthlib",
+		downloads: 1547047
+	},
+	{
+		name: "aws-sam-cli",
+		downloads: 1546824
+	},
+	{
+		name: "python3-xlib",
+		downloads: 1545575
+	},
+	{
+		name: "fireworks-ai",
+		downloads: 1545309
+	},
+	{
+		name: "mypy-boto3-schemas",
+		downloads: 1544890
+	},
+	{
+		name: "gidgethub",
+		downloads: 1544474
+	},
+	{
+		name: "dataframely",
+		downloads: 1542368
+	},
+	{
+		name: "flit",
+		downloads: 1541693
+	},
+	{
+		name: "wordcloud",
+		downloads: 1539132
+	},
+	{
+		name: "saxonche",
+		downloads: 1537006
+	},
+	{
+		name: "ibm-cloud-sdk-core",
+		downloads: 1536454
+	},
+	{
+		name: "find-libpython",
+		downloads: 1536243
+	},
+	{
+		name: "agnoctl",
+		downloads: 1534818
+	},
+	{
+		name: "aws-lambda-builders",
+		downloads: 1531896
+	},
+	{
+		name: "pygeohash",
+		downloads: 1531761
+	},
+	{
+		name: "fastwarc",
+		downloads: 1531529
+	},
+	{
+		name: "ephem",
+		downloads: 1530969
+	},
+	{
+		name: "flatdict",
+		downloads: 1530530
+	},
+	{
+		name: "mypy-boto3",
+		downloads: 1530416
+	},
+	{
+		name: "comfyui-workflow-templates-media-assets-01",
+		downloads: 1530209
+	},
+	{
+		name: "alibabacloud-credentials-api",
+		downloads: 1529050
+	},
+	{
+		name: "pyreadline3",
+		downloads: 1528261
+	},
+	{
+		name: "resiliparse",
+		downloads: 1526635
+	},
+	{
+		name: "primepy",
+		downloads: 1526633
+	},
+	{
+		name: "mypy-boto3-cognito-idp",
+		downloads: 1526582
+	},
+	{
+		name: "mypy-boto3-autoscaling",
+		downloads: 1524342
+	},
+	{
+		name: "alibabacloud-endpoint-util",
+		downloads: 1524125
+	},
+	{
+		name: "jsonalias",
+		downloads: 1524121
+	},
+	{
+		name: "sacremoses",
+		downloads: 1523286
+	},
+	{
+		name: "alibabacloud-gateway-spi",
+		downloads: 1522401
+	},
+	{
+		name: "pyre-extensions",
+		downloads: 1521688
+	},
+	{
+		name: "ndjson",
+		downloads: 1519992
+	},
+	{
+		name: "numpydoc",
+		downloads: 1519703
+	},
+	{
+		name: "import-deps",
+		downloads: 1519118
+	},
+	{
+		name: "alibabacloud-tea-util",
+		downloads: 1518725
+	},
+	{
+		name: "backports-strenum",
+		downloads: 1518674
+	},
+	{
+		name: "sqlalchemy2-stubs",
+		downloads: 1515808
+	},
+	{
+		name: "os-service-types",
+		downloads: 1515690
+	},
+	{
+		name: "django-nested-admin",
+		downloads: 1514058
+	},
+	{
+		name: "param",
+		downloads: 1513176
+	},
+	{
+		name: "tree-sitter-xml",
+		downloads: 1512407
+	},
+	{
+		name: "openinference-instrumentation-anthropic",
+		downloads: 1510404
+	},
+	{
+		name: "fastapi-limiter",
+		downloads: 1510245
+	},
+	{
+		name: "azure-ai-contentsafety",
+		downloads: 1509547
+	},
+	{
+		name: "sklearn-compat",
+		downloads: 1509075
+	},
+	{
+		name: "pytest-flakefinder",
+		downloads: 1508871
+	},
+	{
+		name: "splunk-sdk",
+		downloads: 1507999
+	},
+	{
+		name: "jsmin",
+		downloads: 1506930
+	},
+	{
+		name: "python-monkey-business",
+		downloads: 1506614
+	},
+	{
+		name: "ahocorasick-rs",
+		downloads: 1505960
+	},
+	{
+		name: "django-admin-rangefilter",
+		downloads: 1505447
+	},
+	{
+		name: "flask-restx",
+		downloads: 1505143
+	},
+	{
+		name: "scrapling",
+		downloads: 1502749
+	},
+	{
+		name: "jwskate",
+		downloads: 1501980
+	},
+	{
+		name: "google-cloud-os-config",
+		downloads: 1501654
+	},
+	{
+		name: "dishka",
+		downloads: 1501259
+	},
+	{
+		name: "mlx-metal",
+		downloads: 1499504
+	},
+	{
+		name: "python-editor",
+		downloads: 1498490
+	},
+	{
+		name: "google-cloud-org-policy",
+		downloads: 1498016
+	},
+	{
+		name: "habluetooth",
+		downloads: 1497993
+	},
+	{
+		name: "colour",
+		downloads: 1497651
+	},
+	{
+		name: "openevals",
+		downloads: 1497125
+	},
+	{
+		name: "vcversioner",
+		downloads: 1496599
+	},
+	{
+		name: "botbuilder-core",
+		downloads: 1496018
+	},
+	{
+		name: "singledispatch",
+		downloads: 1494703
+	},
+	{
+		name: "agentmail",
+		downloads: 1492984
+	},
+	{
+		name: "binapy",
+		downloads: 1492696
+	},
+	{
+		name: "testing-common-database",
+		downloads: 1491198
+	},
+	{
+		name: "botframework-streaming",
+		downloads: 1490473
+	},
+	{
+		name: "google-cloud-asset",
+		downloads: 1489734
+	},
+	{
+		name: "docker-py",
+		downloads: 1489688
+	},
+	{
+		name: "docstring-parser-fork",
+		downloads: 1488895
+	},
+	{
+		name: "tensorflow-metadata",
+		downloads: 1488474
+	},
+	{
+		name: "requests-oauth2client",
+		downloads: 1488337
+	},
+	{
+		name: "flask-shell-ipython",
+		downloads: 1487382
+	},
+	{
+		name: "google-cloud-access-context-manager",
+		downloads: 1485929
+	},
+	{
+		name: "codemagic-cli-tools",
+		downloads: 1484637
+	},
+	{
+		name: "zhon",
+		downloads: 1484523
+	},
+	{
+		name: "opsgenie-sdk",
+		downloads: 1484004
+	},
+	{
+		name: "text2num",
+		downloads: 1483644
+	},
+	{
+		name: "kedro-datasets",
+		downloads: 1481588
+	},
+	{
+		name: "darabonba-core",
+		downloads: 1480494
+	},
+	{
+		name: "ldaptor",
+		downloads: 1479550
+	},
+	{
+		name: "mercantile",
+		downloads: 1478230
+	},
+	{
+		name: "objprint",
+		downloads: 1478211
+	},
+	{
+		name: "boto3-stubs-lite",
+		downloads: 1478020
+	},
+	{
+		name: "opentelemetry-instrumentation-litellm",
+		downloads: 1477047
+	},
+	{
+		name: "schwifty",
+		downloads: 1476604
+	},
+	{
+		name: "orb-billing",
+		downloads: 1474617
+	},
+	{
+		name: "pymatgen-io-validation",
+		downloads: 1474496
+	},
+	{
+		name: "qpsolvers",
+		downloads: 1474328
+	},
+	{
+		name: "usort",
+		downloads: 1473746
+	},
+	{
+		name: "azure-ai-contentunderstanding",
+		downloads: 1473416
+	},
+	{
+		name: "deepseek-harness-runtime-bin",
+		downloads: 1471214
+	},
+	{
+		name: "mdx-truly-sane-lists",
+		downloads: 1468218
+	},
+	{
+		name: "asyncache",
+		downloads: 1468067
+	},
+	{
+		name: "plaster-pastedeploy",
+		downloads: 1466693
+	},
+	{
+		name: "plaster",
+		downloads: 1465925
+	},
+	{
+		name: "prisma",
+		downloads: 1464577
+	},
+	{
+		name: "python-lsp-jsonrpc",
+		downloads: 1464009
+	},
+	{
+		name: "databento",
+		downloads: 1460822
+	},
+	{
+		name: "jsoncomparison",
+		downloads: 1460760
+	},
+	{
+		name: "valkey-glide",
+		downloads: 1460666
+	},
+	{
+		name: "hyperpyyaml",
+		downloads: 1460359
+	},
+	{
+		name: "pybase62",
+		downloads: 1459645
+	},
+	{
+		name: "kr8s",
+		downloads: 1458320
+	},
+	{
+		name: "backports-datetime-fromisoformat",
+		downloads: 1456939
+	},
+	{
+		name: "csvw",
+		downloads: 1456928
+	},
+	{
+		name: "ratelim",
+		downloads: 1456081
+	},
+	{
+		name: "llama-parse",
+		downloads: 1455823
+	},
+	{
+		name: "geocoder",
+		downloads: 1455600
+	},
+	{
+		name: "syllapy",
+		downloads: 1455312
+	},
+	{
+		name: "django-safedelete",
+		downloads: 1455041
+	},
+	{
+		name: "types-aiobotocore-rds",
+		downloads: 1454069
+	},
+	{
+		name: "tuspy",
+		downloads: 1452518
+	},
+	{
+		name: "pagerduty",
+		downloads: 1452405
+	},
+	{
+		name: "arxiv",
+		downloads: 1450072
+	},
+	{
+		name: "django-vite",
+		downloads: 1449291
+	},
+	{
+		name: "traceback-with-variables",
+		downloads: 1448620
+	},
+	{
+		name: "coolprop",
+		downloads: 1448574
+	},
+	{
+		name: "swagger-ui-bundle",
+		downloads: 1446913
+	},
+	{
+		name: "emcee",
+		downloads: 1445911
+	},
+	{
+		name: "lazrs",
+		downloads: 1445287
+	},
+	{
+		name: "opentelemetry-instrumentation-click",
+		downloads: 1444975
+	},
+	{
+		name: "asteroid-filterbanks",
+		downloads: 1443364
+	},
+	{
+		name: "verspec",
+		downloads: 1442355
+	},
+	{
+		name: "proxy-protocol",
+		downloads: 1442252
+	},
+	{
+		name: "c2pa-python",
+		downloads: 1442157
+	},
+	{
+		name: "replicate",
+		downloads: 1441228
+	},
+	{
+		name: "comfyui-workflow-templates-media-image",
+		downloads: 1440794
+	},
+	{
+		name: "einx",
+		downloads: 1440647
+	},
+	{
+		name: "inngest",
+		downloads: 1440237
+	},
+	{
+		name: "geonamescache",
+		downloads: 1440021
+	},
+	{
+		name: "comfyui-workflow-templates-media-video",
+		downloads: 1439513
+	},
+	{
+		name: "vosk",
+		downloads: 1438053
+	},
+	{
+		name: "grapheme",
+		downloads: 1437620
+	},
+	{
+		name: "pyobjc-framework-quartz",
+		downloads: 1436864
+	},
+	{
+		name: "k8s-agent-sandbox",
+		downloads: 1434234
+	},
+	{
+		name: "azure-mgmt-logic",
+		downloads: 1431176
+	},
+	{
+		name: "seekpath",
+		downloads: 1429271
+	},
+	{
+		name: "comfyui-workflow-templates-media-other",
+		downloads: 1428687
+	},
+	{
+		name: "cuid",
+		downloads: 1426806
+	},
+	{
+		name: "pulumi-tls",
+		downloads: 1426227
+	},
+	{
+		name: "gzip-stream",
+		downloads: 1425928
+	},
+	{
+		name: "anys",
+		downloads: 1425625
+	},
+	{
+		name: "cartopy",
+		downloads: 1425462
+	},
+	{
+		name: "pyasyncore",
+		downloads: 1424992
+	},
+	{
+		name: "pyngrok",
+		downloads: 1423544
+	},
+	{
+		name: "vercel-blob",
+		downloads: 1423174
+	},
+	{
+		name: "django-postgres-copy",
+		downloads: 1422026
+	},
+	{
+		name: "asynciolimiter",
+		downloads: 1421975
+	},
+	{
+		name: "pgeocode",
+		downloads: 1421483
+	},
+	{
+		name: "osmium",
+		downloads: 1421375
+	},
+	{
+		name: "instanttensor",
+		downloads: 1421302
+	},
+	{
+		name: "bleach-allowlist",
+		downloads: 1420904
+	},
+	{
+		name: "torch-pitch-shift",
+		downloads: 1420657
+	},
+	{
+		name: "torch-audiomentations",
+		downloads: 1420164
+	},
+	{
+		name: "chroma-hnswlib",
+		downloads: 1419995
+	},
+	{
+		name: "hanzidentifier",
+		downloads: 1419850
+	},
+	{
+		name: "comfyui-workflow-templates-media-api",
+		downloads: 1419600
+	},
+	{
+		name: "pyquery",
+		downloads: 1419522
+	},
+	{
+		name: "presto-python-client",
+		downloads: 1416785
+	},
+	{
+		name: "decopatch",
+		downloads: 1416093
+	},
+	{
+		name: "pytest-flask",
+		downloads: 1415434
+	},
+	{
+		name: "alchemlyb",
+		downloads: 1414812
+	},
+	{
+		name: "mergepythonclient",
+		downloads: 1414389
+	},
+	{
+		name: "django-types",
+		downloads: 1414369
+	},
+	{
+		name: "speechbrain",
+		downloads: 1413735
+	},
+	{
+		name: "dnslib",
+		downloads: 1413274
+	},
+	{
+		name: "mkdocs-monorepo-plugin",
+		downloads: 1411791
+	},
+	{
+		name: "pyvista-validation",
+		downloads: 1411635
+	},
+	{
+		name: "llama-index-readers-file",
+		downloads: 1409438
+	},
+	{
+		name: "graphene-pydantic",
+		downloads: 1408351
+	},
+	{
+		name: "pyomo",
+		downloads: 1407079
+	},
+	{
+		name: "types-aiobotocore-scheduler",
+		downloads: 1404585
+	},
+	{
+		name: "splink",
+		downloads: 1402482
+	},
+	{
+		name: "rl-rock",
+		downloads: 1402458
+	},
+	{
+		name: "msgpack-python",
+		downloads: 1401497
+	},
+	{
+		name: "interrogate",
+		downloads: 1400889
+	},
+	{
+		name: "agent-framework-openai",
+		downloads: 1400473
+	},
+	{
+		name: "edgartools",
+		downloads: 1400303
+	},
+	{
+		name: "mypy-boto3-elbv2",
+		downloads: 1399054
+	},
+	{
+		name: "mcap-protobuf-support",
+		downloads: 1399051
+	},
+	{
+		name: "pyannote-pipeline",
+		downloads: 1397624
+	},
+	{
+		name: "demucs",
+		downloads: 1397513
+	},
+	{
+		name: "jax-cuda13-pjrt",
+		downloads: 1395574
+	},
+	{
+		name: "expecttest",
+		downloads: 1395030
+	},
+	{
+		name: "jax-cuda13-plugin",
+		downloads: 1394609
+	},
+	{
+		name: "curated-tokenizers",
+		downloads: 1392844
+	},
+	{
+		name: "flake8-docstrings",
+		downloads: 1392745
+	},
+	{
+		name: "colorcet",
+		downloads: 1392566
+	},
+	{
+		name: "fastcrc",
+		downloads: 1392557
+	},
+	{
+		name: "dominate",
+		downloads: 1391541
+	},
+	{
+		name: "alpaca-py",
+		downloads: 1391259
+	},
+	{
+		name: "dagster-rest-resources",
+		downloads: 1391049
+	},
+	{
+		name: "open-webui",
+		downloads: 1390928
+	},
+	{
+		name: "supervision",
+		downloads: 1388956
+	},
+	{
+		name: "pysnmp",
+		downloads: 1388119
+	},
+	{
+		name: "mkdocs-git-revision-date-localized-plugin",
+		downloads: 1387925
+	},
+	{
+		name: "nvidia-cuda-runtime-cu11",
+		downloads: 1386928
+	},
+	{
+		name: "types-aiobotocore-stepfunctions",
+		downloads: 1385814
+	},
+	{
+		name: "py3langid",
+		downloads: 1385781
+	},
+	{
+		name: "pylibjpeg",
+		downloads: 1385546
+	},
+	{
+		name: "buildkite-sdk",
+		downloads: 1385418
+	},
+	{
+		name: "curies",
+		downloads: 1385169
+	},
+	{
+		name: "google-cloud-parametermanager",
+		downloads: 1385111
+	},
+	{
+		name: "docstring-to-markdown",
+		downloads: 1384699
+	},
+	{
+		name: "cdk-nag",
+		downloads: 1384660
+	},
+	{
+		name: "winrt-runtime",
+		downloads: 1383864
+	},
+	{
+		name: "coremltools",
+		downloads: 1383755
+	},
+	{
+		name: "opentelemetry-instrumentation-boto",
+		downloads: 1383688
+	},
+	{
+		name: "ibm-cos-sdk-s3transfer",
+		downloads: 1383273
+	},
+	{
+		name: "types-xlrd",
+		downloads: 1383226
+	},
+	{
+		name: "azure-mgmt-devtestlabs",
+		downloads: 1381637
+	},
+	{
+		name: "pylibjpeg-openjpeg",
+		downloads: 1380002
+	},
+	{
+		name: "flask-marshmallow",
+		downloads: 1378798
+	},
+	{
+		name: "ufmt",
+		downloads: 1378585
+	},
+	{
+		name: "viztracer",
+		downloads: 1378182
+	},
+	{
+		name: "oss-harmony",
+		downloads: 1378126
+	},
+	{
+		name: "lief",
+		downloads: 1377472
+	},
+	{
+		name: "tree-sitter-regex",
+		downloads: 1377178
+	},
+	{
+		name: "prometheus-api-client",
+		downloads: 1375207
+	},
+	{
+		name: "scanpy",
+		downloads: 1374847
+	},
+	{
+		name: "smartsheet-python-sdk",
+		downloads: 1374467
+	},
+	{
+		name: "fastapi-users",
+		downloads: 1374118
+	},
+	{
+		name: "msgpack-numpy",
+		downloads: 1372242
+	},
+	{
+		name: "sgp4",
+		downloads: 1371438
+	},
+	{
+		name: "types-python-jose",
+		downloads: 1371178
+	},
+	{
+		name: "dagster-pandas",
+		downloads: 1370155
+	},
+	{
+		name: "azureml-mlflow",
+		downloads: 1369635
+	},
+	{
+		name: "pymc",
+		downloads: 1367936
+	},
+	{
+		name: "telnetlib3",
+		downloads: 1367690
+	},
+	{
+		name: "zensical-ui",
+		downloads: 1366497
+	},
+	{
+		name: "asciitree",
+		downloads: 1366074
+	},
+	{
+		name: "ag-ui-a2ui-toolkit",
+		downloads: 1364603
+	},
+	{
+		name: "pyxtal",
+		downloads: 1364160
+	},
+	{
+		name: "vasprun-xml",
+		downloads: 1363889
+	},
+	{
+		name: "pyocse",
+		downloads: 1363629
+	},
+	{
+		name: "contree-sdk",
+		downloads: 1363409
+	},
+	{
+		name: "cupy-cuda12x",
+		downloads: 1362859
+	},
+	{
+		name: "kafka-python-ng",
+		downloads: 1362400
+	},
+	{
+		name: "enum-tools",
+		downloads: 1360795
+	},
+	{
+		name: "mike",
+		downloads: 1358460
+	},
+	{
+		name: "sortedcontainers-stubs",
+		downloads: 1358392
+	},
+	{
+		name: "maggma",
+		downloads: 1358206
+	},
+	{
+		name: "colored",
+		downloads: 1357316
+	},
+	{
+		name: "singer-sdk",
+		downloads: 1354660
+	},
+	{
+		name: "scikit-base",
+		downloads: 1353734
+	},
+	{
+		name: "suds-py3",
+		downloads: 1353401
+	},
+	{
+		name: "segments",
+		downloads: 1353258
+	},
+	{
+		name: "comfy-angle",
+		downloads: 1351837
+	},
+	{
+		name: "torch-geometric",
+		downloads: 1351450
+	},
+	{
+		name: "synapseml",
+		downloads: 1351089
+	},
+	{
+		name: "livekit-plugins-turn-detector",
+		downloads: 1349663
+	},
+	{
+		name: "nvidia-cuda-nvrtc-cu11",
+		downloads: 1349326
+	},
+	{
+		name: "threejs-materials",
+		downloads: 1349074
+	},
+	{
+		name: "soda-core-spark",
+		downloads: 1348408
+	},
+	{
+		name: "opencage",
+		downloads: 1348014
+	},
+	{
+		name: "awsume",
+		downloads: 1347859
+	},
+	{
+		name: "twirp",
+		downloads: 1347812
+	},
+	{
+		name: "sentencex",
+		downloads: 1347729
+	},
+	{
+		name: "types-shapely",
+		downloads: 1347576
+	},
+	{
+		name: "argh",
+		downloads: 1346621
+	},
+	{
+		name: "iso4217",
+		downloads: 1346488
+	},
+	{
+		name: "tencentcloud-sdk-python-common",
+		downloads: 1345952
+	},
+	{
+		name: "fastmcp-tasks",
+		downloads: 1345495
+	},
+	{
+		name: "icecream",
+		downloads: 1342207
+	},
+	{
+		name: "amazon-textract-response-parser",
+		downloads: 1341307
+	},
+	{
+		name: "jsonfield",
+		downloads: 1340601
+	},
+	{
+		name: "tml-renderers",
+		downloads: 1340282
+	},
+	{
+		name: "better-profanity",
+		downloads: 1338861
+	},
+	{
+		name: "moyopy",
+		downloads: 1338796
+	},
+	{
+		name: "pytoolconfig",
+		downloads: 1336649
+	},
+	{
+		name: "pystray",
+		downloads: 1335199
+	},
+	{
+		name: "django-treebeard",
+		downloads: 1334118
+	},
+	{
+		name: "cvxopt",
+		downloads: 1333598
+	},
+	{
+		name: "django-rest-polymorphic",
+		downloads: 1332558
+	},
+	{
+		name: "crosshair-tool",
+		downloads: 1332537
+	},
+	{
+		name: "jobflow",
+		downloads: 1331771
+	},
+	{
+		name: "systemrdl-compiler",
+		downloads: 1331262
+	},
+	{
+		name: "flask-httpauth",
+		downloads: 1331155
+	},
+	{
+		name: "pytrends",
+		downloads: 1329623
+	},
+	{
+		name: "azure-appconfiguration-provider",
+		downloads: 1329284
+	},
+	{
+		name: "geojson-pydantic",
+		downloads: 1327353
+	},
+	{
+		name: "openstacksdk",
+		downloads: 1326730
+	},
+	{
+		name: "msgpack-types",
+		downloads: 1321500
+	},
+	{
+		name: "wand",
+		downloads: 1321416
+	},
+	{
+		name: "winrt-windows-foundation",
+		downloads: 1321116
+	},
+	{
+		name: "c7n",
+		downloads: 1320842
+	},
+	{
+		name: "certbot",
+		downloads: 1320584
+	},
+	{
+		name: "price-parser",
+		downloads: 1319869
+	},
+	{
+		name: "polling2",
+		downloads: 1319017
+	},
+	{
+		name: "dagster-gcp",
+		downloads: 1318849
+	},
+	{
+		name: "pyannote-audio",
+		downloads: 1318023
+	},
+	{
+		name: "gssapi",
+		downloads: 1316961
+	},
+	{
+		name: "livekit-plugins-google",
+		downloads: 1316790
+	},
+	{
+		name: "sphn",
+		downloads: 1314632
+	},
+	{
+		name: "bayesian-optimization",
+		downloads: 1314507
+	},
+	{
+		name: "bce-python-sdk",
+		downloads: 1314373
+	},
+	{
+		name: "fastapi-mcp",
+		downloads: 1313671
+	},
+	{
+		name: "snowflake-telemetry-python",
+		downloads: 1312086
+	},
+	{
+		name: "py-moneyed",
+		downloads: 1311847
+	},
+	{
+		name: "nicegui",
+		downloads: 1311406
+	},
+	{
+		name: "lunardate",
+		downloads: 1310611
+	},
+	{
+		name: "akshare",
+		downloads: 1310338
+	},
+	{
+		name: "databricks-feature-engineering",
+		downloads: 1309690
+	},
+	{
+		name: "opentelemetry-resourcedetector-kubernetes",
+		downloads: 1309049
+	},
+	{
+		name: "box-sdk-gen",
+		downloads: 1308374
+	},
+	{
+		name: "microsoft-kiota-bundle",
+		downloads: 1307949
+	},
+	{
+		name: "loudness",
+		downloads: 1307725
+	},
+	{
+		name: "clamd",
+		downloads: 1307284
+	},
+	{
+		name: "autocommand",
+		downloads: 1307190
+	},
+	{
+		name: "json-stream-rs-tokenizer",
+		downloads: 1306400
+	},
+	{
+		name: "chz",
+		downloads: 1306255
+	},
+	{
+		name: "unpaddedbase64",
+		downloads: 1306113
+	},
+	{
+		name: "winrt-windows-foundation-collections",
+		downloads: 1305945
+	},
+	{
+		name: "outlines",
+		downloads: 1305635
+	},
+	{
+		name: "hidapi",
+		downloads: 1305232
+	},
+	{
+		name: "psycogreen",
+		downloads: 1304693
+	},
+	{
+		name: "monty",
+		downloads: 1304335
+	},
+	{
+		name: "vercel-workflow",
+		downloads: 1304100
+	},
+	{
+		name: "pyswisseph",
+		downloads: 1303714
+	},
+	{
+		name: "edgegrid-python",
+		downloads: 1303634
+	},
+	{
+		name: "viser",
+		downloads: 1303142
+	},
+	{
+		name: "tqdm-loggable",
+		downloads: 1300738
+	},
+	{
+		name: "types-pycurl",
+		downloads: 1300625
+	},
+	{
+		name: "databricks-dlt",
+		downloads: 1299130
+	},
+	{
+		name: "intersystems-irispython",
+		downloads: 1298759
+	},
+	{
+		name: "dydantic",
+		downloads: 1298348
+	},
+	{
+		name: "markdown-exec",
+		downloads: 1298181
+	},
+	{
+		name: "flashinfer-cubin",
+		downloads: 1297316
+	},
+	{
+		name: "mockito",
+		downloads: 1296138
+	},
+	{
+		name: "mcap-ros2-support",
+		downloads: 1296038
+	},
+	{
+		name: "paddleocr",
+		downloads: 1295429
+	},
+	{
+		name: "mypy-boto3-batch",
+		downloads: 1294655
+	},
+	{
+		name: "textual-speedups",
+		downloads: 1294148
+	},
+	{
+		name: "pyasynchat",
+		downloads: 1293744
+	},
+	{
+		name: "robotframework-pythonlibcore",
+		downloads: 1293072
+	},
+	{
+		name: "flask-mail",
+		downloads: 1292006
+	},
+	{
+		name: "textfsm",
+		downloads: 1291952
+	},
+	{
+		name: "music21",
+		downloads: 1290782
+	},
+	{
+		name: "linkml-runtime",
+		downloads: 1290359
+	},
+	{
+		name: "soda-core-spark-df",
+		downloads: 1289989
+	},
+	{
+		name: "ddt",
+		downloads: 1288739
+	},
+	{
+		name: "pydoclint",
+		downloads: 1287855
+	},
+	{
+		name: "databricks-api",
+		downloads: 1287622
+	},
+	{
+		name: "standard-sunau",
+		downloads: 1287572
+	},
+	{
+		name: "omnidoc",
+		downloads: 1287471
+	},
+	{
+		name: "django-deprecate-fields",
+		downloads: 1287160
+	},
+	{
+		name: "mkdocs-gen-files",
+		downloads: 1286652
+	},
+	{
+		name: "pyoxigraph",
+		downloads: 1285205
+	},
+	{
+		name: "livekit-plugins-krisp-internal",
+		downloads: 1283960
+	},
+	{
+		name: "pixelmatch",
+		downloads: 1283185
+	},
+	{
+		name: "pyspark-client",
+		downloads: 1283096
+	},
+	{
+		name: "pulsar-client",
+		downloads: 1283033
+	},
+	{
+		name: "oslo-utils",
+		downloads: 1282471
+	},
+	{
+		name: "fast-langdetect",
+		downloads: 1282241
+	},
+	{
+		name: "cocotb",
+		downloads: 1282058
+	},
+	{
+		name: "evergreen-lint",
+		downloads: 1279930
+	},
+	{
+		name: "pybacklogpy",
+		downloads: 1279254
+	},
+	{
+		name: "taskgroup",
+		downloads: 1279025
+	},
+	{
+		name: "mypy-boto3-codebuild",
+		downloads: 1278611
+	},
+	{
+		name: "svg-path",
+		downloads: 1278499
+	},
+	{
+		name: "types-aiobotocore-cloudformation",
+		downloads: 1277194
+	},
+	{
+		name: "pydevd",
+		downloads: 1277030
+	},
+	{
+		name: "oslo-i18n",
+		downloads: 1276877
+	},
+	{
+		name: "opentelemetry-resourcedetector-docker",
+		downloads: 1276628
+	},
+	{
+		name: "graphene-sqlalchemy",
+		downloads: 1275995
+	},
+	{
+		name: "pytest-messenger",
+		downloads: 1275669
+	},
+	{
+		name: "adbc-driver-postgresql",
+		downloads: 1275084
+	},
+	{
+		name: "arize-phoenix-client",
+		downloads: 1275047
+	},
+	{
+		name: "azure-mgmt-datalake-analytics",
+		downloads: 1275019
+	},
+	{
+		name: "prefixcommons",
+		downloads: 1274300
+	},
+	{
+		name: "livekit-plugins-krisp",
+		downloads: 1273500
+	},
+	{
+		name: "requests-oauth",
+		downloads: 1273296
+	},
+	{
+		name: "stream-inflate",
+		downloads: 1272810
+	},
+	{
+		name: "bd-materials",
+		downloads: 1270991
+	},
+	{
+		name: "prefixmaps",
+		downloads: 1270686
+	},
+	{
+		name: "authzed",
+		downloads: 1270536
+	},
+	{
+		name: "hbreader",
+		downloads: 1270294
+	},
+	{
+		name: "json-flattener",
+		downloads: 1270223
+	},
+	{
+		name: "jsonasobj2",
+		downloads: 1270076
+	},
+	{
+		name: "authres",
+		downloads: 1265008
+	},
+	{
+		name: "mux-python",
+		downloads: 1264627
+	},
+	{
+		name: "mistral-vibe",
+		downloads: 1264152
+	},
+	{
+		name: "databricks",
+		downloads: 1263961
+	},
+	{
+		name: "scverse-misc",
+		downloads: 1263815
+	},
+	{
+		name: "stream-unzip",
+		downloads: 1261564
+	},
+	{
+		name: "modin",
+		downloads: 1260383
+	},
+	{
+		name: "luqum",
+		downloads: 1260362
+	},
+	{
+		name: "trustcall",
+		downloads: 1260060
+	},
+	{
+		name: "python-lsp-server",
+		downloads: 1257567
+	},
+	{
+		name: "robust-downloader",
+		downloads: 1255810
+	},
+	{
+		name: "ocspbuilder",
+		downloads: 1255510
+	},
+	{
+		name: "ocspresponder",
+		downloads: 1254395
+	},
+	{
+		name: "ipympl",
+		downloads: 1252245
+	},
+	{
+		name: "chonkie",
+		downloads: 1250485
+	},
+	{
+		name: "aqtinstall",
+		downloads: 1250029
+	},
+	{
+		name: "gmsh",
+		downloads: 1249861
+	},
+	{
+		name: "paypalrestsdk",
+		downloads: 1248797
+	},
+	{
+		name: "testing-postgresql",
+		downloads: 1248418
+	},
+	{
+		name: "measurement",
+		downloads: 1247906
+	},
+	{
+		name: "inputimeout",
+		downloads: 1247477
+	},
+	{
+		name: "sphinx-tabs",
+		downloads: 1246483
+	},
+	{
+		name: "decord",
+		downloads: 1246351
+	},
+	{
+		name: "mkdocs-glightbox",
+		downloads: 1246336
+	},
+	{
+		name: "mypy-boto3-bedrock",
+		downloads: 1246011
+	},
+	{
+		name: "pact-python",
+		downloads: 1245810
+	},
+	{
+		name: "pytest-circleci-coverage",
+		downloads: 1245696
+	},
+	{
+		name: "databricks-vectorsearch",
+		downloads: 1245297
+	},
+	{
+		name: "json-stream",
+		downloads: 1244887
+	},
+	{
+		name: "ragas",
+		downloads: 1244140
+	},
+	{
+		name: "pydeprecate",
+		downloads: 1243672
+	},
+	{
+		name: "csscompressor",
+		downloads: 1242201
+	},
+	{
+		name: "confusable-homoglyphs",
+		downloads: 1241742
+	},
+	{
+		name: "exchangelib",
+		downloads: 1241208
+	},
+	{
+		name: "tableauhyperapi",
+		downloads: 1240989
+	},
+	{
+		name: "docformatter",
+		downloads: 1239826
+	},
+	{
+		name: "bloom-filter2",
+		downloads: 1238960
+	},
+	{
+		name: "types-aiobotocore-athena",
+		downloads: 1238208
+	},
+	{
+		name: "django-constance",
+		downloads: 1236271
+	},
+	{
+		name: "pylibjpeg-libjpeg",
+		downloads: 1235876
+	},
+	{
+		name: "spinners",
+		downloads: 1234635
+	},
+	{
+		name: "types-boto3-iam",
+		downloads: 1233515
+	},
+	{
+		name: "cuid2",
+		downloads: 1233042
+	},
+	{
+		name: "calver",
+		downloads: 1232740
+	},
+	{
+		name: "pymatgen",
+		downloads: 1232111
+	},
+	{
+		name: "janaf",
+		downloads: 1231585
+	},
+	{
+		name: "iterfzf",
+		downloads: 1231447
+	},
+	{
+		name: "metronome-sdk",
+		downloads: 1230519
+	},
+	{
+		name: "ruptures",
+		downloads: 1230455
+	},
+	{
+		name: "shellescape",
+		downloads: 1230208
+	},
+	{
+		name: "flake8-isort",
+		downloads: 1229430
+	},
+	{
+		name: "log-symbols",
+		downloads: 1229026
+	},
+	{
+		name: "contextvars",
+		downloads: 1228794
+	},
+	{
+		name: "panel",
+		downloads: 1227882
+	},
+	{
+		name: "roman",
+		downloads: 1227667
+	},
+	{
+		name: "types-confluent-kafka",
+		downloads: 1227060
+	},
+	{
+		name: "testtools",
+		downloads: 1225566
+	},
+	{
+		name: "adjusttext",
+		downloads: 1224925
+	},
+	{
+		name: "django-htmlmin",
+		downloads: 1224440
+	},
+	{
+		name: "marshmallow-jsonschema",
+		downloads: 1223828
+	},
+	{
+		name: "collectfasta",
+		downloads: 1223183
+	},
+	{
+		name: "pytest-picked",
+		downloads: 1222629
+	},
+	{
+		name: "pymp4",
+		downloads: 1222379
+	},
+	{
+		name: "lintrunner",
+		downloads: 1220332
+	},
+	{
+		name: "lovelyplots",
+		downloads: 1220175
+	},
+	{
+		name: "vadersentiment",
+		downloads: 1219562
+	},
+	{
+		name: "typesense",
+		downloads: 1219295
+	},
+	{
+		name: "llama-cloud-services",
+		downloads: 1218922
+	},
+	{
+		name: "pdbpp",
+		downloads: 1218266
+	},
+	{
+		name: "ocrmypdf",
+		downloads: 1217622
+	},
+	{
+		name: "okta",
+		downloads: 1217614
+	},
+	{
+		name: "sunshine-conversations-client",
+		downloads: 1217311
+	},
+	{
+		name: "looseversion",
+		downloads: 1217106
+	},
+	{
+		name: "frappe-bench",
+		downloads: 1216858
+	},
+	{
+		name: "redis-entraid",
+		downloads: 1216775
+	},
+	{
+		name: "cliff",
+		downloads: 1213471
+	},
+	{
+		name: "yoyo-migrations",
+		downloads: 1212878
+	},
+	{
+		name: "py-ubjson",
+		downloads: 1211947
+	},
+	{
+		name: "postmarker",
+		downloads: 1211798
+	},
+	{
+		name: "clandestined",
+		downloads: 1210475
+	},
+	{
+		name: "aaaaaaaaa",
+		downloads: 1210279
+	},
+	{
+		name: "creosote",
+		downloads: 1208856
+	},
+	{
+		name: "telnyx",
+		downloads: 1207420
+	},
+	{
+		name: "hera",
+		downloads: 1205915
+	},
+	{
+		name: "panzi-json-logic",
+		downloads: 1205751
+	},
+	{
+		name: "bump-my-version",
+		downloads: 1204441
+	},
+	{
+		name: "mypy-boto3-route53",
+		downloads: 1204392
+	},
+	{
+		name: "pywhispercpp",
+		downloads: 1204298
+	},
+	{
+		name: "pyicumessageformat",
+		downloads: 1203268
+	},
+	{
+		name: "localstack-client",
+		downloads: 1203068
+	},
+	{
+		name: "azure-mgmt-consumption",
+		downloads: 1202917
+	},
+	{
+		name: "safe-pysha3",
+		downloads: 1202635
+	},
+	{
+		name: "html-for-docx",
+		downloads: 1202447
+	},
+	{
+		name: "selinux",
+		downloads: 1201982
+	},
+	{
+		name: "davey",
+		downloads: 1201476
+	},
+	{
+		name: "asyncinotify",
+		downloads: 1201321
+	},
+	{
+		name: "customerio",
+		downloads: 1201061
+	},
+	{
+		name: "maison",
+		downloads: 1200527
+	},
+	{
+		name: "amazon-textract-caller",
+		downloads: 1200184
+	},
+	{
+		name: "kedro-viz",
+		downloads: 1198899
+	},
+	{
+		name: "s3cmd",
+		downloads: 1198882
+	},
+	{
+		name: "kernels-data",
+		downloads: 1198507
+	},
+	{
+		name: "jsonnet",
+		downloads: 1197671
+	},
+	{
+		name: "cleanco",
+		downloads: 1197381
+	},
+	{
+		name: "west",
+		downloads: 1196838
+	},
+	{
+		name: "databricks-bundles",
+		downloads: 1196403
+	},
+	{
+		name: "pytest-anyio",
+		downloads: 1195566
+	},
+	{
+		name: "reuse",
+		downloads: 1195092
+	},
+	{
+		name: "sqladmin",
+		downloads: 1193159
+	},
+	{
+		name: "misaki",
+		downloads: 1192867
+	},
+	{
+		name: "pyinotify",
+		downloads: 1192052
+	},
+	{
+		name: "fancycompleter",
+		downloads: 1191140
+	},
+	{
+		name: "fastapi-users-db-sqlalchemy",
+		downloads: 1190639
+	},
+	{
+		name: "optimum",
+		downloads: 1190329
+	},
+	{
+		name: "deepl",
+		downloads: 1189493
+	},
+	{
+		name: "falkordb",
+		downloads: 1189214
+	},
+	{
+		name: "geckodriver-autoinstaller",
+		downloads: 1189185
+	},
+	{
+		name: "pocketsphinx",
+		downloads: 1187714
+	},
+	{
+		name: "django-tables2",
+		downloads: 1187681
+	},
+	{
+		name: "numbers-parser",
+		downloads: 1187168
+	},
+	{
+		name: "pytest-qt",
+		downloads: 1186832
+	},
+	{
+		name: "patito",
+		downloads: 1186729
+	},
+	{
+		name: "ipy",
+		downloads: 1186229
+	},
+	{
+		name: "mypy-boto3-organizations",
+		downloads: 1185344
+	},
+	{
+		name: "pymongocrypt",
+		downloads: 1185136
+	},
+	{
+		name: "azure-mgmt-notificationhubs",
+		downloads: 1185082
+	},
+	{
+		name: "django-tenants",
+		downloads: 1182762
+	},
+	{
+		name: "phonemizer-fork",
+		downloads: 1182078
+	},
+	{
+		name: "django-libsass",
+		downloads: 1181929
+	},
+	{
+		name: "rdflib-jsonld",
+		downloads: 1181734
+	},
+	{
+		name: "sqlite-fts4",
+		downloads: 1181611
+	},
+	{
+		name: "pyroscope-otel",
+		downloads: 1181609
+	},
+	{
+		name: "axe-playwright-python",
+		downloads: 1180822
+	},
+	{
+		name: "shareplum",
+		downloads: 1180518
+	},
+	{
+		name: "sqlite-utils",
+		downloads: 1178886
+	},
+	{
+		name: "aiorwlock",
+		downloads: 1178868
+	},
+	{
+		name: "ecos",
+		downloads: 1178111
+	},
+	{
+		name: "fugashi",
+		downloads: 1177912
+	},
+	{
+		name: "xlsx2csv",
+		downloads: 1177765
+	},
+	{
+		name: "vhacdx",
+		downloads: 1177677
+	},
+	{
+		name: "types-boto3-secretsmanager",
+		downloads: 1177557
+	},
+	{
+		name: "pydruid",
+		downloads: 1177554
+	},
+	{
+		name: "bsdiff4",
+		downloads: 1177056
+	},
+	{
+		name: "google-cloud-video-transcoder",
+		downloads: 1175924
+	},
+	{
+		name: "compact-json",
+		downloads: 1173406
+	},
+	{
+		name: "langchain-mistralai",
+		downloads: 1171693
+	},
+	{
+		name: "ada-url",
+		downloads: 1171602
+	},
+	{
+		name: "textparser",
+		downloads: 1170861
+	},
+	{
+		name: "paddlex",
+		downloads: 1170590
+	},
+	{
+		name: "django-mptt",
+		downloads: 1170405
+	},
+	{
+		name: "dohq-artifactory",
+		downloads: 1169151
+	},
+	{
+		name: "pact-python-ffi",
+		downloads: 1168748
+	},
+	{
+		name: "pyvisa",
+		downloads: 1167582
+	},
+	{
+		name: "robotframework-requests",
+		downloads: 1167528
+	},
+	{
+		name: "skillsaw",
+		downloads: 1167238
+	},
+	{
+		name: "azure-mgmt-reservations",
+		downloads: 1166774
+	},
+	{
+		name: "airtable",
+		downloads: 1166141
+	},
+	{
+		name: "validate-email",
+		downloads: 1164067
+	},
+	{
+		name: "flake8-import-order",
+		downloads: 1163643
+	},
+	{
+		name: "shandy-sqlfmt",
+		downloads: 1163153
+	},
+	{
+		name: "langchain-litellm",
+		downloads: 1163116
+	},
+	{
+		name: "pyftpdlib",
+		downloads: 1162569
+	},
+	{
+		name: "lm-eval",
+		downloads: 1161055
+	},
+	{
+		name: "apache-sedona",
+		downloads: 1159685
+	},
+	{
+		name: "camoufox",
+		downloads: 1158660
+	},
+	{
+		name: "amazon-textract-textractor",
+		downloads: 1156595
+	},
+	{
+		name: "spacy-language-detection",
+		downloads: 1155630
+	},
+	{
+		name: "prefixdate",
+		downloads: 1154853
+	},
+	{
+		name: "graphframes-py",
+		downloads: 1154149
+	},
+	{
+		name: "miscreant",
+		downloads: 1153782
+	},
+	{
+		name: "types-emoji",
+		downloads: 1153530
+	},
+	{
+		name: "scrapy-stealth",
+		downloads: 1153366
+	},
+	{
+		name: "pep8",
+		downloads: 1153015
+	},
+	{
+		name: "pytest-sftpserver",
+		downloads: 1151848
+	},
+	{
+		name: "pyramid-mako",
+		downloads: 1151354
+	},
+	{
+		name: "autopage",
+		downloads: 1151174
+	},
+	{
+		name: "dbt-fabric",
+		downloads: 1151015
+	},
+	{
+		name: "eigenpy",
+		downloads: 1150925
+	},
+	{
+		name: "async-interrupt",
+		downloads: 1150712
+	},
+	{
+		name: "austin-dist",
+		downloads: 1149262
+	},
+	{
+		name: "node-semver",
+		downloads: 1148892
+	},
+	{
+		name: "pytest-reportlog",
+		downloads: 1148807
+	},
+	{
+		name: "pyjsg",
+		downloads: 1148787
+	},
+	{
+		name: "types-pexpect",
+		downloads: 1146557
+	},
+	{
+		name: "types-cryptography",
+		downloads: 1146462
+	},
+	{
+		name: "moderngl",
+		downloads: 1146348
+	},
+	{
+		name: "homeassistant",
+		downloads: 1146180
+	},
+	{
+		name: "flask-admin",
+		downloads: 1146000
+	},
+	{
+		name: "construct-typing",
+		downloads: 1145893
+	},
+	{
+		name: "fasttext-wheel",
+		downloads: 1144900
+	},
+	{
+		name: "country-converter",
+		downloads: 1144611
+	},
+	{
+		name: "swig",
+		downloads: 1144390
+	},
+	{
+		name: "glcontext",
+		downloads: 1143865
+	},
+	{
+		name: "fasttext-numpy2",
+		downloads: 1142755
+	},
+	{
+		name: "foxglove-schemas-protobuf",
+		downloads: 1142641
+	},
+	{
+		name: "cmeel-boost",
+		downloads: 1142502
+	},
+	{
+		name: "aiohttp-client-cache",
+		downloads: 1141979
+	},
+	{
+		name: "sagemaker-schema-inference-artifacts",
+		downloads: 1141833
+	},
+	{
+		name: "pygdbmi",
+		downloads: 1141804
+	},
+	{
+		name: "unidic-lite",
+		downloads: 1140266
+	},
+	{
+		name: "pywinauto",
+		downloads: 1139843
+	},
+	{
+		name: "types-gevent",
+		downloads: 1139390
+	},
+	{
+		name: "pulumi-datadog",
+		downloads: 1139362
+	},
+	{
+		name: "pyshexc",
+		downloads: 1138711
+	},
+	{
+		name: "alibabacloud-oss-v2",
+		downloads: 1138156
+	},
+	{
+		name: "jpholiday",
+		downloads: 1137982
+	},
+	{
+		name: "uipath",
+		downloads: 1137853
+	},
+	{
+		name: "iregexp-check",
+		downloads: 1137765
+	},
+	{
+		name: "azure-servicefabric",
+		downloads: 1136426
+	},
+	{
+		name: "frida",
+		downloads: 1136301
+	},
+	{
+		name: "py-grpc-prometheus",
+		downloads: 1136191
+	},
+	{
+		name: "fastapi-cache2",
+		downloads: 1135973
+	},
+	{
+		name: "smartlingapisdk",
+		downloads: 1135838
+	},
+	{
+		name: "linkml",
+		downloads: 1135620
+	},
+	{
+		name: "jsonpath-rfc9535",
+		downloads: 1135239
+	},
+	{
+		name: "shexjsg",
+		downloads: 1133864
+	},
+	{
+		name: "jsonasobj",
+		downloads: 1133600
+	},
+	{
+		name: "arch",
+		downloads: 1133426
+	},
+	{
+		name: "clevercsv",
+		downloads: 1132861
+	},
+	{
+		name: "py3dbp",
+		downloads: 1132406
+	},
+	{
+		name: "docusign-esign",
+		downloads: 1132242
+	},
+	{
+		name: "hdijupyterutils",
+		downloads: 1132111
+	},
+	{
+		name: "django-picklefield",
+		downloads: 1131005
+	},
+	{
+		name: "autovizwidget",
+		downloads: 1130821
+	},
+	{
+		name: "rdflib-shim",
+		downloads: 1128825
+	},
+	{
+		name: "nvidia-cuda-nvcc-cu12",
+		downloads: 1128652
+	},
+	{
+		name: "qiskit",
+		downloads: 1128203
+	},
+	{
+		name: "ebooklib",
+		downloads: 1127777
+	},
+	{
+		name: "fredapi",
+		downloads: 1127549
+	},
+	{
+		name: "pyramid-debugtoolbar",
+		downloads: 1126717
+	},
+	{
+		name: "brotli-asgi",
+		downloads: 1125412
+	},
+	{
+		name: "types-pysocks",
+		downloads: 1125351
+	},
+	{
+		name: "flask-bcrypt",
+		downloads: 1125059
+	},
+	{
+		name: "swe-rex",
+		downloads: 1124800
+	},
+	{
+		name: "git-remote-codecommit",
+		downloads: 1123002
+	},
+	{
+		name: "mypy-boto3-eks",
+		downloads: 1122909
+	},
+	{
+		name: "molecule-plugins",
+		downloads: 1122765
+	},
+	{
+		name: "sparse",
+		downloads: 1121650
+	},
+	{
+		name: "plyfile",
+		downloads: 1120603
+	},
+	{
+		name: "pyaudio",
+		downloads: 1120375
+	},
+	{
+		name: "paddlepaddle",
+		downloads: 1120102
+	},
+	{
+		name: "flash-linear-attention",
+		downloads: 1119995
+	},
+	{
+		name: "fs",
+		downloads: 1119905
+	},
+	{
+		name: "azure",
+		downloads: 1118260
+	},
+	{
+		name: "semantic-link-sempy",
+		downloads: 1116952
+	},
+	{
+		name: "django-pgmigrate",
+		downloads: 1115096
+	},
+	{
+		name: "langchain-tests",
+		downloads: 1114978
+	},
+	{
+		name: "pyshex",
+		downloads: 1114384
+	},
+	{
+		name: "drawsvg",
+		downloads: 1114336
+	},
+	{
+		name: "crawlee",
+		downloads: 1114186
+	},
+	{
+		name: "mypy-boto3-backup",
+		downloads: 1113235
+	},
+	{
+		name: "promql-parser",
+		downloads: 1112722
+	},
+	{
+		name: "py-money",
+		downloads: 1111899
+	},
+	{
+		name: "unix-ar",
+		downloads: 1111475
+	},
+	{
+		name: "django-fernet-fields-v2",
+		downloads: 1111388
+	},
+	{
+		name: "robotframework-seleniumlibrary",
+		downloads: 1111145
+	},
+	{
+		name: "pyramid-jinja2",
+		downloads: 1111047
+	},
+	{
+		name: "mypy-boto3-textract",
+		downloads: 1110717
+	},
+	{
+		name: "sanic",
+		downloads: 1110201
+	},
+	{
+		name: "mdformat-frontmatter",
+		downloads: 1109944
+	},
+	{
+		name: "commentjson",
+		downloads: 1109192
+	},
+	{
+		name: "vertica-python",
+		downloads: 1107964
+	},
+	{
+		name: "types-boto3-sts",
+		downloads: 1107639
+	},
+	{
+		name: "spmd-types",
+		downloads: 1107313
+	},
+	{
+		name: "ntc-templates",
+		downloads: 1107122
+	},
+	{
+		name: "azure-loganalytics",
+		downloads: 1106984
+	},
+	{
+		name: "pretty-html-table",
+		downloads: 1106705
+	},
+	{
+		name: "pytest-logging",
+		downloads: 1106568
+	},
+	{
+		name: "gdbmongo",
+		downloads: 1106117
+	},
+	{
+		name: "pyvips",
+		downloads: 1105939
+	},
+	{
+		name: "jaro-winkler",
+		downloads: 1105705
+	},
+	{
+		name: "telesign",
+		downloads: 1105658
+	},
+	{
+		name: "googletrans",
+		downloads: 1104780
+	},
+	{
+		name: "mypy-boto3-sesv2",
+		downloads: 1104345
+	},
+	{
+		name: "cmeel-assimp",
+		downloads: 1102944
+	},
+	{
+		name: "pyqtgraph",
+		downloads: 1102030
+	},
+	{
+		name: "langchain-mongodb",
+		downloads: 1101888
+	},
+	{
+		name: "imap-tools",
+		downloads: 1101864
+	},
+	{
+		name: "telesignenterprise",
+		downloads: 1101590
+	},
+	{
+		name: "sparqlslurper",
+		downloads: 1100586
+	},
+	{
+		name: "openvino-telemetry",
+		downloads: 1100467
+	},
+	{
+		name: "cron-validator",
+		downloads: 1099910
+	},
+	{
+		name: "openexr",
+		downloads: 1099576
+	},
+	{
+		name: "types-boto",
+		downloads: 1098989
+	},
+	{
+		name: "pytest-race",
+		downloads: 1098439
+	},
+	{
+		name: "datasketches",
+		downloads: 1097263
+	},
+	{
+		name: "sudachidict-full",
+		downloads: 1095965
+	},
+	{
+		name: "cantools",
+		downloads: 1095210
+	},
+	{
+		name: "apache-airflow-providers-openlineage",
+		downloads: 1094081
+	},
+	{
+		name: "httpxthrottlecache",
+		downloads: 1093717
+	},
+	{
+		name: "ec2-metadata",
+		downloads: 1093389
+	},
+	{
+		name: "contree-client",
+		downloads: 1093331
+	},
+	{
+		name: "langgraph-checkpoint-redis",
+		downloads: 1091901
+	},
+	{
+		name: "algoliasearch-django",
+		downloads: 1091000
+	},
+	{
+		name: "ansicon",
+		downloads: 1090412
+	},
+	{
+		name: "jstyleson",
+		downloads: 1090357
+	},
+	{
+		name: "typish",
+		downloads: 1089518
+	},
+	{
+		name: "htmlmin2",
+		downloads: 1089435
+	},
+	{
+		name: "upstash-redis",
+		downloads: 1088756
+	},
+	{
+		name: "flake8-quotes",
+		downloads: 1088312
+	},
+	{
+		name: "openinference-instrumentation-google-genai",
+		downloads: 1088305
+	},
+	{
+		name: "apache-airflow-providers-postgres",
+		downloads: 1087761
+	},
+	{
+		name: "django-split-settings",
+		downloads: 1087337
+	},
+	{
+		name: "pytest-deadfixtures",
+		downloads: 1087068
+	},
+	{
+		name: "pwntools",
+		downloads: 1086900
+	},
+	{
+		name: "pedalboard",
+		downloads: 1086456
+	},
+	{
+		name: "mailjet-rest",
+		downloads: 1086382
+	},
+	{
+		name: "requests-ratelimiter",
+		downloads: 1086276
+	},
+	{
+		name: "plantuml-markdown",
+		downloads: 1086209
+	},
+	{
+		name: "oslo-config",
+		downloads: 1085371
+	},
+	{
+		name: "coveralls",
+		downloads: 1084733
+	},
+	{
+		name: "substrait",
+		downloads: 1083425
+	},
+	{
+		name: "simple-term-menu",
+		downloads: 1082459
+	},
+	{
+		name: "pydantic-ai-skills",
+		downloads: 1081735
+	},
+	{
+		name: "types-aiobotocore-bedrock-runtime",
+		downloads: 1081099
+	},
+	{
+		name: "django-guardian",
+		downloads: 1080022
+	},
+	{
+		name: "yattag",
+		downloads: 1079954
+	},
+	{
+		name: "polling",
+		downloads: 1079667
+	},
+	{
+		name: "workalendar",
+		downloads: 1079073
+	},
+	{
+		name: "mypy-baseline",
+		downloads: 1078772
+	},
+	{
+		name: "django-adminplus",
+		downloads: 1078601
+	},
+	{
+		name: "lithic",
+		downloads: 1078522
+	},
+	{
+		name: "pin",
+		downloads: 1078503
+	},
+	{
+		name: "pathlib-mate",
+		downloads: 1078179
+	},
+	{
+		name: "textstat",
+		downloads: 1077775
+	},
+	{
+		name: "starlette-compress",
+		downloads: 1077724
+	},
+	{
+		name: "ipwhois",
+		downloads: 1077099
+	},
+	{
+		name: "s5cmd",
+		downloads: 1077099
+	},
+	{
+		name: "scrapy-playwright",
+		downloads: 1076920
+	},
+	{
+		name: "ropgadget",
+		downloads: 1076750
+	},
+	{
+		name: "pyjpegls",
+		downloads: 1075987
+	},
+	{
+		name: "pyexcel-io",
+		downloads: 1075928
+	},
+	{
+		name: "django-localflavor",
+		downloads: 1075770
+	},
+	{
+		name: "google-cloud-alloydb-connector",
+		downloads: 1075224
+	},
+	{
+		name: "liteparse",
+		downloads: 1074801
+	},
+	{
+		name: "spacy-curated-transformers",
+		downloads: 1074725
+	},
+	{
+		name: "pylatex",
+		downloads: 1073945
+	},
+	{
+		name: "impyla",
+		downloads: 1072985
+	},
+	{
+		name: "icmplib",
+		downloads: 1072338
+	},
+	{
+		name: "shfmt-py",
+		downloads: 1071946
+	},
+	{
+		name: "cog",
+		downloads: 1071038
+	},
+	{
+		name: "nevergrad",
+		downloads: 1070944
+	},
+	{
+		name: "django-modeltranslation",
+		downloads: 1070886
+	},
+	{
+		name: "wmill",
+		downloads: 1070796
+	},
+	{
+		name: "google-play-scraper",
+		downloads: 1070786
+	},
+	{
+		name: "stirrup",
+		downloads: 1070066
+	},
+	{
+		name: "asyncua",
+		downloads: 1070034
+	},
+	{
+		name: "crispy-bootstrap5",
+		downloads: 1069531
+	},
+	{
+		name: "aioesphomeapi",
+		downloads: 1069399
+	},
+	{
+		name: "cmeel",
+		downloads: 1068523
+	},
+	{
+		name: "cloudcruise",
+		downloads: 1068486
+	},
+	{
+		name: "aistudio-sdk",
+		downloads: 1068194
+	},
+	{
+		name: "dataclasses-json-speakeasy",
+		downloads: 1067744
+	},
+	{
+		name: "logging",
+		downloads: 1067725
+	},
+	{
+		name: "langchain-qdrant",
+		downloads: 1067453
+	},
+	{
+		name: "token-bucket",
+		downloads: 1066000
+	},
+	{
+		name: "colored-traceback",
+		downloads: 1065998
+	},
+	{
+		name: "recordlinkage",
+		downloads: 1065504
+	},
+	{
+		name: "json2html",
+		downloads: 1065501
+	},
+	{
+		name: "stream-zip",
+		downloads: 1065266
+	},
+	{
+		name: "debtcollector",
+		downloads: 1064485
+	},
+	{
+		name: "randomname",
+		downloads: 1064414
+	},
+	{
+		name: "mohawk",
+		downloads: 1063845
+	},
+	{
+		name: "petl",
+		downloads: 1063618
+	},
+	{
+		name: "nvshmem4py-cu13",
+		downloads: 1063301
+	},
+	{
+		name: "assertpy",
+		downloads: 1063115
+	},
+	{
+		name: "pyserde",
+		downloads: 1063001
+	},
+	{
+		name: "fnvhash",
+		downloads: 1062762
+	},
+	{
+		name: "microsoft-teams-cards",
+		downloads: 1062030
+	},
+	{
+		name: "textual-image",
+		downloads: 1061251
+	},
+	{
+		name: "azure-mgmt-relay",
+		downloads: 1059560
+	},
+	{
+		name: "dash-core-components",
+		downloads: 1058462
+	},
+	{
+		name: "setuptools-git-versioning",
+		downloads: 1058352
+	},
+	{
+		name: "awsiotsdk",
+		downloads: 1057210
+	},
+	{
+		name: "pem",
+		downloads: 1057105
+	},
+	{
+		name: "protoc-gen-connect-python",
+		downloads: 1056950
+	},
+	{
+		name: "teradatasqlalchemy",
+		downloads: 1055899
+	},
+	{
+		name: "types-factory-boy",
+		downloads: 1055536
+	},
+	{
+		name: "pyxdg",
+		downloads: 1055146
+	},
+	{
+		name: "auditwheel",
+		downloads: 1054712
+	},
+	{
+		name: "pysqlite3-binary",
+		downloads: 1054450
+	},
+	{
+		name: "extruct",
+		downloads: 1053944
+	},
+	{
+		name: "cmeel-octomap",
+		downloads: 1053760
+	},
+	{
+		name: "maxminddb-geolite2",
+		downloads: 1053575
+	},
+	{
+		name: "cmeel-qhull",
+		downloads: 1053534
+	},
+	{
+		name: "sanic-routing",
+		downloads: 1052573
+	},
+	{
+		name: "yamlfix",
+		downloads: 1051334
+	},
+	{
+		name: "openvino",
+		downloads: 1050550
+	},
+	{
+		name: "zipfile36",
+		downloads: 1050231
+	},
+	{
+		name: "djangorestframework-role-filters",
+		downloads: 1049824
+	},
+	{
+		name: "chainlit",
+		downloads: 1049597
+	},
+	{
+		name: "langchain-xai",
+		downloads: 1049135
+	},
+	{
+		name: "ag-ui-langgraph",
+		downloads: 1048855
+	},
+	{
+		name: "csp-toolkit",
+		downloads: 1048821
+	},
+	{
+		name: "bumpversion",
+		downloads: 1048652
+	},
+	{
+		name: "requests-auth-aws-sigv4",
+		downloads: 1048462
+	},
+	{
+		name: "py-asciimath",
+		downloads: 1047145
+	},
+	{
+		name: "pyroute2",
+		downloads: 1046805
+	},
+	{
+		name: "proto-schema-parser",
+		downloads: 1045864
+	},
+	{
+		name: "dash-table",
+		downloads: 1045358
+	},
+	{
+		name: "types-termcolor",
+		downloads: 1045316
+	},
+	{
+		name: "simpleitk",
+		downloads: 1044914
+	},
+	{
+		name: "b2sdk",
+		downloads: 1044237
+	},
+	{
+		name: "elementary-data",
+		downloads: 1044198
+	},
+	{
+		name: "mslex",
+		downloads: 1044153
+	},
+	{
+		name: "naked",
+		downloads: 1043136
+	},
+	{
+		name: "microsoft-opentelemetry",
+		downloads: 1041858
+	},
+	{
+		name: "stomp-py",
+		downloads: 1041727
+	},
+	{
+		name: "scikit-build",
+		downloads: 1040943
+	},
+	{
+		name: "dataclasses-avroschema",
+		downloads: 1040933
+	},
+	{
+		name: "pytest-httpx2",
+		downloads: 1040304
+	},
+	{
+		name: "lml",
+		downloads: 1040297
+	},
+	{
+		name: "cmeel-urdfdom",
+		downloads: 1039641
+	},
+	{
+		name: "certbot-dns-cloudflare",
+		downloads: 1039586
+	},
+	{
+		name: "dash-html-components",
+		downloads: 1038264
+	},
+	{
+		name: "urlextract",
+		downloads: 1036648
+	},
+	{
+		name: "curated-transformers",
+		downloads: 1036535
+	},
+	{
+		name: "deepspeed",
+		downloads: 1036477
+	},
+	{
+		name: "mf2py",
+		downloads: 1036137
+	},
+	{
+		name: "oci-cli",
+		downloads: 1036124
+	},
+	{
+		name: "lazify",
+		downloads: 1035537
+	},
+	{
+		name: "mkdocs-literate-nav",
+		downloads: 1035234
+	},
+	{
+		name: "pairmux",
+		downloads: 1034652
+	},
+	{
+		name: "sshconf",
+		downloads: 1034571
+	},
+	{
+		name: "cacheout",
+		downloads: 1034471
+	},
+	{
+		name: "pyudev",
+		downloads: 1033051
+	},
+	{
+		name: "defusedcsv",
+		downloads: 1031166
+	},
+	{
+		name: "dbfread",
+		downloads: 1031010
+	},
+	{
+		name: "plac",
+		downloads: 1030125
+	},
+	{
+		name: "pdoc",
+		downloads: 1028605
+	},
+	{
+		name: "sigfig",
+		downloads: 1028397
+	},
+	{
+		name: "azure-mgmt",
+		downloads: 1028231
+	},
+	{
+		name: "aiogoogle",
+		downloads: 1027958
+	},
+	{
+		name: "halo",
+		downloads: 1027488
+	},
+	{
+		name: "types-stripe",
+		downloads: 1027453
+	},
+	{
+		name: "junit2html",
+		downloads: 1027383
+	},
+	{
+		name: "pytest-describe",
+		downloads: 1027375
+	},
+	{
+		name: "logfury",
+		downloads: 1026619
+	},
+	{
+		name: "memoization",
+		downloads: 1025995
+	},
+	{
+		name: "pyrdfa3",
+		downloads: 1025558
+	},
+	{
+		name: "pylink-square",
+		downloads: 1025455
+	},
+	{
+		name: "ssf",
+		downloads: 1025331
+	},
+	{
+		name: "azure-mgmt-redisenterprise",
+		downloads: 1023831
+	},
+	{
+		name: "cloudwatch",
+		downloads: 1023365
+	},
+	{
+		name: "ptpython",
+		downloads: 1022714
+	},
+	{
+		name: "azure-mgmt-powerbiembedded",
+		downloads: 1022356
+	},
+	{
+		name: "minify-html",
+		downloads: 1021938
+	},
+	{
+		name: "paypalhttp",
+		downloads: 1021207
+	},
+	{
+		name: "pylint-pydantic",
+		downloads: 1021203
+	},
+	{
+		name: "openinference-instrumentation-agno",
+		downloads: 1020938
+	},
+	{
+		name: "sshpubkeys",
+		downloads: 1020902
+	},
+	{
+		name: "abnf",
+		downloads: 1020230
+	},
+	{
+		name: "scikit-network",
+		downloads: 1020087
+	},
+	{
+		name: "libtpu",
+		downloads: 1019779
+	},
+	{
+		name: "deal",
+		downloads: 1019467
+	},
+	{
+		name: "itypes",
+		downloads: 1018801
+	},
+	{
+		name: "confuse",
+		downloads: 1018527
+	},
+	{
+		name: "alibabacloud-openapi-util",
+		downloads: 1018074
+	},
+	{
+		name: "pynetbox",
+		downloads: 1018034
+	},
+	{
+		name: "ummalqura",
+		downloads: 1017953
+	},
+	{
+		name: "azure-servicemanagement-legacy",
+		downloads: 1017820
+	},
+	{
+		name: "pymoo",
+		downloads: 1017474
+	},
+	{
+		name: "potracer",
+		downloads: 1016549
+	},
+	{
+		name: "pytest-testinfra",
+		downloads: 1016545
+	},
+	{
+		name: "azure-ai-agentserver-core",
+		downloads: 1016399
+	},
+	{
+		name: "cmeel-console-bridge",
+		downloads: 1016000
+	},
+	{
+		name: "stix2-patterns",
+		downloads: 1015851
+	},
+	{
+		name: "mypy-boto3-emr-serverless",
+		downloads: 1015497
+	},
+	{
+		name: "python-youtube",
+		downloads: 1014354
+	},
+	{
+		name: "strict-rfc3339",
+		downloads: 1014354
+	},
+	{
+		name: "pyviz-comms",
+		downloads: 1014151
+	},
+	{
+		name: "jinja-partials",
+		downloads: 1013034
+	},
+	{
+		name: "syncer",
+		downloads: 1012816
+	},
+	{
+		name: "nvidia-cufft-cu11",
+		downloads: 1012649
+	},
+	{
+		name: "nvidia-cusparse-cu11",
+		downloads: 1012012
+	},
+	{
+		name: "markdown-to-confluence",
+		downloads: 1011600
+	},
+	{
+		name: "azure-mgmt-commerce",
+		downloads: 1011458
+	},
+	{
+		name: "hl7apy",
+		downloads: 1011278
+	},
+	{
+		name: "retell-sdk",
+		downloads: 1011076
+	},
+	{
+		name: "anyscale",
+		downloads: 1010591
+	},
+	{
+		name: "utm",
+		downloads: 1010395
+	},
+	{
+		name: "types-decorator",
+		downloads: 1010350
+	},
+	{
+		name: "literalai",
+		downloads: 1009644
+	},
+	{
+		name: "mypy-boto3-efs",
+		downloads: 1009624
+	},
+	{
+		name: "vtracer",
+		downloads: 1009110
+	},
+	{
+		name: "azure-mgmt-scheduler",
+		downloads: 1008198
+	},
+	{
+		name: "azure-applicationinsights",
+		downloads: 1007949
+	},
+	{
+		name: "mypy-boto3-acm",
+		downloads: 1007943
+	},
+	{
+		name: "hindsight-client",
+		downloads: 1007854
+	},
+	{
+		name: "graphene-django",
+		downloads: 1007816
+	},
+	{
+		name: "asyncclick",
+		downloads: 1007475
+	},
+	{
+		name: "metaphone",
+		downloads: 1007346
+	},
+	{
+		name: "nvidia-cusolver-cu11",
+		downloads: 1006532
+	},
+	{
+		name: "mapbox-vector-tile",
+		downloads: 1006318
+	},
+	{
+		name: "pulumi-docker-build",
+		downloads: 1006138
+	},
+	{
+		name: "geohash2",
+		downloads: 1006017
+	},
+	{
+		name: "readabilipy",
+		downloads: 1005576
+	},
+	{
+		name: "azure-mgmt-hanaonazure",
+		downloads: 1005462
+	},
+	{
+		name: "paypal-checkout-serversdk",
+		downloads: 1005448
+	},
+	{
+		name: "azure-mgmt-managementpartner",
+		downloads: 1004744
+	},
+	{
+		name: "snowflake-cli",
+		downloads: 1004490
+	},
+	{
+		name: "azure-mgmt-machinelearningcompute",
+		downloads: 1004466
+	},
+	{
+		name: "salt-lint",
+		downloads: 1004449
+	},
+	{
+		name: "cmeel-zlib",
+		downloads: 1004354
+	},
+	{
+		name: "nanoarrow",
+		downloads: 1003249
+	},
+	{
+		name: "webtest",
+		downloads: 1002757
+	},
+	{
+		name: "lap",
+		downloads: 1002697
+	},
+	{
+		name: "pyxirr",
+		downloads: 1001931
+	},
+	{
+		name: "imutils",
+		downloads: 1000834
+	},
+	{
+		name: "azure-mgmt-devspaces",
+		downloads: 1000520
+	},
+	{
+		name: "nvidia-curand-cu11",
+		downloads: 999735
+	},
+	{
+		name: "mujoco-warp",
+		downloads: 999731
+	},
+	{
+		name: "daqp",
+		downloads: 999547
+	},
+	{
+		name: "netmiko",
+		downloads: 999373
+	},
+	{
+		name: "pwned-passwords-django",
+		downloads: 999019
+	},
+	{
+		name: "django-allow-cidr",
+		downloads: 998857
+	},
+	{
+		name: "nkeys",
+		downloads: 997900
+	},
+	{
+		name: "typed-settings",
+		downloads: 997228
+	},
+	{
+		name: "microsoft-teams-common",
+		downloads: 996145
+	},
+	{
+		name: "dingtalk-stream",
+		downloads: 995931
+	},
+	{
+		name: "gitlint-core",
+		downloads: 995809
+	},
+	{
+		name: "mediapy",
+		downloads: 994668
+	},
+	{
+		name: "githubkit",
+		downloads: 992549
+	},
+	{
+		name: "whisper",
+		downloads: 992175
+	},
+	{
+		name: "praat-parselmouth",
+		downloads: 991901
+	},
+	{
+		name: "hyperscan",
+		downloads: 991822
+	},
+	{
+		name: "pulumi-docker",
+		downloads: 991249
+	},
+	{
+		name: "tencentcloud-sdk-python-wsa",
+		downloads: 991153
+	},
+	{
+		name: "adbutils",
+		downloads: 990938
+	},
+	{
+		name: "typing-utils",
+		downloads: 990872
+	},
+	{
+		name: "types-enum34",
+		downloads: 990568
+	},
+	{
+		name: "nvidia-cuda-cupti-cu11",
+		downloads: 989808
+	},
+	{
+		name: "dj-rest-auth",
+		downloads: 989677
+	},
+	{
+		name: "pytest-regressions",
+		downloads: 989591
+	},
+	{
+		name: "python-redis-lock",
+		downloads: 989247
+	},
+	{
+		name: "source-distribution",
+		downloads: 989047
+	},
+	{
+		name: "morecantile",
+		downloads: 988352
+	},
+	{
+		name: "rosbags",
+		downloads: 987385
+	},
+	{
+		name: "cartesia",
+		downloads: 986815
+	},
+	{
+		name: "ytsaurus-yson",
+		downloads: 986693
+	},
+	{
+		name: "idf-component-manager",
+		downloads: 984141
+	},
+	{
+		name: "pymavlink",
+		downloads: 983691
+	},
+	{
+		name: "microsoft-teams-api",
+		downloads: 982942
+	},
+	{
+		name: "cerebras-cloud-sdk",
+		downloads: 982811
+	},
+	{
+		name: "django-colorfield",
+		downloads: 982805
+	},
+	{
+		name: "cython-lint",
+		downloads: 982675
+	},
+	{
+		name: "prefect-github",
+		downloads: 982628
+	},
+	{
+		name: "lpips",
+		downloads: 981575
+	},
+	{
+		name: "datacontract-cli",
+		downloads: 980932
+	},
+	{
+		name: "nvidia-nvtx-cu11",
+		downloads: 980588
+	},
+	{
+		name: "kaggle",
+		downloads: 980505
+	},
+	{
+		name: "annoy",
+		downloads: 980435
+	},
+	{
+		name: "darkdetect",
+		downloads: 980329
+	},
+	{
+		name: "azure-containerregistry",
+		downloads: 978731
+	},
+	{
+		name: "exifread",
+		downloads: 978210
+	},
+	{
+		name: "ta",
+		downloads: 977455
+	},
+	{
+		name: "jinja2-cli",
+		downloads: 977407
+	},
+	{
+		name: "types-tensorflow",
+		downloads: 976803
+	},
+	{
+		name: "uncurl",
+		downloads: 976612
+	},
+	{
+		name: "standard-imghdr",
+		downloads: 975830
+	},
+	{
+		name: "splitio-client",
+		downloads: 975530
+	},
+	{
+		name: "mcpylib",
+		downloads: 975304
+	},
+	{
+		name: "rumdl",
+		downloads: 975277
+	},
+	{
+		name: "directsearch",
+		downloads: 974778
+	},
+	{
+		name: "ntlm-auth",
+		downloads: 974043
+	},
+	{
+		name: "oslo-serialization",
+		downloads: 973978
+	},
+	{
+		name: "nvidia-nccl-cu11",
+		downloads: 973409
+	},
+	{
+		name: "openinference-instrumentation-litellm",
+		downloads: 973061
+	},
+	{
+		name: "open-data-contract-standard",
+		downloads: 972181
+	},
+	{
+		name: "isolate",
+		downloads: 969439
+	},
+	{
+		name: "fastapi-utils",
+		downloads: 968715
+	},
+	{
+		name: "bson",
+		downloads: 968664
+	},
+	{
+		name: "lintrunner-adapters",
+		downloads: 968574
+	},
+	{
+		name: "tentaclio",
+		downloads: 968461
+	},
+	{
+		name: "python-memcached",
+		downloads: 967927
+	},
+	{
+		name: "sox",
+		downloads: 967049
+	},
+	{
+		name: "pymongo-search-utils",
+		downloads: 966631
+	},
+	{
+		name: "apache-airflow-providers-airbyte",
+		downloads: 966014
+	},
+	{
+		name: "artifacts-keyring",
+		downloads: 965689
+	},
+	{
+		name: "python-quickbooks",
+		downloads: 964860
+	},
+	{
+		name: "meilisearch",
+		downloads: 964075
+	},
+	{
+		name: "httpx-auth",
+		downloads: 962572
+	},
+	{
+		name: "rioxarray",
+		downloads: 962043
+	},
+	{
+		name: "protobuf-py-pure",
+		downloads: 961861
+	},
+	{
+		name: "neptune-api",
+		downloads: 960958
+	},
+	{
+		name: "orloge",
+		downloads: 960462
+	},
+	{
+		name: "pymeta3",
+		downloads: 960398
+	},
+	{
+		name: "gspread-formatting",
+		downloads: 960146
+	},
+	{
+		name: "cpsat-logutils",
+		downloads: 959560
+	},
+	{
+		name: "rfc3339",
+		downloads: 957618
+	},
+	{
+		name: "isolate-proto",
+		downloads: 957265
+	},
+	{
+		name: "chronos-forecasting",
+		downloads: 956317
+	},
+	{
+		name: "awesomeversion",
+		downloads: 956268
+	},
+	{
+		name: "pylibjpeg-rle",
+		downloads: 956184
+	},
+	{
+		name: "pony",
+		downloads: 956160
+	},
+	{
+		name: "mcp-server-fetch",
+		downloads: 956019
+	},
+	{
+		name: "google-auth-stubs",
+		downloads: 955788
+	},
+	{
+		name: "art",
+		downloads: 955735
+	},
+	{
+		name: "moocore",
+		downloads: 954881
+	},
+	{
+		name: "semantic-link-labs",
+		downloads: 954313
+	},
+	{
+		name: "rlpycairo",
+		downloads: 954101
+	},
+	{
+		name: "mypy-boto3-firehose",
+		downloads: 953227
+	},
+	{
+		name: "uproot",
+		downloads: 952415
+	},
+	{
+		name: "django-pg-migration-tools",
+		downloads: 952212
+	},
+	{
+		name: "lakefs-sdk",
+		downloads: 951521
+	},
+	{
+		name: "tentaclio-s3",
+		downloads: 951348
+	},
+	{
+		name: "gviz-api",
+		downloads: 950055
+	},
+	{
+		name: "delta-sharing",
+		downloads: 948757
+	},
+	{
+		name: "troposphere",
+		downloads: 948612
+	},
+	{
+		name: "hdf5plugin",
+		downloads: 947849
+	},
+	{
+		name: "flasgger",
+		downloads: 947429
+	},
+	{
+		name: "firecrawl",
+		downloads: 947056
+	},
+	{
+		name: "grafana-foundation-sdk",
+		downloads: 946785
+	},
+	{
+		name: "plotly-express",
+		downloads: 946336
+	},
+	{
+		name: "nbqa",
+		downloads: 946079
+	},
+	{
+		name: "cfgraph",
+		downloads: 945810
+	},
+	{
+		name: "pystoi",
+		downloads: 944637
+	},
+	{
+		name: "flake8-comprehensions",
+		downloads: 944481
+	},
+	{
+		name: "parsley",
+		downloads: 944415
+	},
+	{
+		name: "nbsphinx",
+		downloads: 944367
+	},
+	{
+		name: "neptune-fetcher",
+		downloads: 943967
+	},
+	{
+		name: "gurobipy",
+		downloads: 943552
+	},
+	{
+		name: "numpy-quaternion",
+		downloads: 943506
+	},
+	{
+		name: "reportportal-client",
+		downloads: 943111
+	},
+	{
+		name: "aioapns",
+		downloads: 942283
+	},
+	{
+		name: "rpmfile",
+		downloads: 942188
+	},
+	{
+		name: "flyteidl",
+		downloads: 941313
+	},
+	{
+		name: "types-pyserial",
+		downloads: 940062
+	},
+	{
+		name: "types-futures",
+		downloads: 939692
+	},
+	{
+		name: "lightkube-models",
+		downloads: 939378
+	},
+	{
+		name: "patool",
+		downloads: 939272
+	},
+	{
+		name: "itables",
+		downloads: 937671
+	},
+	{
+		name: "apache-airflow-providers-datadog",
+		downloads: 937638
+	},
+	{
+		name: "objgraph",
+		downloads: 937241
+	},
+	{
+		name: "knockapi",
+		downloads: 935467
+	},
+	{
+		name: "deepseek-recipe",
+		downloads: 934510
+	},
+	{
+		name: "insightface",
+		downloads: 933937
+	},
+	{
+		name: "petname",
+		downloads: 933190
+	},
+	{
+		name: "quickjs-rs",
+		downloads: 933127
+	},
+	{
+		name: "mleap",
+		downloads: 933043
+	},
+	{
+		name: "django-rest-knox",
+		downloads: 931387
+	},
+	{
+		name: "frictionless",
+		downloads: 931312
+	},
+	{
+		name: "wheel-stub",
+		downloads: 931139
+	},
+	{
+		name: "rollbar",
+		downloads: 931005
+	},
+	{
+		name: "ngrok",
+		downloads: 930999
+	},
+	{
+		name: "inversion",
+		downloads: 930417
+	},
+	{
+		name: "asyncio-atexit",
+		downloads: 930411
+	},
+	{
+		name: "mjml-python",
+		downloads: 929711
+	},
+	{
+		name: "taskcluster",
+		downloads: 929325
+	},
+	{
+		name: "torchdiffeq",
+		downloads: 928986
+	},
+	{
+		name: "bleak-retry-connector",
+		downloads: 925977
+	},
+	{
+		name: "gym",
+		downloads: 925273
+	},
+	{
+		name: "tensorflow-addons",
+		downloads: 924821
+	},
+	{
+		name: "cityhash",
+		downloads: 923390
+	},
+	{
+		name: "nvidia-mathdx",
+		downloads: 920404
+	},
+	{
+		name: "bgutil-ytdlp-pot-provider",
+		downloads: 920236
+	},
+	{
+		name: "kconfiglib",
+		downloads: 920217
+	},
+	{
+		name: "mypy-boto3-s3control",
+		downloads: 919180
+	},
+	{
+		name: "buildkite-test-collector",
+		downloads: 918656
+	},
+	{
+		name: "reporters-db",
+		downloads: 918536
+	},
+	{
+		name: "libarchive-c",
+		downloads: 917996
+	},
+	{
+		name: "stix2",
+		downloads: 917765
+	},
+	{
+		name: "prefect-gcp",
+		downloads: 916477
+	},
+	{
+		name: "spacy-pkuseg",
+		downloads: 916117
+	},
+	{
+		name: "pyhwp",
+		downloads: 915911
+	},
+	{
+		name: "graphiti-core",
+		downloads: 915137
+	},
+	{
+		name: "azure-eventhub-checkpointstoreblob",
+		downloads: 914528
+	},
+	{
+		name: "azure-schemaregistry",
+		downloads: 914511
+	},
+	{
+		name: "django-rq",
+		downloads: 914187
+	},
+	{
+		name: "coreapi",
+		downloads: 914164
+	},
+	{
+		name: "pylev",
+		downloads: 914010
+	},
+	{
+		name: "mongo-orchestration",
+		downloads: 911939
+	},
+	{
+		name: "smithy-core",
+		downloads: 911109
+	},
+	{
+		name: "trafaret",
+		downloads: 910028
+	},
+	{
+		name: "bluetooth-adapters",
+		downloads: 909827
+	},
+	{
+		name: "dvc-s3",
+		downloads: 909029
+	},
+	{
+		name: "atlassian-jwt-auth",
+		downloads: 908917
+	},
+	{
+		name: "textual-serve",
+		downloads: 907976
+	},
+	{
+		name: "usearch",
+		downloads: 907858
+	},
+	{
+		name: "gpytorch",
+		downloads: 907800
+	},
+	{
+		name: "mysql-connector",
+		downloads: 907766
+	},
+	{
+		name: "pyvisa-py",
+		downloads: 907346
+	},
+	{
+		name: "pympp",
+		downloads: 906278
+	},
+	{
+		name: "python-chess",
+		downloads: 906162
+	},
+	{
+		name: "wurlitzer",
+		downloads: 905534
+	},
+	{
+		name: "aiooui",
+		downloads: 905413
+	},
+	{
+		name: "unclecode-litellm",
+		downloads: 904715
+	},
+	{
+		name: "skia-pathops",
+		downloads: 904059
+	},
+	{
+		name: "aws-sdk-signers",
+		downloads: 903688
+	},
+	{
+		name: "quadprog",
+		downloads: 903006
+	},
+	{
+		name: "multiurl",
+		downloads: 902962
+	},
+	{
+		name: "webdavclient3",
+		downloads: 902426
+	},
+	{
+		name: "lightkube",
+		downloads: 902099
+	},
+	{
+		name: "linear-operator",
+		downloads: 901144
+	},
+	{
+		name: "currency-symbols",
+		downloads: 901001
+	},
+	{
+		name: "cmeel-tinyxml2",
+		downloads: 900729
+	},
+	{
+		name: "tensorflow-probability",
+		downloads: 900051
+	},
+	{
+		name: "pycdlib",
+		downloads: 899790
+	},
+	{
+		name: "pythainlp",
+		downloads: 899421
+	},
+	{
+		name: "intel-openmp",
+		downloads: 899342
+	},
+	{
+		name: "pulumi-cloudflare",
+		downloads: 899251
+	},
+	{
+		name: "pybytebuffer",
+		downloads: 899088
+	},
+	{
+		name: "smithy-http",
+		downloads: 898368
+	},
+	{
+		name: "mwparserfromhell",
+		downloads: 898356
+	},
+	{
+		name: "tracerite",
+		downloads: 898327
+	},
+	{
+		name: "cmake-parser",
+		downloads: 898164
+	},
+	{
+		name: "datacontract-specification",
+		downloads: 898084
+	},
+	{
+		name: "pyfarmhash",
+		downloads: 897922
+	},
+	{
+		name: "langid",
+		downloads: 897823
+	},
+	{
+		name: "virtualenv-clone",
+		downloads: 897804
+	},
+	{
+		name: "esp-idf-size",
+		downloads: 897623
+	},
+	{
+		name: "cem",
+		downloads: 897544
+	},
+	{
+		name: "johnnydep",
+		downloads: 897424
+	},
+	{
+		name: "psmpy",
+		downloads: 897293
+	},
+	{
+		name: "esp-coredump",
+		downloads: 897249
+	},
+	{
+		name: "query-cache-common",
+		downloads: 897008
+	},
+	{
+		name: "smithy-aws-core",
+		downloads: 896944
+	},
+	{
+		name: "types-jmespath",
+		downloads: 896726
+	},
+	{
+		name: "html5tagger",
+		downloads: 896639
+	},
+	{
+		name: "pyspark-huggingface",
+		downloads: 896574
+	},
+	{
+		name: "jsonpath-rw",
+		downloads: 896335
+	},
+	{
+		name: "arviz-stats",
+		downloads: 896039
+	},
+	{
+		name: "query-cache-protobuf",
+		downloads: 895788
+	},
+	{
+		name: "wimpy",
+		downloads: 895604
+	},
+	{
+		name: "causallib",
+		downloads: 894997
+	},
+	{
+		name: "taskcluster-urls",
+		downloads: 894871
+	},
+	{
+		name: "looptime",
+		downloads: 894573
+	},
+	{
+		name: "pyshark",
+		downloads: 894486
+	},
+	{
+		name: "breathe",
+		downloads: 894202
+	},
+	{
+		name: "vortex-data",
+		downloads: 893834
+	},
+	{
+		name: "livekit-plugins-anthropic",
+		downloads: 893174
+	},
+	{
+		name: "mkdocs-mermaid2-plugin",
+		downloads: 892804
+	},
+	{
+		name: "match",
+		downloads: 891917
+	},
+	{
+		name: "usb-devices",
+		downloads: 891829
+	},
+	{
+		name: "mkdocs-awesome-pages-plugin",
+		downloads: 891811
+	},
+	{
+		name: "coreschema",
+		downloads: 890720
+	},
+	{
+		name: "smithy-json",
+		downloads: 890560
+	},
+	{
+		name: "ping3",
+		downloads: 890013
+	},
+	{
+		name: "django-pghistory",
+		downloads: 889831
+	},
+	{
+		name: "codewords-client",
+		downloads: 889695
+	},
+	{
+		name: "azureml-featurestore",
+		downloads: 889517
+	},
+	{
+		name: "jdk4py",
+		downloads: 889247
+	},
+	{
+		name: "django-cte",
+		downloads: 888496
+	},
+	{
+		name: "jplephem",
+		downloads: 888413
+	},
+	{
+		name: "transforms3d",
+		downloads: 887298
+	},
+	{
+		name: "pytest-timestamper",
+		downloads: 886937
+	},
+	{
+		name: "fast-diff-match-patch",
+		downloads: 886912
+	},
+	{
+		name: "gpustat",
+		downloads: 886865
+	},
+	{
+		name: "pytest-cases",
+		downloads: 886276
+	},
+	{
+		name: "aspose-email-foss",
+		downloads: 885079
+	},
+	{
+		name: "proclimits",
+		downloads: 884983
+	},
+	{
+		name: "requests-kerberos",
+		downloads: 884810
+	},
+	{
+		name: "types-boto3-kms",
+		downloads: 884620
+	},
+	{
+		name: "codeguru-profiler-agent",
+		downloads: 884483
+	},
+	{
+		name: "ua-generator",
+		downloads: 883771
+	},
+	{
+		name: "mecab-python3",
+		downloads: 883751
+	},
+	{
+		name: "locust-cloud",
+		downloads: 883025
+	},
+	{
+		name: "apache-airflow-providers-apache-kafka",
+		downloads: 882858
+	},
+	{
+		name: "sagemaker-train",
+		downloads: 882008
+	},
+	{
+		name: "clang-tidy",
+		downloads: 881963
+	},
+	{
+		name: "tensorlake",
+		downloads: 881802
+	},
+	{
+		name: "session-info",
+		downloads: 881785
+	},
+	{
+		name: "swagger-spec-validator",
+		downloads: 881755
+	},
+	{
+		name: "sphinx-argparse",
+		downloads: 881355
+	},
+	{
+		name: "uart-devices",
+		downloads: 881349
+	},
+	{
+		name: "tesserocr",
+		downloads: 881338
+	},
+	{
+		name: "pycrdt-websocket",
+		downloads: 881173
+	},
+	{
+		name: "stable-baselines3",
+		downloads: 880947
+	},
+	{
+		name: "rotary-embedding-torch",
+		downloads: 880451
+	},
+	{
+		name: "pierre-storage",
+		downloads: 879970
+	},
+	{
+		name: "nuitka",
+		downloads: 879761
+	},
+	{
+		name: "lakefs",
+		downloads: 879003
+	},
+	{
+		name: "pluginbase",
+		downloads: 878972
+	},
+	{
+		name: "pywinctl",
+		downloads: 878704
+	},
+	{
+		name: "pymonctl",
+		downloads: 878633
+	},
+	{
+		name: "fnv-hash-fast",
+		downloads: 878450
+	},
+	{
+		name: "cpplint",
+		downloads: 878366
+	},
+	{
+		name: "inspect-swe",
+		downloads: 878282
+	},
+	{
+		name: "pywinbox",
+		downloads: 878143
+	},
+	{
+		name: "ps-mem",
+		downloads: 877343
+	},
+	{
+		name: "stanza",
+		downloads: 876800
+	},
+	{
+		name: "uptime-kuma-api",
+		downloads: 876270
+	},
+	{
+		name: "python-subunit",
+		downloads: 876048
+	},
+	{
+		name: "langchain-tavily",
+		downloads: 875644
+	},
+	{
+		name: "slugid",
+		downloads: 874506
+	},
+	{
+		name: "pytest-freezegun",
+		downloads: 874464
+	},
+	{
+		name: "opentracing",
+		downloads: 873913
+	},
+	{
+		name: "aiohttp-sse",
+		downloads: 873508
+	},
+	{
+		name: "uiautomator2",
+		downloads: 872199
+	},
+	{
+		name: "isoweek",
+		downloads: 872143
+	},
+	{
+		name: "django-coverage-plugin",
+		downloads: 872046
+	},
+	{
+		name: "aws-cryptographic-material-providers",
+		downloads: 871489
+	},
+	{
+		name: "coacd",
+		downloads: 871231
+	},
+	{
+		name: "mkdocs-techdocs-core",
+		downloads: 871140
+	},
+	{
+		name: "cfgrib",
+		downloads: 870531
+	},
+	{
+		name: "ephemeral-port-reserve",
+		downloads: 870505
+	},
+	{
+		name: "sagemaker-serve",
+		downloads: 870362
+	},
+	{
+		name: "aws-cryptography-internal-dynamodb",
+		downloads: 870236
+	},
+	{
+		name: "smg-grpc-proto",
+		downloads: 870071
+	},
+	{
+		name: "obspy",
+		downloads: 870010
+	},
+	{
+		name: "aws-cryptography-internal-kms",
+		downloads: 869627
+	},
+	{
+		name: "aws-cryptography-internal-standard-library",
+		downloads: 869244
+	},
+	{
+		name: "aws-cryptography-internal-primitives",
+		downloads: 869156
+	},
+	{
+		name: "pubchempy",
+		downloads: 869156
+	},
+	{
+		name: "milvus-lite",
+		downloads: 868671
+	},
+	{
+		name: "seleniumbase",
+		downloads: 868282
+	},
+	{
+		name: "zen-engine",
+		downloads: 868047
+	},
+	{
+		name: "google-cloud-error-reporting",
+		downloads: 867871
+	},
+	{
+		name: "google-geo-type",
+		downloads: 867751
+	},
+	{
+		name: "dukpy",
+		downloads: 867691
+	},
+	{
+		name: "courts-db",
+		downloads: 867474
+	},
+	{
+		name: "omnibase-spi",
+		downloads: 867426
+	},
+	{
+		name: "langchain-huggingface",
+		downloads: 866937
+	},
+	{
+		name: "llama-index-indices-managed-llama-cloud",
+		downloads: 866755
+	},
+	{
+		name: "langmem",
+		downloads: 866537
+	},
+	{
+		name: "esp-idf-kconfig",
+		downloads: 866490
+	},
+	{
+		name: "pybind11-stubgen",
+		downloads: 866208
+	},
+	{
+		name: "sagemaker-mlops",
+		downloads: 864459
+	},
+	{
+		name: "sqlite-anyio",
+		downloads: 863297
+	},
+	{
+		name: "domdf-python-tools",
+		downloads: 863116
+	},
+	{
+		name: "traceback2",
+		downloads: 862584
+	},
+	{
+		name: "xlutils",
+		downloads: 862261
+	},
+	{
+		name: "requests-unixsocket2",
+		downloads: 861992
+	},
+	{
+		name: "linecache2",
+		downloads: 861954
+	},
+	{
+		name: "openinference-instrumentation-google-adk",
+		downloads: 861875
+	},
+	{
+		name: "langchain-quickjs",
+		downloads: 861789
+	},
+	{
+		name: "corner",
+		downloads: 861493
+	},
+	{
+		name: "alembic-autogenerate-enums",
+		downloads: 860890
+	},
+	{
+		name: "mypy-boto3-codepipeline",
+		downloads: 860548
+	},
+	{
+		name: "hass-nabucasa",
+		downloads: 860133
+	},
+	{
+		name: "sphinx-book-theme",
+		downloads: 858479
+	},
+	{
+		name: "gender-guesser",
+		downloads: 857555
+	},
+	{
+		name: "evidently",
+		downloads: 857254
+	},
+	{
+		name: "pytrec-eval-terrier",
+		downloads: 856956
+	},
+	{
+		name: "barcodenumber",
+		downloads: 856389
+	},
+	{
+		name: "django-zeal",
+		downloads: 854924
+	},
+	{
+		name: "cursor-sdk",
+		downloads: 854622
+	},
+	{
+		name: "ewmhlib",
+		downloads: 854224
+	},
+	{
+		name: "timesfm",
+		downloads: 853533
+	},
+	{
+		name: "remote-pdb",
+		downloads: 852766
+	},
+	{
+		name: "cashews",
+		downloads: 852731
+	},
+	{
+		name: "solana",
+		downloads: 852706
+	},
+	{
+		name: "pymsalruntime",
+		downloads: 852654
+	},
+	{
+		name: "mypy-boto3-cloudtrail",
+		downloads: 852313
+	},
+	{
+		name: "pygame-ce",
+		downloads: 852082
+	},
+	{
+		name: "ncclient",
+		downloads: 852045
+	},
+	{
+		name: "fluids",
+		downloads: 851838
+	},
+	{
+		name: "eyecite",
+		downloads: 850991
+	},
+	{
+		name: "pyannoteai-sdk",
+		downloads: 850530
+	},
+	{
+		name: "google-cloud-tpu",
+		downloads: 850353
+	},
+	{
+		name: "pycapnp",
+		downloads: 849713
+	},
+	{
+		name: "python-pcapng",
+		downloads: 849554
+	},
+	{
+		name: "posix-ipc",
+		downloads: 848743
+	},
+	{
+		name: "razorpay",
+		downloads: 848707
+	},
+	{
+		name: "nicknames",
+		downloads: 847631
+	},
+	{
+		name: "python-flint",
+		downloads: 847532
+	},
+	{
+		name: "tuspyserver",
+		downloads: 847475
+	},
+	{
+		name: "dapr",
+		downloads: 846752
+	},
+	{
+		name: "ulid-transform",
+		downloads: 846061
+	},
+	{
+		name: "lkml",
+		downloads: 844458
+	},
+	{
+		name: "selenium-stealth",
+		downloads: 844436
+	},
+	{
+		name: "mkdocs-include-markdown-plugin",
+		downloads: 844402
+	},
+	{
+		name: "google-cloud-dialogflow-cx",
+		downloads: 844362
+	},
+	{
+		name: "alibabacloud-gateway-dingtalk",
+		downloads: 844349
+	},
+	{
+		name: "jupyter-ydoc",
+		downloads: 842797
+	},
+	{
+		name: "json-e",
+		downloads: 840402
+	},
+	{
+		name: "marin-iris-native",
+		downloads: 839983
+	},
+	{
+		name: "django-browser-reload",
+		downloads: 838275
+	},
+	{
+		name: "jsonmerge",
+		downloads: 838198
+	},
+	{
+		name: "libusb1",
+		downloads: 837548
+	},
+	{
+		name: "boto3-stubs-full",
+		downloads: 837484
+	},
+	{
+		name: "sqllineage",
+		downloads: 837462
+	},
+	{
+		name: "pytest-clarity",
+		downloads: 836832
+	},
+	{
+		name: "databricks-labs-remorph",
+		downloads: 836288
+	},
+	{
+		name: "pydeseq2",
+		downloads: 835563
+	},
+	{
+		name: "dafnyruntimepython",
+		downloads: 834959
+	},
+	{
+		name: "pycarlo",
+		downloads: 834923
+	},
+	{
+		name: "xformers",
+		downloads: 834604
+	},
+	{
+		name: "mkdocs-minify-plugin",
+		downloads: 834349
+	},
+	{
+		name: "logzero",
+		downloads: 834180
+	},
+	{
+		name: "envyaml",
+		downloads: 834035
+	},
+	{
+		name: "pdf-inspector",
+		downloads: 833811
+	},
+	{
+		name: "langchain-fireworks",
+		downloads: 832781
+	},
+	{
+		name: "arize-phoenix-evals",
+		downloads: 832618
+	},
+	{
+		name: "draftjs-exporter",
+		downloads: 832227
+	},
+	{
+		name: "publish-event-sns",
+		downloads: 832178
+	},
+	{
+		name: "liger-kernel",
+		downloads: 831561
+	},
+	{
+		name: "mypy-boto3-sagemaker",
+		downloads: 831097
+	},
+	{
+		name: "home-assistant-bluetooth",
+		downloads: 830267
+	},
+	{
+		name: "azure-mgmt-hybridcompute",
+		downloads: 829761
+	},
+	{
+		name: "awscurl",
+		downloads: 829675
+	},
+	{
+		name: "bluetooth-auto-recovery",
+		downloads: 828999
+	},
+	{
+		name: "matrix-nio",
+		downloads: 828816
+	},
+	{
+		name: "openapi-schema-pydantic",
+		downloads: 827915
+	},
+	{
+		name: "rbloom",
+		downloads: 827627
+	},
+	{
+		name: "ringcentral",
+		downloads: 826754
+	},
+	{
+		name: "libpass",
+		downloads: 826468
+	},
+	{
+		name: "python-logstash",
+		downloads: 825625
+	},
+	{
+		name: "langchain-cohere",
+		downloads: 825607
+	},
+	{
+		name: "django-autocomplete-light",
+		downloads: 825309
+	},
+	{
+		name: "cons",
+		downloads: 823417
+	},
+	{
+		name: "aioconsole",
+		downloads: 822797
+	},
+	{
+		name: "etuples",
+		downloads: 822720
+	},
+	{
+		name: "cmarkgfm",
+		downloads: 822387
+	},
+	{
+		name: "minikanren",
+		downloads: 822050
+	},
+	{
+		name: "pypsrp",
+		downloads: 821722
+	},
+	{
+		name: "mgrs",
+		downloads: 821696
+	},
+	{
+		name: "yourdfpy",
+		downloads: 821587
+	},
+	{
+		name: "langchain-chroma",
+		downloads: 821300
+	},
+	{
+		name: "airbyte-cdk",
+		downloads: 820794
+	},
+	{
+		name: "htmltools",
+		downloads: 819811
+	},
+	{
+		name: "logical-unification",
+		downloads: 818207
+	},
+	{
+		name: "openapi-generator-cli",
+		downloads: 817736
+	},
+	{
+		name: "mypy-boto3-apigatewayv2",
+		downloads: 817146
+	},
+	{
+		name: "securetar",
+		downloads: 816940
+	},
+	{
+		name: "smithy-aws-event-stream",
+		downloads: 816656
+	},
+	{
+		name: "whisper-normalizer",
+		downloads: 816603
+	},
+	{
+		name: "torch-memory-saver",
+		downloads: 816357
+	},
+	{
+		name: "airbyte-api",
+		downloads: 815891
+	},
+	{
+		name: "snitun",
+		downloads: 815742
+	},
+	{
+		name: "crypto",
+		downloads: 815292
+	},
+	{
+		name: "pyexcel",
+		downloads: 815127
+	},
+	{
+		name: "sparkdantic",
+		downloads: 814675
+	},
+	{
+		name: "pytelegrambotapi",
+		downloads: 814358
+	},
+	{
+		name: "timeago",
+		downloads: 813340
+	},
+	{
+		name: "htmlmin",
+		downloads: 813254
+	},
+	{
+		name: "btsocket",
+		downloads: 813022
+	},
+	{
+		name: "pyactiveresource",
+		downloads: 812216
+	},
+	{
+		name: "wandb-workspaces",
+		downloads: 811755
+	},
+	{
+		name: "python-gdcm",
+		downloads: 811330
+	},
+	{
+		name: "unsloth-zoo",
+		downloads: 811285
+	},
+	{
+		name: "pydantic-collections",
+		downloads: 810830
+	},
+	{
+		name: "pynose",
+		downloads: 810449
+	},
+	{
+		name: "surt",
+		downloads: 809451
+	},
+	{
+		name: "pyexiftool",
+		downloads: 809186
+	},
+	{
+		name: "numkong",
+		downloads: 809059
+	},
+	{
+		name: "fastapi-mail",
+		downloads: 808782
+	},
+	{
+		name: "atomicwrites-homeassistant",
+		downloads: 808256
+	},
+	{
+		name: "rawpy",
+		downloads: 808233
+	},
+	{
+		name: "hmsclient",
+		downloads: 807962
+	},
+	{
+		name: "coal",
+		downloads: 807295
+	},
+	{
+		name: "scons",
+		downloads: 807238
+	},
+	{
+		name: "pyleak",
+		downloads: 806887
+	},
+	{
+		name: "python-keystoneclient",
+		downloads: 806816
+	},
+	{
+		name: "aws-durable-execution-sdk-python",
+		downloads: 806609
+	},
+	{
+		name: "django-money",
+		downloads: 806400
+	},
+	{
+		name: "ibm-platform-services",
+		downloads: 806331
+	},
+	{
+		name: "emails",
+		downloads: 806103
+	},
+	{
+		name: "cmaes",
+		downloads: 805771
+	},
+	{
+		name: "xdoctest",
+		downloads: 804877
+	},
+	{
+		name: "flask-graphql",
+		downloads: 804117
+	},
+	{
+		name: "mypy-boto3-elasticache",
+		downloads: 803910
+	},
+	{
+		name: "graphql-server-core",
+		downloads: 802629
+	},
+	{
+		name: "mnemonic",
+		downloads: 802534
+	},
+	{
+		name: "catkin-pkg",
+		downloads: 802448
+	},
+	{
+		name: "paste",
+		downloads: 801725
+	},
+	{
+		name: "unsloth",
+		downloads: 801440
+	},
+	{
+		name: "azure-ai-textanalytics",
+		downloads: 801403
+	},
+	{
+		name: "shopifyapi",
+		downloads: 800705
+	},
+	{
+		name: "microsoft-agents-hosting-fastapi",
+		downloads: 800613
+	},
+	{
+		name: "pyric",
+		downloads: 800604
+	},
+	{
+		name: "aiozoneinfo",
+		downloads: 799810
+	},
+	{
+		name: "tensorflow-hub",
+		downloads: 798933
+	},
+	{
+		name: "nautilus-trader",
+		downloads: 798493
+	},
+	{
+		name: "pretty-midi",
+		downloads: 797430
+	},
+	{
+		name: "browser-act-cli",
+		downloads: 796524
+	},
+	{
+		name: "pyjwt-key-fetcher",
+		downloads: 796456
+	},
+	{
+		name: "libpff-python",
+		downloads: 796083
+	},
+	{
+		name: "archspec",
+		downloads: 795534
+	},
+	{
+		name: "fastrlock",
+		downloads: 795138
+	},
+	{
+		name: "fixit",
+		downloads: 795060
+	},
+	{
+		name: "rleveldb",
+		downloads: 794333
+	},
+	{
+		name: "codetiming",
+		downloads: 794163
+	},
+	{
+		name: "intel-cmplr-lib-ur",
+		downloads: 794126
+	},
+	{
+		name: "aiohttp-asyncmdnsresolver",
+		downloads: 793786
+	},
+	{
+		name: "jaraco-collections",
+		downloads: 793704
+	},
+	{
+		name: "dbt-trino",
+		downloads: 793507
+	},
+	{
+		name: "sharepy",
+		downloads: 793184
+	},
+	{
+		name: "pymeshlab",
+		downloads: 793160
+	},
+	{
+		name: "numpy-stl",
+		downloads: 791645
+	},
+	{
+		name: "truthound",
+		downloads: 791530
+	},
+	{
+		name: "pulumi-awsx",
+		downloads: 791256
+	},
+	{
+		name: "mypy-boto3-redshift-data",
+		downloads: 790224
+	},
+	{
+		name: "pytest-shared-session-scope",
+		downloads: 789813
+	},
+	{
+		name: "pgqueuer",
+		downloads: 789036
+	},
+	{
+		name: "py-consul",
+		downloads: 788193
+	},
+	{
+		name: "tempora",
+		downloads: 787019
+	},
+	{
+		name: "pytest-reportportal",
+		downloads: 785995
+	},
+	{
+		name: "flake8-print",
+		downloads: 784809
+	},
+	{
+		name: "idna-ssl",
+		downloads: 784796
+	},
+	{
+		name: "pre-commit-uv",
+		downloads: 784725
+	},
+	{
+		name: "mail-parser-reply",
+		downloads: 784386
+	},
+	{
+		name: "ruamel-yaml-jinja2",
+		downloads: 784133
+	},
+	{
+		name: "aspose-words",
+		downloads: 783719
+	},
+	{
+		name: "codecov-cli",
+		downloads: 782244
+	},
+	{
+		name: "googlesearch-python",
+		downloads: 782224
+	},
+	{
+		name: "indic-numtowords",
+		downloads: 782209
+	},
+	{
+		name: "raven",
+		downloads: 782150
+	},
+	{
+		name: "stytch",
+		downloads: 781734
+	},
+	{
+		name: "partialjson",
+		downloads: 781480
+	},
+	{
+		name: "llama-index-readers-llama-parse",
+		downloads: 781151
+	},
+	{
+		name: "pycrdt-store",
+		downloads: 780929
+	},
+	{
+		name: "test-results-parser",
+		downloads: 780029
+	},
+	{
+		name: "marin-dupekit-native",
+		downloads: 779978
+	},
+	{
+		name: "scim2-models",
+		downloads: 779467
+	},
+	{
+		name: "httpie",
+		downloads: 778973
+	},
+	{
+		name: "httpx-oauth",
+		downloads: 777845
+	},
+	{
+		name: "psutil-home-assistant",
+		downloads: 777223
+	},
+	{
+		name: "cachetools-async",
+		downloads: 777127
+	},
+	{
+		name: "psycopg2-pool",
+		downloads: 776986
+	},
+	{
+		name: "axiom-py",
+		downloads: 776740
+	},
+	{
+		name: "pyecharts",
+		downloads: 776203
+	},
+	{
+		name: "bashkit",
+		downloads: 775715
+	},
+	{
+		name: "awscli-local",
+		downloads: 775522
+	},
+	{
+		name: "python-mimeparse",
+		downloads: 775316
+	},
+	{
+		name: "pandas-flavor",
+		downloads: 774578
+	},
+	{
+		name: "wikipedia",
+		downloads: 774535
+	},
+	{
+		name: "smg-grpc-servicer",
+		downloads: 774179
+	},
+	{
+		name: "empy",
+		downloads: 774012
+	},
+	{
+		name: "pyjsparser",
+		downloads: 773999
+	},
+	{
+		name: "mypy-boto3-resourcegroupstaggingapi",
+		downloads: 773684
+	},
+	{
+		name: "logzio-python-handler",
+		downloads: 773395
+	},
+	{
+		name: "git-remote-s3",
+		downloads: 773376
+	},
+	{
+		name: "libcoal",
+		downloads: 773204
+	},
+	{
+		name: "webrtc-models",
+		downloads: 772640
+	},
+	{
+		name: "apache-libcloud",
+		downloads: 772383
+	},
+	{
+		name: "xopen",
+		downloads: 772343
+	},
+	{
+		name: "adrf",
+		downloads: 772030
+	},
+	{
+		name: "mypy-boto3-mq",
+		downloads: 771701
+	},
+	{
+		name: "amqpstorm",
+		downloads: 771397
+	},
+	{
+		name: "mypy-boto3-scheduler",
+		downloads: 770880
+	},
+	{
+		name: "ipaddr",
+		downloads: 770772
+	},
+	{
+		name: "checkdigit",
+		downloads: 770450
+	},
+	{
+		name: "betterproto2",
+		downloads: 770382
+	},
+	{
+		name: "django-tasks",
+		downloads: 770286
+	},
+	{
+		name: "markdown-graphviz-inline",
+		downloads: 768635
+	},
+	{
+		name: "langchain-openrouter",
+		downloads: 767888
+	},
+	{
+		name: "pypiwin32",
+		downloads: 767742
+	},
+	{
+		name: "winrt-windows-applicationmodel",
+		downloads: 767489
+	},
+	{
+		name: "structlog-gcp",
+		downloads: 767269
+	},
+	{
+		name: "xlwings",
+		downloads: 767227
+	},
+	{
+		name: "types-aiobotocore-kms",
+		downloads: 766796
+	},
+	{
+		name: "djangorestframework-camel-case",
+		downloads: 766775
+	},
+	{
+		name: "pygelf",
+		downloads: 766610
+	},
+	{
+		name: "countryinfo",
+		downloads: 766307
+	},
+	{
+		name: "googleads",
+		downloads: 766231
+	},
+	{
+		name: "haystack-ai",
+		downloads: 766191
+	},
+	{
+		name: "reverse-geocode",
+		downloads: 765866
+	},
+	{
+		name: "gevent-websocket",
+		downloads: 765748
+	},
+	{
+		name: "pytype",
+		downloads: 765737
+	},
+	{
+		name: "rocksdict",
+		downloads: 765558
+	},
+	{
+		name: "azure-mgmt-dataprotection",
+		downloads: 763621
+	},
+	{
+		name: "scikit-rf",
+		downloads: 763488
+	},
+	{
+		name: "ta-lib",
+		downloads: 763205
+	},
+	{
+		name: "pyenchant",
+		downloads: 763114
+	},
+	{
+		name: "diagrams",
+		downloads: 762038
+	},
+	{
+		name: "rangehttpserver",
+		downloads: 761941
+	},
+	{
+		name: "tailscale",
+		downloads: 761811
+	},
+	{
+		name: "django-multiselectfield",
+		downloads: 761486
+	},
+	{
+		name: "cosmic-ray",
+		downloads: 761094
+	},
+	{
+		name: "apache-airflow-providers-pagerduty",
+		downloads: 760763
+	},
+	{
+		name: "pyserial-asyncio",
+		downloads: 760748
+	},
+	{
+		name: "microsoft-teams-apps",
+		downloads: 760020
+	},
+	{
+		name: "dbt-state",
+		downloads: 759995
+	},
+	{
+		name: "daytona-sdk",
+		downloads: 759922
+	},
+	{
+		name: "pyproject-fmt",
+		downloads: 759749
+	},
+	{
+		name: "winrt-windows-services-store",
+		downloads: 759404
+	}
+];
+var pypi = {
+	schema: schema,
+	ecosystem: ecosystem,
+	source: source,
+	retrieved: retrieved,
+	period: period,
+	packages: packages
+};
+
+// The bundled popular-package lists (SPEC §5; M3 design D9). Static JSON imports,
+// inlined into dist/index.js by @rollup/plugin-json: no file read at run time and
+// no computed import. Validated by evaluateTrust (popularListSchema) once per run.
+// Refreshed only by a maintainer (`npm run update-popular`); SHA-256 pinned in
+// DECISIONS.md and test/popular-data.test.ts.
+const BUNDLED_POPULAR = { npm, pypi };
+
+// Registry facts: the contract between the registry sources (npm.ts, pypi.ts) and
+// the trust rules (src/trust). Sources fill it from validated responses or
+// projections; rules read it. Every gap is explicit (null or a cause), never a
+// reassuring default (M3 design → Types, D5–D7).
+/** npm names keep their case (legacy `JSONStream`); PyPI names are PEP 503-normalised by M1. */
+const lookupKey = (ecosystem, lookupName) => `${ecosystem}\u0000${lookupName}`;
+
+// zod schemas and projections for the registry responses M3 reads (design D10,
+// D12). Top levels are validated loosely so one odd historic version cannot reject
+// a whole packument; only the versions a run needs are validated strictly. Records
+// with registry-chosen keys (versions, time, releases, scripts) are never copied
+// into plain objects: they are read with own-property checks, so `__proto__` or
+// `constructor` keys stay data. The cache stores projections, revalidated on read;
+// no projection can express "not found" (AC1.5).
+/** Longest registry string kept (deprecation messages, script commands; AC2.6). */
+const MAX_KEPT = 1000;
+const MAX_FIELD = 64 * 1024;
+const MAX_VERSION = 256;
+const MAX_FILES = 1000;
+const MAX_FILENAME = 255;
+/**
+ * Not-found signatures per endpoint (design D5), confirmed from the responses
+ * recorded on 2026-12-13 (test/fixtures/sources/2026-12-13/). Two depend on the
+ * request, so they are built per call: npm answers a missing version with the JSON
+ * string `"version not found: <version>"`, and PyPI answers a file without PEP 740
+ * provenance with `{"message":"No provenance available for <filename>"}`.
+ */
+const NOT_FOUND = Object.freeze({
+    npmPackument: { key: 'error', value: 'Not found' },
+    pypiProject: { key: 'message', value: 'Not Found' },
+    pypiRelease: { key: 'message', value: 'Not Found' },
+    npmVersion: (version) => ({
+        string: `version not found: ${version}`,
+    }),
+    pypiIntegrity: (filename) => ({
+        key: 'message',
+        value: `No provenance available for ${filename}`,
+    }),
+});
+const INSTALL_SCRIPTS = [
+    'preinstall',
+    'install',
+    'postinstall',
+];
+// --- helpers -----------------------------------------------------------------
+function isPlainObject(value) {
+    return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+/** Own enumerable property of a plain object, else undefined (never the prototype chain). */
+function own(obj, key) {
+    if (!isPlainObject(obj) || !Object.hasOwn(obj, key))
+        return undefined;
+    return Object.getOwnPropertyDescriptor(obj, key)?.value;
+}
+function isTimestamp(value) {
+    return typeof value === 'string' && value.length <= 64 && TIMESTAMP.test(value);
+}
+/** At most MAX_KEPT code points, with `…` when cut. */
+function truncate(text) {
+    const chars = Array.from(text);
+    return chars.length > MAX_KEPT ? `${chars.slice(0, MAX_KEPT - 1).join('')}…` : text;
+}
+const plainObject = custom(isPlainObject);
+const timestampOrNull = string().max(64).regex(TIMESTAMP).nullable();
+const kept = string().max(MAX_KEPT);
+// --- npm ---------------------------------------------------------------------
+/** Full packument, top level only (AC2.1). `time` and `versions` stay raw objects. */
+const npmPackumentSchema = object({
+    name: string().min(1).max(214),
+    time: plainObject.optional(),
+    versions: plainObject.optional(),
+});
+/** One version object (packument entry or per-version manifest), strict on what M3 reads. */
+const npmVersionSchema = object({
+    scripts: plainObject.optional(),
+    deprecated: string().max(MAX_FIELD).optional(),
+    dist: object({
+        attestations: object({
+            url: string().max(2048).optional(),
+            provenance: object({ predicateType: string().max(512) }).optional(),
+        })
+            .optional(),
+    })
+        .optional(),
+});
+const npmVersionEntrySchema = union([
+    object({
+        version: string().max(MAX_VERSION),
+        ok: literal(true),
+        published: timestampOrNull,
+        scripts: object({
+            preinstall: kept.optional(),
+            install: kept.optional(),
+            postinstall: kept.optional(),
+        }),
+        provenance: boolean(),
+        deprecated: kept.nullable(),
+    }),
+    object({ version: string().max(MAX_VERSION), ok: literal(false) }),
+]);
+const npmProjectionSchema = object({
+    name: string().min(1).max(214),
+    created: timestampOrNull,
+    versions: array(npmVersionEntrySchema).max(100),
+});
+/** Version object → entry. `published` comes from the packument's `time` (null for manifests). */
+function npmEntry(version, raw, published) {
+    const parsed = npmVersionSchema.safeParse(raw);
+    if (!parsed.success)
+        return { version, ok: false };
+    const scripts = {};
+    for (const name of INSTALL_SCRIPTS) {
+        const value = own(parsed.data.scripts, name);
+        if (value === undefined)
+            continue;
+        if (typeof value !== 'string' || value.length > MAX_FIELD)
+            return { version, ok: false };
+        scripts[name] = truncate(value);
+    }
+    const deprecated = parsed.data.deprecated;
+    return {
+        version,
+        ok: true,
+        published: isTimestamp(published) ? published : null,
+        scripts,
+        provenance: parsed.data.dist?.attestations?.provenance !== undefined,
+        deprecated: deprecated === undefined || deprecated === '' ? null : truncate(deprecated),
+    };
+}
+/** Projection of the versions this run needs that the packument has (design D10). */
+function projectNpm(p, needed) {
+    const created = own(p.time, 'created');
+    const versions = [];
+    for (const version of needed) {
+        const raw = own(p.versions, version);
+        if (raw === undefined)
+            continue;
+        versions.push(npmEntry(version, raw, own(p.time, version)));
+    }
+    return { name: p.name, created: isTimestamp(created) ? created : null, versions };
+}
+/** Per-version manifest (`/{name}/{version}`) → entry without a publish time (AC2.2). */
+function projectNpmVersion(version, manifest) {
+    return npmEntry(version, manifest, undefined);
+}
+/** Any JSON for the per-version manifest; projected (and validated) by projectNpmVersion. */
+const npmManifestSchema = plainObject;
+const npmDownloadsSchema = object({
+    downloads: number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
+    start: string().max(32),
+    end: string().max(32),
+    package: string().min(1).max(214),
+});
+// --- PyPI --------------------------------------------------------------------
+const pypiFileSchema = object({
+    filename: string().min(1).max(MAX_FILENAME),
+    upload_time_iso_8601: unknown$1().optional(),
+    yanked: boolean().optional(),
+});
+const pypiFilesSchema = array(pypiFileSchema).max(MAX_FILES);
+const pypiProjectSchema = object({
+    info: object({
+        name: string().min(1).max(256),
+        version: string().max(MAX_VERSION).optional(),
+    }),
+    releases: plainObject.optional(),
+});
+const pypiReleaseSchema = object({
+    info: object({ name: string().min(1).max(256), version: string().max(MAX_VERSION) }),
+    urls: pypiFilesSchema,
+});
+const pypiIntegritySchema = object({
+    version: literal(1),
+    attestation_bundles: array(unknown$1()).min(1).max(100),
+});
+const projectedFile = object({
+    filename: string().min(1).max(MAX_FILENAME),
+    uploaded: timestampOrNull,
+});
+const pypiProjectionSchema = object({
+    name: string().min(1).max(256),
+    hasReleases: boolean(),
+    /** false when `releases` is missing or any entry failed validation (first publish unknown). */
+    releasesValid: boolean(),
+    firstPublished: timestampOrNull,
+    versions: array(object({
+        requested: string().max(MAX_VERSION),
+        /** The `releases` key (PyPI's own version string), used in integrity URLs. */
+        key: string().max(MAX_VERSION),
+        files: array(projectedFile).max(MAX_FILES),
+    }))
+        .max(100),
+});
+const pypiReleaseProjectionSchema = object({
+    name: string().min(1).max(256),
+    version: string().max(MAX_VERSION),
+    files: array(projectedFile).max(MAX_FILES),
+});
+/** Cached only after a validated 200 (D10); a 404 is never cached. */
+const provenanceCacheSchema = object({ hasProvenance: literal(true) });
+function projectFiles(raw) {
+    const parsed = pypiFilesSchema.safeParse(raw);
+    if (!parsed.success)
+        return null;
+    return parsed.data.map((f) => ({
+        filename: f.filename,
+        uploaded: isTimestamp(f.upload_time_iso_8601) ? f.upload_time_iso_8601 : null,
+    }));
+}
+/** The releases key for `version`: exact, else PEP 440-equal (AC3.4). */
+function releaseKey(releases, version) {
+    if (Object.hasOwn(releases, version))
+        return version;
+    const want = parsePep440(version);
+    if (want === null)
+        return null;
+    for (const key of Object.keys(releases)) {
+        const got = parsePep440(key);
+        if (got !== null && comparePep440(got, want) === 0)
+            return key;
+    }
+    return null;
+}
+function projectPypi(p, needed) {
+    const releases = p.releases;
+    if (releases === undefined) {
+        return {
+            name: p.info.name,
+            hasReleases: false,
+            releasesValid: false,
+            firstPublished: null,
+            versions: [],
+        };
+    }
+    let valid = true;
+    let first = null;
+    for (const key of Object.keys(releases)) {
+        const files = projectFiles(own(releases, key));
+        if (files === null) {
+            valid = false;
+            continue;
+        }
+        for (const f of files) {
+            if (f.uploaded === null) {
+                valid = false;
+                continue;
+            }
+            const at = Date.parse(f.uploaded);
+            if (first === null || at < first.at)
+                first = { at, text: f.uploaded };
+        }
+    }
+    const versions = [];
+    for (const requested of needed) {
+        const key = releaseKey(releases, requested);
+        if (key === null)
+            continue;
+        const files = projectFiles(own(releases, key));
+        if (files !== null)
+            versions.push({ requested, key, files });
+    }
+    return {
+        name: p.info.name,
+        hasReleases: true,
+        releasesValid: valid,
+        firstPublished: valid && first !== null ? first.text : null,
+        versions,
+    };
+}
+function projectPypiRelease(r) {
+    return {
+        name: r.info.name,
+        version: r.info.version,
+        files: projectFiles(r.urls) ?? [],
+    };
+}
+
+// npm registry source (SPEC §4 npm rows; M3 design D1, D2, D5, D6, D10). One
+// lookup per package name (case preserved): the full packument, per-version
+// manifests only when the packument is over the size cap or lacks a needed
+// version, and weekly downloads when asked. Returns facts with explicit gaps;
+// `not-found` only from a clean 404 (never from the cache).
+const REGISTRY = 'https://registry.npmjs.org/';
+const DOWNLOADS = 'https://api.npmjs.org/downloads/point/last-week/';
+/** `@scope/pkg` → `@scope%2fpkg` (npm CLI form, AC2.7); versions path-encoded. */
+function npmPackumentUrl(name, version) {
+    const encoded = name.startsWith('@')
+        ? `@${encodeURIComponent(name.slice(1)).replace(/%2F/g, '%2f')}`
+        : encodeURIComponent(name);
+    return version === undefined
+        ? `${REGISTRY}${encoded}`
+        : `${REGISTRY}${encoded}/${encodeURIComponent(version)}`;
+}
+/** Scoped names unencoded: the point API accepts them as-is (verified 2026-12-12). */
+function npmDownloadsUrl(name) {
+    return name.startsWith('@')
+        ? `${DOWNLOADS}@${name
+            .slice(1)
+            .split('/')
+            .map((s) => encodeURIComponent(s))
+            .join('/')}`
+        : `${DOWNLOADS}${encodeURIComponent(name)}`;
+}
+function toFacts(entry, timeCause) {
+    const installScripts = {};
+    for (const [k, v] of Object.entries(entry.scripts))
+        if (v !== undefined)
+            installScripts[k] = v;
+    return {
+        published: entry.published,
+        ...(entry.published === null ? { publishedCause: timeCause } : {}),
+        installScripts,
+        hasProvenance: entry.provenance,
+        deprecated: entry.deprecated ?? undefined,
+    };
+}
+const entryLookup = (entry, timeCause) => entry.ok
+    ? { status: 'found', facts: toFacts(entry, timeCause) }
+    : { status: 'unknown', cause: 'schema' };
+/** Per-version manifest: cached entry, else live (clean 404 → not-found, D6). */
+async function fetchVersion(name, version, timeCause, http, cache, signature) {
+    const identity = `${name}\u0000${version}`;
+    const cached = await cache.get('npmv', identity, npmVersionEntrySchema);
+    if (cached !== null && cached.version === version)
+        return entryLookup(cached, timeCause);
+    const res = await http.getJsonOrNotFound(npmPackumentUrl(name, version), npmManifestSchema, signature);
+    if (!res.ok)
+        return 'notFound' in res ? { status: 'not-found' } : { status: 'unknown', cause: res.cause };
+    const entry = projectNpmVersion(version, res.value);
+    await cache.set('npmv', identity, npmVersionEntrySchema, entry);
+    return entryLookup(entry, timeCause);
+}
+async function packumentProjection(name, needed, http, cache, signature) {
+    const identity = `${name}\u0000${needed.join(',')}`;
+    const cached = await cache.get('npm', identity, npmProjectionSchema);
+    if (cached !== null && cached.name === name)
+        return cached;
+    const res = await http.getJsonOrNotFound(npmPackumentUrl(name), npmPackumentSchema, signature);
+    if (!res.ok)
+        return 'notFound' in res ? { notFound: true } : { cause: res.cause };
+    if (res.value.name !== name)
+        return { cause: 'schema' };
+    const projection = projectNpm(res.value, needed);
+    await cache.set('npm', identity, npmProjectionSchema, projection);
+    return projection;
+}
+async function fetchDownloads(name, http, cache) {
+    const cached = await cache.get('npmdl', name, npmDownloadsSchema);
+    if (cached !== null && cached.package === name)
+        return { weekly: cached.downloads };
+    const res = await http.getJson(npmDownloadsUrl(name), npmDownloadsSchema);
+    if (!res.ok)
+        return { cause: res.cause };
+    if (res.value.package !== name)
+        return { cause: 'schema' };
+    await cache.set('npmdl', name, npmDownloadsSchema, res.value);
+    return { weekly: res.value.downloads };
+}
+async function fetchNpm(name, needs, http, cache, signatures = {}) {
+    const packumentSig = signatures.npmPackument === undefined ? NOT_FOUND.npmPackument : signatures.npmPackument;
+    const versionSig = (version) => signatures.npmVersion === undefined ? NOT_FOUND.npmVersion(version) : signatures.npmVersion;
+    const needed = [...new Set(needs.versions)].sort();
+    const packument = await packumentProjection(name, needed, http, cache, packumentSig);
+    if ('notFound' in packument)
+        return { status: 'not-found' };
+    const versions = new Map();
+    let firstPublished;
+    let firstPublishedCause;
+    if ('cause' in packument) {
+        // D1: a body over the cap is an answer (the package exists), not an absence.
+        if (packument.cause !== 'too-large')
+            return { status: 'unknown', cause: packument.cause };
+        firstPublished = null;
+        firstPublishedCause = 'too-large';
+        for (const version of needed)
+            versions.set(version, await fetchVersion(name, version, 'too-large', http, cache, versionSig(version)));
+    }
+    else {
+        firstPublished = packument.created;
+        if (firstPublished === null)
+            firstPublishedCause = 'schema';
+        const entries = new Map(packument.versions.map((e) => [e.version, e]));
+        for (const version of needed) {
+            const entry = entries.get(version);
+            versions.set(version, entry === undefined
+                ? await fetchVersion(name, version, 'schema', http, cache, versionSig(version))
+                : entryLookup(entry, 'schema'));
+        }
+    }
+    let weeklyDownloads = null;
+    let downloadsCause;
+    if (needs.downloads) {
+        const d = await fetchDownloads(name, http, cache);
+        if ('weekly' in d)
+            weeklyDownloads = d.weekly;
+        else
+            downloadsCause = d.cause;
+    }
+    return {
+        status: 'found',
+        firstPublished,
+        ...(firstPublishedCause === undefined ? {} : { firstPublishedCause }),
+        versions,
+        weeklyDownloads,
+        ...(downloadsCause === undefined ? {} : { downloadsCause }),
+    };
+}
+
+// PyPI source (SPEC §4 PyPI row; M3 design D3, D4, D5, D6, D10). One lookup per
+// PEP 503 name: the project JSON (`releases` for first publish and version times),
+// the release JSON when `releases` is missing or lacks a needed version, and PEP 740
+// provenance per file for changed versions. `not-found` only from a clean 404.
+const PYPI = 'https://pypi.org/';
+const MAX_PROVENANCE_FILES = 20;
+const MAX_PROVENANCE_REQUESTS = 200;
+/** Wheel and sdist names: no path separators, query or fragment characters (AC3.5). */
+const FILENAME = /^[A-Za-z0-9][A-Za-z0-9._+!-]{0,254}$/;
+const provenanceBudget = (n = MAX_PROVENANCE_REQUESTS) => ({
+    remaining: n,
+});
+const enc = encodeURIComponent;
+const pypiProjectUrl = (name, version) => version === undefined
+    ? `${PYPI}pypi/${enc(name)}/json`
+    : `${PYPI}pypi/${enc(name)}/${enc(version)}/json`;
+const pypiIntegrityUrl = (name, version, filename) => `${PYPI}integrity/${enc(name)}/${enc(version)}/${enc(filename)}/provenance`;
+/** Earliest valid upload time; null if there are no files or any time is invalid. */
+function earliest(files) {
+    let best = null;
+    for (const f of files) {
+        if (f.uploaded === null)
+            return null;
+        const at = Date.parse(f.uploaded);
+        if (best === null || at < best.at)
+            best = { at, text: f.uploaded };
+    }
+    return best?.text ?? null;
+}
+async function projectProjection(name, needed, http, cache, signature) {
+    const identity = `${name}\u0000${needed.join(',')}`;
+    const cached = await cache.get('pypi', identity, pypiProjectionSchema);
+    if (cached !== null && normalisePypiName(cached.name) === name)
+        return cached;
+    const res = await http.getJsonOrNotFound(pypiProjectUrl(name), pypiProjectSchema, signature);
+    if (!res.ok)
+        return 'notFound' in res ? { notFound: true } : { cause: res.cause };
+    if (normalisePypiName(res.value.info.name) !== name)
+        return { cause: 'schema' };
+    const projection = projectPypi(res.value, needed);
+    await cache.set('pypi', identity, pypiProjectionSchema, projection);
+    return projection;
+}
+/** Release JSON (AC3.3, AC3.4): files, or a confirmed absence. */
+async function fetchRelease(name, version, http, cache, signature) {
+    const identity = `${name}\u0000${version}`;
+    const cached = await cache.get('pypiv', identity, pypiReleaseProjectionSchema);
+    if (cached !== null && normalisePypiName(cached.name) === name)
+        return { key: cached.version, files: cached.files };
+    const res = await http.getJsonOrNotFound(pypiProjectUrl(name, version), pypiReleaseSchema, signature);
+    if (!res.ok)
+        return 'notFound' in res ? { notFound: true } : { cause: res.cause };
+    if (normalisePypiName(res.value.info.name) !== name)
+        return { cause: 'schema' };
+    const projection = projectPypiRelease(res.value);
+    await cache.set('pypiv', identity, pypiReleaseProjectionSchema, projection);
+    return { key: projection.version, files: projection.files };
+}
+/** PEP 740 for one version: any 200 → true; every file a clean 404 → false; else unknown. */
+async function provenanceOf(name, key, files, http, cache, signature, budget) {
+    if (files.length === 0)
+        return { cause: 'schema' };
+    if (files.length > MAX_PROVENANCE_FILES)
+        return { cause: 'limit' };
+    if (!files.every((f) => FILENAME.test(f.filename)))
+        return { cause: 'schema' };
+    for (const f of files) {
+        const identity = `${name}\u0000${key}\u0000${f.filename}`;
+        if ((await cache.get('pypiprov', identity, provenanceCacheSchema)) !== null)
+            return { has: true };
+        if (budget.remaining <= 0)
+            return { cause: 'limit' };
+        budget.remaining -= 1;
+        const res = await http.getJsonOrNotFound(pypiIntegrityUrl(name, key, f.filename), pypiIntegritySchema, signature(f.filename));
+        if (res.ok) {
+            await cache.set('pypiprov', identity, provenanceCacheSchema, { hasProvenance: true });
+            return { has: true };
+        }
+        if (!('notFound' in res))
+            return { cause: res.cause };
+    }
+    return { has: false };
+}
+async function fetchPypi(name, needs, http, cache, signatures = {}, budget = provenanceBudget()) {
+    const sig = {
+        pypiProject: signatures.pypiProject === undefined ? NOT_FOUND.pypiProject : signatures.pypiProject,
+        pypiRelease: signatures.pypiRelease === undefined ? NOT_FOUND.pypiRelease : signatures.pypiRelease,
+        pypiIntegrity: (filename) => signatures.pypiIntegrity === undefined
+            ? NOT_FOUND.pypiIntegrity(filename)
+            : signatures.pypiIntegrity,
+    };
+    const needed = [...new Set(needs.versions)].sort();
+    const wantsProvenance = new Set(needs.provenance);
+    const p = await projectProjection(name, needed, http, cache, sig.pypiProject);
+    if ('notFound' in p)
+        return { status: 'not-found' };
+    if ('cause' in p)
+        return { status: 'unknown', cause: p.cause };
+    const present = new Map(p.versions.map((v) => [v.requested, v]));
+    const versions = new Map();
+    for (const version of needed) {
+        let key;
+        let files;
+        const hit = present.get(version);
+        if (hit !== undefined) {
+            key = hit.key;
+            files = hit.files;
+        }
+        else {
+            const r = await fetchRelease(name, version, http, cache, sig.pypiRelease);
+            if ('notFound' in r) {
+                versions.set(version, { status: 'not-found' });
+                continue;
+            }
+            if ('cause' in r) {
+                versions.set(version, { status: 'unknown', cause: r.cause });
+                continue;
+            }
+            key = r.key;
+            files = r.files;
+        }
+        const published = earliest(files);
+        const facts = {
+            published,
+            ...(published === null ? { publishedCause: 'schema' } : {}),
+            installScripts: null,
+            hasProvenance: null,
+            deprecated: null,
+        };
+        if (wantsProvenance.has(version)) {
+            const prov = await provenanceOf(name, key, files, http, cache, sig.pypiIntegrity, budget);
+            if ('has' in prov)
+                facts.hasProvenance = prov.has;
+            else
+                facts.provenanceCause = prov.cause;
+        }
+        versions.set(version, { status: 'found', facts });
+    }
+    const firstPublished = p.releasesValid ? p.firstPublished : null;
+    return {
+        status: 'found',
+        firstPublished,
+        ...(firstPublished === null ? { firstPublishedCause: 'schema' } : {}),
+        versions,
+        weeklyDownloads: null,
+    };
+}
+
+// Core domain types. Extension points for v0.2 (reachability, more ecosystems)
+// live here so later milestones don't need to reshape them.
+/** SPEC §5 order; every ChangeTrust has one check per rule in this order. */
+const TRUST_RULES = Object.freeze([
+    'not-found',
+    'malicious',
+    'typosquat',
+    'new-package',
+    'fresh-version',
+    'provenance-regression',
+    'install-scripts',
+    'low-adoption',
+    'deprecated',
+]);
+
+// Shared input and gates for the nine trust rules (M3 design → Data flow). Each rule
+// is a pure function of RuleInput; the gates turn missing registry data into the
+// right status so no rule ever reports `passed` on data it did not see.
+const DAY_MS = 86_400_000;
+const HOUR_MS = 3_600_000;
+/** A publish time later than now + 5 minutes is clock skew (M3-AC5.6). */
+const SKEW_MS = 5 * 60_000;
+const DEFAULT_OPTIONS = Object.freeze({
+    newPackageDays: 30,
+    freshVersionDays: 3,
+    lowAdoptionWeekly: 100,
+    allowScopes: Object.freeze([]),
+});
+const notApplicable = (rule) => ({ rule, status: 'not-applicable' });
+const unknown = (rule, cause) => ({
+    rule,
+    status: 'unknown',
+    cause,
+});
+/** The change's npm scope is allow-listed (M3-AC5.14). */
+function allowScoped(change, opts) {
+    const { name, ecosystem } = change.pkg;
+    if (ecosystem !== 'npm' || !name.startsWith('@'))
+        return false;
+    const scope = name.slice(0, name.indexOf('/')).toLowerCase();
+    return opts.allowScopes.some((s) => s.toLowerCase() === scope);
+}
+/**
+ * Package-level gate for registry-based rules: a TrustCheck when the registry
+ * data is missing or the package does not exist, else the found lookup.
+ */
+function packageGate(input, rule) {
+    if (input.skip !== null)
+        return unknown(rule, input.skip);
+    const pkg = input.pkg;
+    if (pkg === null)
+        return unknown(rule, 'internal');
+    if (pkg.status === 'unknown')
+        return unknown(rule, pkg.cause);
+    if (pkg.status === 'not-found')
+        return { rule, status: 'skipped', reason: 'not-found' };
+    return pkg;
+}
+/** Version-level gate on top of packageGate (M3-AC5.12 for a version-level not-found). */
+function versionGate(input, rule, version) {
+    const pkg = packageGate(input, rule);
+    if ('rule' in pkg)
+        return pkg;
+    const v = pkg.versions.get(version);
+    if (v === undefined)
+        return unknown(rule, 'internal');
+    if (v.status === 'unknown')
+        return unknown(rule, v.cause);
+    if (v.status === 'not-found')
+        return { rule, status: 'skipped', reason: 'not-found' };
+    return v.facts;
+}
+/** Age check shared by new-package and fresh-version (M3-AC5.4 – AC5.6). */
+function ageOf(published, now) {
+    const at = Date.parse(published);
+    if (Number.isNaN(at))
+        return { ok: false, cause: 'schema' };
+    if (at > now + SKEW_MS)
+        return { ok: false, cause: 'clock-skew' };
+    return { ok: true, ageMs: Math.max(0, now - at) };
+}
+
+// `low-adoption` (SPEC §5; M3-AC5.10, AC5.14): an added npm package with fewer than
+// `lowAdoptionWeekly` weekly downloads. Allow-listed scopes skip it.
+function lowAdoption(input) {
+    const rule = 'low-adoption';
+    const { change } = input;
+    if (change.pkg.ecosystem !== 'npm' || change.kind !== 'added')
+        return notApplicable(rule);
+    if (allowScoped(input.change, input.opts))
+        return { rule, status: 'skipped', reason: 'allow-scope' };
+    const pkg = packageGate(input, rule);
+    if ('rule' in pkg)
+        return pkg;
+    if (pkg.weeklyDownloads === null)
+        return unknown(rule, pkg.downloadsCause ?? 'internal');
+    if (pkg.weeklyDownloads >= input.opts.lowAdoptionWeekly)
+        return { rule, status: 'passed' };
+    return { rule, status: 'flagged', evidence: { rule, weeklyDownloads: pkg.weeklyDownloads } };
+}
+
+// `new-package` (SPEC §5; M3-AC5.4, AC5.6): first published less than
+// `newPackageDays` ago. Package-level, so a version-level not-found does not skip it.
+function newPackage(input) {
+    const rule = 'new-package';
+    if (input.change.kind !== 'added')
+        return notApplicable(rule);
+    const pkg = packageGate(input, rule);
+    if ('rule' in pkg)
+        return pkg;
+    if (pkg.firstPublished === null)
+        return unknown(rule, pkg.firstPublishedCause ?? 'internal');
+    const age = ageOf(pkg.firstPublished, input.now);
+    if (!age.ok)
+        return unknown(rule, age.cause);
+    if (age.ageMs >= input.opts.newPackageDays * DAY_MS)
+        return { rule, status: 'passed' };
+    return {
+        rule,
+        status: 'flagged',
+        evidence: { rule, firstPublished: pkg.firstPublished, ageDays: Math.floor(age.ageMs / DAY_MS) },
+    };
+}
+
+// `deprecated` (SPEC §5; M3-AC5.11): the resolved npm version has a non-empty
+// `deprecated` message. The message is kept raw for M5 and never logged.
+function deprecated(input) {
+    const rule = 'deprecated';
+    if (input.change.pkg.ecosystem !== 'npm')
+        return notApplicable(rule);
+    const facts = versionGate(input, rule, input.change.pkg.version);
+    if ('rule' in facts)
+        return facts;
+    if (facts.deprecated === null)
+        return unknown(rule, 'schema');
+    if (facts.deprecated === undefined || facts.deprecated === '')
+        return { rule, status: 'passed' };
+    return { rule, status: 'flagged', evidence: { rule, message: facts.deprecated } };
+}
+
+// `fresh-version` (SPEC §5; M3-AC5.5, AC5.6): the resolved version was published
+// less than `freshVersionDays` ago (release cooldown).
+function freshVersion(input) {
+    const rule = 'fresh-version';
+    const facts = versionGate(input, rule, input.change.pkg.version);
+    if ('rule' in facts)
+        return facts;
+    if (facts.published === null)
+        return unknown(rule, facts.publishedCause ?? 'internal');
+    const age = ageOf(facts.published, input.now);
+    if (!age.ok)
+        return unknown(rule, age.cause);
+    if (age.ageMs >= input.opts.freshVersionDays * DAY_MS)
+        return { rule, status: 'passed' };
+    return {
+        rule,
+        status: 'flagged',
+        evidence: { rule, published: facts.published, ageHours: Math.floor(age.ageMs / HOUR_MS) },
+    };
+}
+
+// `install-scripts` (SPEC §5; M3-AC5.9): the resolved npm version declares
+// preinstall/install/postinstall; `introduced` says whether the previous version
+// had none. Script text is kept for M5 and never logged.
+const hasAny = (s) => INSTALL_SCRIPTS.some((name) => (s[name] ?? '') !== '');
+function installScripts(input) {
+    const rule = 'install-scripts';
+    const { change } = input;
+    if (change.pkg.ecosystem !== 'npm')
+        return notApplicable(rule);
+    const facts = versionGate(input, rule, change.pkg.version);
+    if ('rule' in facts)
+        return facts;
+    if (facts.installScripts === null)
+        return unknown(rule, 'schema');
+    const scripts = {};
+    for (const name of INSTALL_SCRIPTS) {
+        const cmd = facts.installScripts[name];
+        if (cmd !== undefined && cmd !== '')
+            scripts[name] = cmd;
+    }
+    if (!hasAny(scripts))
+        return { rule, status: 'passed' };
+    let introduced = null;
+    const previous = change.previousVersion;
+    if (change.kind === 'changed' && previous !== undefined && previous !== change.pkg.version) {
+        const before = versionGate(input, rule, previous);
+        if (!('rule' in before) && before.installScripts !== null)
+            introduced = !hasAny(before.installScripts);
+    }
+    return { rule, status: 'flagged', evidence: { rule, scripts, introduced } };
+}
+
+// `malicious` (SPEC §5; M3-AC5.2): reuses the M2 report's MAL- advisory groups. No
+// request of its own. Runs for every origin, because M2 queries OSV for all of them.
+function malicious(input) {
+    const rule = 'malicious';
+    const vuln = input.vuln;
+    if (vuln === undefined)
+        return unknown(rule, 'internal');
+    const ids = vuln.advisories.filter((g) => g.malicious).map((g) => g.primaryId);
+    if (ids.length > 0)
+        return { rule, status: 'flagged', evidence: { rule, advisoryIds: ids } };
+    if (vuln.status === 'unknown')
+        return unknown(rule, 'osv-unknown');
+    return { rule, status: 'passed' };
+}
+
+// Optimal-string-alignment Damerau–Levenshtein distance (M3 design D8): insert,
+// delete, substitute, and swap of two adjacent characters, each costing 1, with no
+// substring edited twice. Banded and early-exiting at `limit`, so checking one name
+// against a 5 000-name list stays cheap (M3-AC6.9). Built in; no dependency.
+/** Limit for a pair: 1 when the shorter name has at most 4 characters, else 2 (SPEC §5). */
+function limitFor(a, b) {
+    return Math.min(a.length, b.length) <= 4 ? 1 : 2;
+}
+/**
+ * OSA distance between `a` and `b`, or `limit + 1` as soon as it must exceed
+ * `limit`. Names are ASCII (validated by M1 and the popular-list schema), so
+ * UTF-16 code units are characters.
+ */
+// Scratch rows reused across calls (names are short; grown on demand).
+let rowA = new Int32Array(64);
+let rowB = new Int32Array(64);
+let rowC = new Int32Array(64);
+function osaDistance(a, b, limit) {
+    const over = limit + 1;
+    if (Math.abs(a.length - b.length) > limit)
+        return over;
+    if (a === b)
+        return 0;
+    const n = a.length;
+    const m = b.length;
+    if (rowA.length < m + 1) {
+        rowA = new Int32Array(m + 1);
+        rowB = new Int32Array(m + 1);
+        rowC = new Int32Array(m + 1);
+    }
+    let prev2 = rowA;
+    let prev = rowB;
+    let cur = rowC;
+    for (let j = 0; j <= m; j++) {
+        prev[j] = j;
+        prev2[j] = 0;
+    }
+    for (let i = 1; i <= n; i++) {
+        cur[0] = i;
+        let rowMin = i;
+        const ai = a.charCodeAt(i - 1);
+        for (let j = 1; j <= m; j++) {
+            const bj = b.charCodeAt(j - 1);
+            const cost = ai === bj ? 0 : 1;
+            let v = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost);
+            if (i > 1 && j > 1 && ai === b.charCodeAt(j - 2) && a.charCodeAt(i - 2) === bj) {
+                v = Math.min(v, prev2[j - 2] + 1);
+            }
+            cur[j] = v;
+            if (v < rowMin)
+                rowMin = v;
+        }
+        if (rowMin > limit)
+            return over;
+        const t = prev2;
+        prev2 = prev;
+        prev = cur;
+        cur = t;
+    }
+    const d = prev[m];
+    return d > limit ? over : d;
+}
+
+// Popular-package lists (SPEC §5; M3 design D9). The bundled `data/popular-*.json`
+// files are validated with `popularListSchema` once per run; `buildPopular` is the
+// maintainer-time transform behind `npm run update-popular` (it never runs in the
+// action, and rollup drops it from the bundle because nothing there calls it).
+//
+// Self-contained on purpose (imports only zod): scripts/update-popular.ts imports
+// this file directly under Node's type stripping, which cannot resolve the `.js`
+// specifiers used elsewhere in src/. The name rules below mirror
+// src/lockfiles/names.ts; test/trust/popular.test.ts proves they agree.
+const MIN_POPULAR = 1000;
+const MAX_POPULAR = 5000;
+const NPM_NAME = /^(?:@[a-z0-9][a-z0-9._~-]*\/)?[a-z0-9_~-][a-z0-9._~-]*$/;
+const PYPI_NORMALISED = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/;
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+/** npm: lowercase. PyPI: PEP 503. Used for distance and list membership only. */
+function normaliseForMatch(ecosystem, name) {
+    return ecosystem === 'npm' ? name.toLowerCase() : name.toLowerCase().replace(/[-_.]+/g, '-');
+}
+function validName(ecosystem, name) {
+    return ecosystem === 'npm'
+        ? name.length <= 214 && NPM_NAME.test(name)
+        : name.length <= 256 && PYPI_NORMALISED.test(name);
+}
+const entrySchema = object({
+    name: string().min(1).max(256),
+    downloads: number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
+});
+const popularListSchema = object({
+    schema: literal(1),
+    ecosystem: _enum(['npm', 'PyPI']),
+    source: string().min(1).max(500),
+    retrieved: string().regex(DATE),
+    period: string().min(1).max(64),
+    packages: array(entrySchema).min(MIN_POPULAR).max(MAX_POPULAR),
+})
+    .superRefine((list, ctx) => {
+    const seen = new Set();
+    let prev = null;
+    for (const [i, entry] of list.packages.entries()) {
+        const fail = (message) => ctx.addIssue({ code: 'custom', path: ['packages', i], message });
+        if (!validName(list.ecosystem, entry.name))
+            fail('invalid name');
+        if (normaliseForMatch(list.ecosystem, entry.name) !== entry.name)
+            fail('name not normalised');
+        if (seen.has(entry.name))
+            fail('duplicate name');
+        seen.add(entry.name);
+        if (prev !== null &&
+            (entry.downloads > prev.downloads ||
+                (entry.downloads === prev.downloads && entry.name < prev.name))) {
+            fail('not sorted by downloads (descending), then name');
+        }
+        prev = entry;
+    }
+});
+/** Validated list, or null (M3-AC6.2: typosquat unknown for that ecosystem). */
+function parsePopular(raw, ecosystem) {
+    const parsed = popularListSchema.safeParse(raw);
+    return parsed.success && parsed.data.ecosystem === ecosystem ? parsed.data : null;
+}
+object({
+    rows: array(object({ project: string().max(256), download_count: number().int().nonnegative() })),
+});
+array(object({
+    name: string().max(214),
+    downloads: number().int().nonnegative().max(Number.MAX_SAFE_INTEGER).nullable(),
+    downloads_period: string().max(64).nullable(),
+}));
+
+// `typosquat` and "did you mean" (SPEC §5, §15; M3 design D8). Name-only and local:
+// it also runs for private-source changes (dependency confusion), never sends a
+// request, and treats a name on the popular list as legitimate.
+const MAX_TARGETS = 3;
+/** npm: a target only if the candidate has < 1 % of its weekly downloads. */
+const DOWNLOAD_RATIO = 100;
+function indexPopular(list) {
+    const byLength = new Map();
+    for (const p of list.packages) {
+        const bucket = byLength.get(p.name.length);
+        if (bucket)
+            bucket.push(p);
+        else
+            byLength.set(p.name.length, [p]);
+    }
+    return {
+        ecosystem: list.ecosystem,
+        retrieved: list.retrieved,
+        names: new Set(list.packages.map((p) => p.name)),
+        entries: list.packages,
+        byLength,
+    };
+}
+const byDistanceThenDownloads = (a, b) => a.distance - b.distance ||
+    b.downloads - a.downloads ||
+    (a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
+/** Every popular name within the limit of `name`, best first. Empty if `name` is popular. */
+function nearMatches(index, name) {
+    const candidate = normaliseForMatch(index.ecosystem, name);
+    if (index.names.has(candidate))
+        return [];
+    const out = [];
+    // The limit is at most 2, so only names within 2 characters of the candidate's length can match.
+    for (let len = candidate.length - 2; len <= candidate.length + 2; len++) {
+        for (const e of index.byLength.get(len) ?? []) {
+            const limit = limitFor(candidate, e.name);
+            const distance = osaDistance(candidate, e.name, limit);
+            if (distance <= limit)
+                out.push({ name: e.name, distance, downloads: e.downloads });
+        }
+    }
+    return out.sort(byDistanceThenDownloads);
+}
+/** "Did you mean" for a not-found name (M3-AC6.5). */
+function suggest(index, name) {
+    return index === null ? [] : nearMatches(index, name).slice(0, MAX_TARGETS);
+}
+function typosquat(input) {
+    const rule = 'typosquat';
+    if (input.change.kind !== 'added')
+        return notApplicable(rule);
+    if (input.pkg?.status === 'not-found')
+        return { rule, status: 'skipped', reason: 'not-found' };
+    if (allowScoped(input.change, input.opts))
+        return { rule, status: 'skipped', reason: 'allow-scope' };
+    if (input.popular === null)
+        return unknown(rule, 'schema');
+    let matches = nearMatches(input.popular, input.change.pkg.name);
+    let candidateDownloads = null;
+    if (input.change.pkg.ecosystem === 'npm') {
+        candidateDownloads = input.pkg?.status === 'found' ? input.pkg.weeklyDownloads : null;
+        if (candidateDownloads !== null) {
+            const c = candidateDownloads;
+            matches = matches.filter((m) => c * DOWNLOAD_RATIO < m.downloads);
+        }
+    }
+    if (matches.length === 0)
+        return { rule, status: 'passed' };
+    return {
+        rule,
+        status: 'flagged',
+        evidence: { rule, targets: matches.slice(0, MAX_TARGETS), candidateDownloads },
+    };
+}
+
+// `not-found` (SPEC §5; M3-AC5.1): a package or version the registry answered with
+// a clean 404 for. Only an added package is flagged; the version-level status of a
+// changed package still reaches M4 through ChangeTrust.registry.
+function notFound(input) {
+    const rule = 'not-found';
+    if (input.change.kind !== 'added')
+        return notApplicable(rule);
+    if (input.skip !== null)
+        return unknown(rule, input.skip);
+    const pkg = input.pkg;
+    if (pkg === null)
+        return unknown(rule, 'internal');
+    if (pkg.status === 'unknown')
+        return unknown(rule, pkg.cause);
+    if (pkg.status === 'not-found') {
+        return {
+            rule,
+            status: 'flagged',
+            evidence: {
+                rule,
+                level: 'package',
+                suggestions: suggest(input.popular, input.change.pkg.name),
+            },
+        };
+    }
+    const v = pkg.versions.get(input.change.pkg.version);
+    if (v === undefined)
+        return unknown(rule, 'internal');
+    if (v.status === 'unknown')
+        return unknown(rule, v.cause);
+    if (v.status === 'not-found')
+        return { rule, status: 'flagged', evidence: { rule, level: 'version', suggestions: [] } };
+    return { rule, status: 'passed' };
+}
+
+// `provenance-regression` (SPEC §5; M3-AC5.7, AC5.8): the previous version had a
+// provenance attestation (npm dist.attestations, PyPI PEP 740) and the new one has
+// none. Provenance proves where a package was built, not that it is safe.
+function provenanceRegression(input) {
+    const rule = 'provenance-regression';
+    const { change } = input;
+    const previous = change.previousVersion;
+    if (change.kind !== 'changed' || previous === undefined || previous === change.pkg.version)
+        return notApplicable(rule);
+    const before = versionGate(input, rule, previous);
+    if ('rule' in before)
+        return before;
+    const after = versionGate(input, rule, change.pkg.version);
+    if ('rule' in after)
+        return after;
+    if (before.hasProvenance === null)
+        return unknown(rule, before.provenanceCause ?? 'internal');
+    if (!before.hasProvenance)
+        return { rule, status: 'passed' };
+    if (after.hasProvenance === null)
+        return unknown(rule, after.provenanceCause ?? 'internal');
+    if (after.hasProvenance)
+        return { rule, status: 'passed' };
+    return { rule, status: 'flagged', evidence: { rule, previousVersion: previous } };
+}
+
+// M3 orchestration (design → Architecture). `fetchRegistryFacts` does the I/O
+// (runs alongside the M2 lookup); `evaluateTrust` is pure: facts + M2 report +
+// popular lists → TrustReport. Both catch internally and never reject (AC7.5), and
+// neither error path can produce `not-found`.
+const MAX_LOOKUPS = 2000;
+const DEADLINE_MS = 120_000;
+// --- options -----------------------------------------------------------------
+class TrustOptionsError extends Error {
+}
+const SCOPE = /^@[a-z0-9][a-z0-9._~-]*$/i;
+/** SPEC §5/§7 defaults; M4 passes config here (M3-AC5.13). Invalid scopes throw (AC5.14). */
+function resolveOptions(partial = {}) {
+    const opts = { ...DEFAULT_OPTIONS, ...partial };
+    for (const scope of opts.allowScopes) {
+        if (!SCOPE.test(scope))
+            throw new TrustOptionsError(`invalid npm scope in allowScopes: ${scope}`);
+    }
+    for (const key of ['newPackageDays', 'freshVersionDays', 'lowAdoptionWeekly']) {
+        if (!Number.isFinite(opts[key]) || opts[key] < 0)
+            throw new TrustOptionsError(`invalid ${key}: ${String(opts[key])}`);
+    }
+    return opts;
+}
+// --- applicability (Overview table; AC7.2) ------------------------------------
+const ADDED_ONLY = new Set([
+    'not-found',
+    'typosquat',
+    'new-package',
+    'low-adoption',
+]);
+const NPM_ONLY = new Set(['install-scripts', 'low-adoption', 'deprecated']);
+const REGISTRY_BASED = new Set([
+    'not-found',
+    'new-package',
+    'fresh-version',
+    'provenance-regression',
+    'install-scripts',
+    'low-adoption',
+    'deprecated',
+]);
+function applies(rule, change) {
+    if (ADDED_ONLY.has(rule) && change.kind !== 'added')
+        return false;
+    if (NPM_ONLY.has(rule) && change.pkg.ecosystem !== 'npm')
+        return false;
+    if (rule === 'provenance-regression')
+        return (change.kind === 'changed' &&
+            change.previousVersion !== undefined &&
+            change.previousVersion !== change.pkg.version);
+    return true;
+}
+const isPublic = (c) => c.origin === 'registry' && c.registry === null;
+const keyOf = (c) => lookupKey(c.pkg.ecosystem, c.pkg.name);
+async function fetchRegistryFacts(changes, options = DEFAULT_OPTIONS, deps = {}) {
+    const lookups = new Map();
+    const skipped = new Map();
+    const needs = new Map();
+    // Partition (D7) and collect the union of needs per lookup name (AC1.7).
+    for (const c of changes) {
+        if (!isPublic(c)) {
+            skipped.set(c, 'private-source');
+            continue;
+        }
+        const key = keyOf(c);
+        let n = needs.get(key);
+        if (n === undefined) {
+            if (needs.size >= MAX_LOOKUPS) {
+                skipped.set(c, 'limit');
+                continue;
+            }
+            n = {
+                ecosystem: c.pkg.ecosystem,
+                name: c.pkg.name,
+                versions: new Set(),
+                downloads: false,
+                provenance: new Set(),
+            };
+            needs.set(key, n);
+        }
+        n.versions.add(c.pkg.version);
+        const prev = c.kind === 'changed' ? c.previousVersion : undefined;
+        if (prev !== undefined && prev !== c.pkg.version) {
+            n.versions.add(prev);
+            n.provenance.add(prev).add(c.pkg.version);
+        }
+        if (c.pkg.ecosystem === 'npm' && c.kind === 'added' && !allowScoped(c, options))
+            n.downloads = true;
+    }
+    if (needs.size === 0)
+        return { lookups, skipped, diagnostics: [] };
+    const now = deps.now ?? Date.now;
+    const http = deps.http ?? createHttpClient({ now });
+    const cache = deps.cache ??
+        new Cache(new MemoryStore(), now, () => undefined, isDebug() ? (l) => debug(l) : null);
+    const deadline = setTimeout(() => http.abortAll(), DEADLINE_MS);
+    const budget = provenanceBudget();
+    try {
+        await Promise.all([...needs].map(async ([key, n]) => {
+            const versions = [...n.versions];
+            const lookup = n.ecosystem === 'npm'
+                ? await fetchNpm(n.name, { versions, downloads: n.downloads }, http, cache, deps.signatures)
+                : await fetchPypi(n.name, { versions, provenance: [...n.provenance] }, http, cache, deps.signatures, budget);
+            lookups.set(key, lookup);
+        }));
+        return { lookups, skipped, diagnostics: [] };
+    }
+    catch (error) {
+        debug(`depgate: internal error in registry lookup: ${error instanceof Error ? (error.stack ?? error.message) : String(error)}`);
+        for (const key of needs.keys())
+            lookups.set(key, { status: 'unknown', cause: 'internal' });
+        return { lookups, skipped, diagnostics: [] };
+    }
+    finally {
+        clearTimeout(deadline);
+    }
+}
+// --- evaluation ----------------------------------------------------------------
+const n = (count, what) => `${String(count)} ${what}${count === 1 ? '' : 's'}`;
+const TRUST_MESSAGES = {
+    'npm-unavailable': (c, k) => `npm registry lookup failed for ${n(k, 'package')} (${c}); trust checks could not be verified`,
+    'npm-version-unavailable': (c, k) => `npm version data unavailable for ${n(k, 'package')} (${c})`,
+    'npm-downloads-unavailable': (c, k) => `npm download counts unavailable for ${n(k, 'package')} (${c})`,
+    'pypi-unavailable': (c, k) => `PyPI lookup failed for ${n(k, 'package')} (${c}); trust checks could not be verified`,
+    'pypi-version-unavailable': (c, k) => `PyPI release data unavailable for ${n(k, 'package')} (${c})`,
+    'pypi-provenance-unavailable': (c, k) => `PyPI provenance (PEP 740) unavailable for ${n(k, 'package')} (${c})`,
+    'too-many-registry-lookups': (_c, k) => `${n(k, 'package')} not looked up: over the ${String(MAX_LOOKUPS)}-name registry limit`,
+    'not-looked-up': (_c, k) => `${n(k, 'package')} from a custom registry, git or URL not looked up on public registries`,
+    'publish-time-invalid': (c, k) => `invalid publish time for ${n(k, 'package')} (${c})`,
+    'popular-list-invalid': () => 'bundled popular-package list invalid; typosquat checks unavailable',
+};
+class Sink {
+    buckets = new Map();
+    add(code, cause, subject) {
+        const k = `${code}\u0000${cause}`;
+        const b = this.buckets.get(k) ?? { code, cause, subjects: [] };
+        if (subject !== null && !b.subjects.includes(subject))
+            b.subjects.push(subject);
+        this.buckets.set(k, b);
+    }
+    all() {
+        return [...this.buckets.values()].map((b) => sourceDiagnostic(b.code, b.cause, b.subjects, TRUST_MESSAGES[b.code](b.cause, b.subjects.length)));
+    }
+}
+const RULES = {
+    'not-found': notFound,
+    malicious,
+    typosquat,
+    'new-package': newPackage,
+    'fresh-version': freshVersion,
+    'provenance-regression': provenanceRegression,
+    'install-scripts': installScripts,
+    'low-adoption': lowAdoption,
+    deprecated,
+};
+function registryStatus(c, pkg, skip) {
+    if (skip === 'private-source')
+        return { status: 'not-looked-up', cause: 'private-source' };
+    if (skip === 'limit')
+        return { status: 'unknown', cause: 'limit' };
+    if (pkg === null)
+        return { status: 'unknown', cause: 'internal' };
+    if (pkg.status === 'unknown')
+        return { status: 'unknown', cause: pkg.cause };
+    if (pkg.status === 'not-found')
+        return { status: 'not-found', level: 'package' };
+    const v = pkg.versions.get(c.pkg.version);
+    if (v?.status === 'not-found')
+        return { status: 'not-found', level: 'version' };
+    return { status: 'found' };
+}
+function diagnose(sink, c, pkg, skip, checks) {
+    const key = changeKey(c);
+    const eco = c.pkg.ecosystem === 'npm' ? 'npm' : 'pypi';
+    if (skip === 'private-source')
+        sink.add('not-looked-up', 'private-source', key);
+    if (skip === 'limit')
+        sink.add('too-many-registry-lookups', 'limit', key);
+    if (pkg?.status === 'unknown')
+        sink.add(`${eco}-unavailable`, pkg.cause, key);
+    if (pkg?.status === 'found') {
+        const versions = [c.pkg.version];
+        if (c.kind === 'changed' && c.previousVersion !== undefined)
+            versions.push(c.previousVersion);
+        for (const v of versions) {
+            const l = pkg.versions.get(v);
+            if (l?.status === 'unknown')
+                sink.add(`${eco}-version-unavailable`, l.cause, key);
+            if (l?.status === 'found') {
+                if (l.facts.publishedCause === 'schema')
+                    sink.add('publish-time-invalid', 'schema', key);
+                const pc = l.facts.provenanceCause;
+                if (pc !== undefined && eco === 'pypi')
+                    sink.add('pypi-provenance-unavailable', pc, key);
+            }
+        }
+        if (pkg.firstPublishedCause === 'schema' && c.kind === 'added')
+            sink.add('publish-time-invalid', 'schema', key);
+        if (pkg.downloadsCause !== undefined && eco === 'npm')
+            sink.add('npm-downloads-unavailable', pkg.downloadsCause, key);
+    }
+    if (checks.some((ch) => ch.status === 'unknown' && ch.cause === 'clock-skew'))
+        sink.add('publish-time-invalid', 'clock-skew', key);
+}
+const allUnknown = (c) => TRUST_RULES.map((rule) => applies(rule, c)
+    ? { rule, status: 'unknown', cause: 'internal' }
+    : { rule, status: 'not-applicable' });
+function evaluateTrust(changes, vulns, facts, deps, options = DEFAULT_OPTIONS) {
+    const now = (deps.now ?? Date.now)();
+    const sink = new Sink();
+    const index = (eco, raw) => {
+        const list = parsePopular(raw, eco);
+        return list === null ? null : indexPopular(list);
+    };
+    const popular = { npm: index('npm', deps.popular.npm), PyPI: index('PyPI', deps.popular.pypi) };
+    try {
+        const byIdentity = new Map();
+        const byKey = new Map();
+        for (const v of vulns.changes) {
+            byIdentity.set(v.change, v);
+            byKey.set(changeKey(v.change), v);
+        }
+        const out = changes.map((c) => {
+            const skip = facts.skipped.get(c) ?? null;
+            const pkg = skip === null ? (facts.lookups.get(keyOf(c)) ?? null) : null;
+            const input = {
+                change: c,
+                pkg,
+                skip,
+                vuln: byIdentity.get(c) ?? byKey.get(changeKey(c)),
+                popular: popular[c.pkg.ecosystem],
+                opts: options,
+                now,
+            };
+            const checks = TRUST_RULES.map((rule) => applies(rule, c) ? RULES[rule](input) : { rule, status: 'not-applicable' });
+            // AC4.2: never `passed` for a registry check without registry data.
+            if (skip !== null) {
+                for (const [i, ch] of checks.entries()) {
+                    if (REGISTRY_BASED.has(ch.rule) && ch.status === 'passed')
+                        checks[i] = { rule: ch.rule, status: 'unknown', cause: skip };
+                }
+            }
+            diagnose(sink, c, pkg, skip, checks);
+            return { change: c, registry: registryStatus(c, pkg, skip), checks };
+        });
+        for (const eco of ['npm', 'PyPI']) {
+            if (popular[eco] === null && changes.some((c) => c.pkg.ecosystem === eco))
+                sink.add('popular-list-invalid', 'schema', null);
+        }
+        return {
+            changes: out,
+            diagnostics: [...facts.diagnostics, ...sink.all()],
+            popular: { npm: popular.npm?.retrieved ?? null, pypi: popular.PyPI?.retrieved ?? null },
+        };
+    }
+    catch (error) {
+        debug(`depgate: internal error in trust evaluation: ${error instanceof Error ? (error.stack ?? error.message) : String(error)}`);
+        const ecos = new Set(changes.map((c) => c.pkg.ecosystem));
+        const diags = [...ecos].map((e) => sourceDiagnostic(e === 'npm' ? 'npm-unavailable' : 'pypi-unavailable', 'internal', changes.filter((c) => c.pkg.ecosystem === e).map(changeKey), 'internal error'));
+        return {
+            changes: changes.map((c) => ({
+                change: c,
+                registry: { status: 'unknown', cause: 'internal' },
+                checks: allUnknown(c),
+            })),
+            diagnostics: diags,
+            popular: { npm: popular.npm?.retrieved ?? null, pypi: popular.PyPI?.retrieved ?? null },
+        };
+    }
+}
+
+// Logs the trust report (M3-AC7.4). Every line starts with `depgate: `; names,
+// versions, lockfiles and popular names go through sanitizeForLog; script commands
+// and deprecation messages (registry text) are never logged.
+const MAX_LINES = 500;
+const like = (m) => `${sanitizeForLog(m.name)} (distance ${String(m.distance)})`;
+function describeEvidence(e) {
+    switch (e.rule) {
+        case 'not-found':
+            return `${e.level}, ${e.suggestions.length > 0 ? `did you mean ${e.suggestions.map((m) => sanitizeForLog(m.name)).join(', ')}` : 'no suggestion'}`;
+        case 'malicious':
+            return e.advisoryIds.map(sanitizeForLog).join(', ');
+        case 'typosquat':
+            return `like ${e.targets.map(like).join(', ')}; ${e.candidateDownloads === null ? 'downloads unknown' : `${String(e.candidateDownloads)} weekly downloads`}`;
+        case 'new-package':
+            return `first published ${sanitizeForLog(e.firstPublished)}, ${String(e.ageDays)} days ago`;
+        case 'fresh-version':
+            return `published ${sanitizeForLog(e.published)}, ${String(e.ageHours)} hours ago`;
+        case 'provenance-regression':
+            return `${sanitizeForLog(e.previousVersion)} had provenance`;
+        case 'install-scripts':
+            return `${Object.keys(e.scripts).join(', ')}; ${e.introduced === null ? 'previous unknown' : e.introduced ? 'newly added' : 'already present'}`;
+        case 'low-adoption':
+            return `${String(e.weeklyDownloads)} weekly downloads`;
+        case 'deprecated':
+            return 'deprecated';
+    }
+}
+function logTrust(report, logLine, group) {
+    if (report.changes.length === 0)
+        return;
+    const flagged = new Map();
+    let unknown = 0;
+    let notLookedUp = 0;
+    const lines = [];
+    for (const ct of report.changes) {
+        if (ct.registry.status === 'not-looked-up')
+            notLookedUp += 1;
+        for (const ch of ct.checks) {
+            if (ch.status === 'unknown')
+                unknown += 1;
+            if (ch.status !== 'flagged')
+                continue;
+            flagged.set(ch.rule, (flagged.get(ch.rule) ?? 0) + 1);
+            const c = ct.change;
+            lines.push(`${ch.rule} ${sanitizeForLog(c.pkg.name)}@${sanitizeForLog(c.pkg.version)} in ${sanitizeForLog(c.lockfile)}: ${describeEvidence(ch.evidence)}`);
+        }
+    }
+    group.start('depgate: trust checks');
+    const perRule = TRUST_RULES.filter((r) => flagged.has(r))
+        .map((r) => `${r} ${String(flagged.get(r))}`)
+        .join(', ');
+    logLine(`${String(report.changes.length)} package(s), flagged: ${perRule === '' ? 'none' : perRule}; ${String(unknown)} unknown check(s), ${String(notLookedUp)} not looked up, ${String(report.diagnostics.length)} diagnostic(s)`);
+    for (const line of lines.slice(0, MAX_LINES))
+        logLine(line);
+    if (lines.length > MAX_LINES)
+        logLine(`… ${String(lines.length - MAX_LINES)} more trust finding(s) not shown`);
+    for (const d of report.diagnostics)
+        logLine(`${d.code} (${d.source}, ${d.impact}, ${sanitizeForLog(d.cause)}): ${sanitizeForLog(d.message)}`);
+    group.end();
+}
+
 /** Every log line starts with fixed, non-PR text (AC6.3). */
 function logLine(text) {
     info(`depgate: ${text}`);
@@ -39267,17 +80807,26 @@ async function run(env = process.env, deps = {}) {
             try {
                 const diff = await collectChanges(git, pr, { parse });
                 logDiff(diff);
-                const report = await (deps.lookup ?? lookupVulnerabilities)(diff.changes);
-                logVulnerabilities(report, logLine, {
+                const group = {
                     start: (name) => startGroup(name),
                     end: () => endGroup(),
-                });
+                };
+                // M3: config arrives in M4; until then the SPEC §5/§7 defaults (M3-AC5.13).
+                const options = resolveOptions();
+                // M3-AC7.3: M2 and the registry lookups run concurrently; both never reject.
+                const [report, facts] = await Promise.all([
+                    (deps.lookup ?? lookupVulnerabilities)(diff.changes),
+                    (deps.registry ?? fetchRegistryFacts)(diff.changes, options),
+                ]);
+                logVulnerabilities(report, logLine, group);
+                const trust = evaluateTrust(diff.changes, report, facts, { popular: deps.popular ?? BUNDLED_POPULAR, ...(deps.now ? { now: deps.now } : {}) }, options);
+                logTrust(trust, logLine, group);
             }
             finally {
                 await worker?.close();
             }
         }
-        // Nothing blocks or warns yet: decisions arrive with M4 (M1 AC6.4, M2-AC6.5).
+        // Nothing blocks or warns yet: decisions arrive with M4 (M1 AC6.4, M2-AC6.5, M3-AC7.3).
         const result = { decision: 'allow', findings: [] };
         setOutput('decision', result.decision);
         setOutput('blocked-count', 0);

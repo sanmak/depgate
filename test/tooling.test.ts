@@ -29,3 +29,27 @@ describe('M2 tooling configuration', () => {
     );
   });
 });
+
+describe('M3 tooling configuration', () => {
+  it('M3-AC8.4 the dist smoke test runs an M3 scenario and its stub allows exactly ALLOWED_HOSTS', async () => {
+    const smoke = read('scripts/smoke-dist.mjs');
+    expect(smoke).toContain('M3: the recorded npm 404 is a package-level not-found');
+    expect(smoke).toContain("'this-package-does-not-exist-zz9q': '1.0.0'");
+    expect(smoke).toContain("'sigstore==4.6.0\\n'");
+    const { ALLOWED_HOSTS } = await import('../src/sources/http.js');
+    const listed = (text: string) =>
+      [...text.matchAll(/^\s+'([a-z0-9.-]+\.(?:dev|org|gov))',$/gm)].map((m) => m[1]).sort();
+    expect(listed(read('scripts/smoke-fetch-stub.mjs'))).toEqual([...ALLOWED_HOSTS].sort());
+    expect(listed(smoke)).toEqual([...ALLOWED_HOSTS].sort());
+  });
+
+  it('M3-AC8.8 the M3 implementation journal has a Documentation Review covering README, CLAUDE, SPEC, DECISIONS and docs', () => {
+    const journal = read('.specops/m3-trust-checks/implementation.md');
+    const start = journal.indexOf('## Documentation Review');
+    expect(start).toBeGreaterThan(-1);
+    const next = journal.indexOf('\n## ', start + 1);
+    const review = journal.slice(start, next === -1 ? undefined : next);
+    for (const file of ['`README.md`', '`CLAUDE.md`', '`SPEC.md`', '`DECISIONS.md`', '`docs/`'])
+      expect(review).toContain(file);
+  });
+});

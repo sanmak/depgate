@@ -3,6 +3,8 @@
 //   1. node dist/index.js on a throwaway git repo with a real lockfile change,
 //      with a preloaded fetch stub (smoke-fetch-stub.mjs) serving recorded API
 //      responses, so the M2 vulnerability path runs with no network.
+//   1b. M3: a PR adding an existing npm package, a nonexistent one and a PyPI package
+//       runs the trust checks on recorded registry responses (M3-AC8.4).
 //   2. dist/parse-worker.js parses a real pnpm lockfile.
 //   3. A key-dense YAML that outruns its budget is stopped by terminating the worker.
 // Uses node:child_process only to drive git and node (eslint override, DECISIONS.md).
@@ -17,6 +19,14 @@ import { Worker } from 'node:worker_threads';
 const root = join(import.meta.dirname, '..');
 const dist = (f) => join(root, 'dist', f);
 const failures = [];
+const ALLOWED = [
+  'api.osv.dev',
+  'api.first.org',
+  'www.cisa.gov',
+  'registry.npmjs.org',
+  'api.npmjs.org',
+  'pypi.org',
+];
 const check = (ok, label) => {
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${label}`);
   if (!ok) failures.push(label);
@@ -102,9 +112,12 @@ try {
   );
   const hosts = new Set(readFileSync(hostsPath, 'utf8').split('\n').filter(Boolean));
   check(
-    hosts.size > 0 &&
-      [...hosts].every((h) => ['api.osv.dev', 'api.first.org', 'www.cisa.gov'].includes(h)),
+    hosts.size > 0 && [...hosts].every((h) => ALLOWED.includes(h)),
     `only allowlisted hosts were contacted (${[...hosts].join(', ')})`,
+  );
+  check(
+    stdout.includes('::group::depgate: trust checks'),
+    'dist/index.js runs the M3 trust checks',
   );
   check(
     stdout.split('\n').every((l) => l === '' || l.startsWith('depgate: ') || l.startsWith('::')),
@@ -114,6 +127,99 @@ try {
   check(elapsed < 10_000, `end-to-end run under 10 s (${Math.round(elapsed)} ms)`);
 } finally {
   rmSync(dir, { recursive: true, force: true });
+}
+
+// 1b. M3 trust checks end to end (M3-AC8.4) ------------------------------------
+const dir3 = mkdtempSync(join(tmpdir(), 'depgate-smoke-m3-'));
+try {
+  const git = (...args) =>
+    execFileSync(
+      'git',
+      [
+        '-c',
+        'user.name=smoke',
+        '-c',
+        'user.email=smoke@example.invalid',
+        '-c',
+        'commit.gpgsign=false',
+        ...args,
+      ],
+      { cwd: dir3, encoding: 'utf8' },
+    ).trim();
+  const lock = (packages) =>
+    JSON.stringify({
+      name: 'smoke',
+      lockfileVersion: 3,
+      packages: {
+        '': { name: 'smoke', dependencies: Object.fromEntries(Object.entries(packages)) },
+        ...Object.fromEntries(
+          Object.entries(packages).map(([n, v]) => [`node_modules/${n}`, { version: v }]),
+        ),
+      },
+    });
+  git('init', '-q');
+  writeFileSync(join(dir3, 'package-lock.json'), lock({}));
+  writeFileSync(join(dir3, 'requirements.txt'), '');
+  git('add', '-A');
+  git('commit', '-q', '-m', 'base');
+  const base = git('rev-parse', 'HEAD');
+  writeFileSync(
+    join(dir3, 'package-lock.json'),
+    lock({ 'left-pad': '1.3.0', 'this-package-does-not-exist-zz9q': '1.0.0' }),
+  );
+  writeFileSync(join(dir3, 'requirements.txt'), 'sigstore==4.6.0\n');
+  git('commit', '-q', '-am', 'add deps');
+  const head = git('rev-parse', 'HEAD');
+  const eventPath = join(dir3, '.git', 'event.json');
+  const hostsPath = join(dir3, '.git', 'hosts.txt');
+  const outputPath = join(dir3, '.git', 'output.txt');
+  writeFileSync(
+    eventPath,
+    JSON.stringify({ pull_request: { base: { sha: base }, head: { sha: head } } }),
+  );
+  for (const f of [hostsPath, outputPath, join(dir3, '.git', 'summary.md')]) writeFileSync(f, '');
+  const stdout = execFileSync(
+    process.execPath,
+    ['--import', join(root, 'scripts', 'smoke-fetch-stub.mjs'), dist('index.js')],
+    {
+      cwd: dir3,
+      encoding: 'utf8',
+      env: {
+        PATH: process.env.PATH,
+        GITHUB_EVENT_NAME: 'pull_request',
+        GITHUB_EVENT_PATH: eventPath,
+        GITHUB_WORKSPACE: dir3,
+        GITHUB_OUTPUT: outputPath,
+        GITHUB_STEP_SUMMARY: join(dir3, '.git', 'summary.md'),
+        DEPGATE_SMOKE_HOSTS: hostsPath,
+      },
+    },
+  );
+  check(stdout.includes('::group::depgate: trust checks'), 'M3: the trust group is logged');
+  check(
+    /depgate: not-found this-package-does-not-exist-zz9q@1\.0\.0 in package-lock\.json: package/.test(
+      stdout,
+    ),
+    'M3: the recorded npm 404 is a package-level not-found',
+  );
+  check(
+    stdout.includes('depgate: deprecated left-pad@1.3.0 in package-lock.json: deprecated'),
+    'M3: left-pad 1.3.0 is flagged deprecated from the recorded packument',
+  );
+  check(!/not-found left-pad/.test(stdout), 'M3: an existing package is not not-found');
+  check(!/not-found sigstore/.test(stdout), 'M3: the PyPI package is found');
+  const hosts = new Set(readFileSync(hostsPath, 'utf8').split('\n').filter(Boolean));
+  check(
+    ['registry.npmjs.org', 'api.npmjs.org', 'pypi.org'].every((h) => hosts.has(h)) &&
+      [...hosts].every((h) => ALLOWED.includes(h)),
+    `M3: registries contacted, nothing outside the allowlist (${[...hosts].join(', ')})`,
+  );
+  check(
+    /decision<<.*\nallow/s.test(readFileSync(outputPath, 'utf8')),
+    'M3: decision output is still allow',
+  );
+} finally {
+  rmSync(dir3, { recursive: true, force: true });
 }
 
 // 2 + 3. The worker bundle ------------------------------------------------------

@@ -37,6 +37,18 @@ Not started (spec in review).
 - Decide whether `not-found` level `version` blocks like level `package`.
 - Map `TrustCheck` statuses: flagged → §5 default action; unknown → "could not verify".
 
+## Documentation Review
+
+| File           | Status  | Notes |
+| -------------- | ------- | ----- |
+| `README.md`    | updated | Status line names M1, M2 and M3 and says the action still only logs. Trust-checks table without "Planned for M3". Provenance caveat. Clean-404 sentence. Egress table rows for `registry.npmjs.org`, `api.npmjs.org` and `pypi.org` with the data sent. Private-package rule. The popular-list hosts are contacted only by a maintainer. Registry cache TTL. |
+| `CLAUDE.md`    | updated | `npm run update-popular` added to Commands (maintainer only). The layout line already lists `src/trust`. |
+| `SPEC.md`      | updated | §4 npm and PyPI rows (per-version, release and integrity endpoints) and the maintainer-time hosts note. §5 `typosquat` (length guard, list exclusion, npm-only 1 % rule) and `provenance-regression` (PyPI PEP 740). §11 layout. |
+| `DECISIONS.md` | updated | M3 section: verified endpoints, probe results, not-found signatures, the private-source rule, typosquat changes, the ecosyste.ms download estimate, projection cache, and the popular-list pin table (sources, dates, SHA-256). |
+| `docs/`        | flagged | `docs/threat-model.md` does not exist yet; it arrives in M6. It must cover the D7 private-source bypass (a PR can point a name at a custom registry to avoid `not-found`), the clean-404 rule and the poisoned-cache tests. |
+
+Also updated: `.specops/steering/structure.md` (`trust/`, `sources/registry/`, `data/`).
+
 ## Decision Log
 
 | #   | Decision | Reason | Task |
