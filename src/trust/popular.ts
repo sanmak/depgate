@@ -96,7 +96,8 @@ export const NPM_SOURCE =
   'https://packages.ecosyste.ms/api/v1/registries/npmjs.org/packages?sort=downloads&order=desc';
 const NPM_DOWNLOADS = 'https://api.npmjs.org/downloads/point/last-week/';
 const NPM_PAGE_SIZE = 1000;
-const PARALLEL = 8;
+/** Scoped names need one point query each; api.npmjs.org rate-limits bursts. */
+const PARALLEL = 2;
 const NPM_CANDIDATES = 6000;
 const BULK = 128;
 

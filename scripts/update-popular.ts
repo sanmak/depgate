@@ -14,13 +14,30 @@ import { buildNpm, buildPypi, serialisePopular } from '../src/trust/popular.ts';
 
 const HEADERS = { Accept: 'application/json', 'User-Agent': 'depgate-maintainer' };
 
+const MAX_ATTEMPTS = 8;
+let calls = 0;
+
+/** GET with retries: honours Retry-After on 429/503, else exponential backoff (max 60 s). */
 async function fetchJson(url: string): Promise<unknown> {
+  calls += 1;
+  if (calls % 200 === 0) process.stdout.write(`  ${String(calls)} requests…\n`);
   for (let attempt = 1; ; attempt++) {
     const res = await fetch(url, { headers: HEADERS, redirect: 'error' });
     if (res.ok) return res.json() as Promise<unknown>;
-    if (attempt >= 3 || (res.status !== 429 && res.status < 500))
-      throw new Error(`GET ${url} → HTTP ${String(res.status)}`);
-    await new Promise((r) => setTimeout(r, 2000 * attempt));
+    const retryable = res.status === 429 || res.status >= 500;
+    if (!retryable || attempt >= MAX_ATTEMPTS)
+      throw new Error(
+        `GET ${url} → HTTP ${String(res.status)} after ${String(attempt)} attempt(s)`,
+      );
+    const header = Number(res.headers.get('retry-after'));
+    const waitMs =
+      Number.isFinite(header) && header > 0
+        ? Math.min(header, 300) * 1000
+        : Math.min(60_000, 1000 * 2 ** attempt);
+    process.stdout.write(
+      `  HTTP ${String(res.status)}; retrying in ${String(Math.round(waitMs / 1000))} s\n`,
+    );
+    await new Promise((r) => setTimeout(r, waitMs));
   }
 }
 
